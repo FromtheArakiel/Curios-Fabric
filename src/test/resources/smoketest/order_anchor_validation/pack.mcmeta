@@ -1,6 +1,0 @@
-{
-  "pack": {
-    "pack_format": 48,
-    "description": "Curios Fabric type ordering, explicit-order queues, deduplication, and size expansion"
-  }
-}
