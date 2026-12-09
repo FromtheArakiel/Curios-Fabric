@@ -1,0 +1,57 @@
+# Gradle
+.gradle/
+**/.gradle/
+build/
+**/build/
+out/
+**/out/
+classes/
+**/classes/
+.kotlin/
+**/.kotlin/
+
+# Fabric
+run/
+**/run/
+logs/
+**/logs/
+crash/
+**/crash/
+crash-reports/
+**/crash-reports/
+debug/
+**/debug/
+testmod/
+example/
+
+# Documentation and local reference material
+reference/
+analysis/
+guide.md
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+*.launch
+.settings/
+.vscode/
+bin/
+**/bin/
+!bin/
+!bin/*.exe
+.classpath
+.project
+
+# OS
+*.DS_Store
+Thumbs.db
+bin/
+
+# Runtime diagnostics
+*.log
+hs_err_*.log
+replay_*.log
+*.hprof
+*.jfr

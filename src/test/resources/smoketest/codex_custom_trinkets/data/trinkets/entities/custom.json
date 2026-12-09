@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "slots": [
+    "custom/sigil",
+    "life/amulet"
+  ],
+  "entities": [
+    "minecraft:player"
+  ]
+}

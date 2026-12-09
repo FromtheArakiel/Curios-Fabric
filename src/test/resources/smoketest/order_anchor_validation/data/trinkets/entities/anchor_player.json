@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "slots": [
+    "anchor/third_party"
+  ],
+  "entities": [
+    "minecraft:player"
+  ]
+}

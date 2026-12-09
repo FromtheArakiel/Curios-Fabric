@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "package": "dev.arakiel.curiosfabric.compat.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "dev.arakiel.curiosfabric.compat.mixin.CompatMixinPlugin",
+  "mixins": [
+    "common.TagLoaderMixin"
+  ],
+  "client": [
+    "client.MinecraftForeignScreensMixin"
+  ],
+  "minVersion": "0.8"
+}

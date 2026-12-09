@@ -1,0 +1,8 @@
+{
+  "order": 4,
+  "size": 3,
+  "icon": "curiosfabric:slot/empty_curio_slot",
+  "validators": [
+    "curiosfabric:tag"
+  ]
+}

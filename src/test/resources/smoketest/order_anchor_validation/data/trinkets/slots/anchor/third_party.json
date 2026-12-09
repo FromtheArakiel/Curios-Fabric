@@ -1,0 +1,9 @@
+{
+  "order": 1,
+  "amount": 1,
+  "icon": "trinkets:gui/slots/charm",
+  "drop_rule": "DEFAULT",
+  "validator_predicates": [
+    "trinkets:tag"
+  ]
+}

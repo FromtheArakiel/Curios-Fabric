@@ -1,0 +1,22 @@
+{
+  "required": false,
+  "package": "dev.arakiel.curiosfabric.compat.modules.trinkets.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "dev.arakiel.curiosfabric.compat.mixin.CompatMixinPlugin",
+  "mixins": [
+    "TrinketApiSlotGroupAccessor",
+    "TrinketApiSlotTypeAccessor",
+    "TrinketComponentMixin",
+    "TrinketEntitySlotLoaderAccessor",
+    "TrinketPlayerScreenHandlerMixin",
+    "TrinketScreenManagerMixin",
+    "TrinketGroupDataAccessor",
+    "TrinketSlotDataAccessor",
+    "TrinketSlotLoaderAccessor",
+    "TrinketsApiMixin"
+  ],
+  "client": [
+    "TrinketFeatureRendererMixin"
+  ],
+  "minVersion": "0.8"
+}

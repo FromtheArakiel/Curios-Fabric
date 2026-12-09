@@ -1,0 +1,9 @@
+{
+  "entities": [
+    "player"
+  ],
+  "slots": [
+    "anchor_a:awa",
+    "anchor_a:ring"
+  ]
+}

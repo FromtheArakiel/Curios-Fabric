@@ -1,0 +1,164 @@
+package dev.arakiel.curiosfabric.common.data;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+
+import java.util.*;
+
+import net.minecraft.core.HolderLookup;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
+import dev.arakiel.curiosfabric.common.util.CuriosConditions;
+import dev.arakiel.curiosfabric.api.type.capability.ICurio;
+import dev.arakiel.curiosfabric.api.type.data.ISlotData;
+
+public class SlotData implements ISlotData {
+
+  private Integer order;
+  private Integer size;
+  private String operation;
+  private Boolean useNativeGui;
+  private Boolean hasCosmetic;
+  private ResourceLocation icon;
+  private ICurio.DropRule dropRule;
+  private Boolean renderToggle;
+  private Boolean replace;
+  private List<ResourceCondition> conditions;
+  private Set<ResourceLocation> validators;
+
+  @Override
+  public SlotData replace(boolean replace) {
+    this.replace = replace;
+    return this;
+  }
+
+  @Override
+  public SlotData order(int order) {
+    this.order = order;
+    return this;
+  }
+
+  @Override
+  public SlotData size(int size) {
+    this.size = size;
+    return this;
+  }
+
+  @Override
+  public SlotData operation(String operation) {
+    this.operation = operation;
+    return this;
+  }
+
+  @Override
+  public SlotData operation(AttributeModifier.Operation operation) {
+    this.operation = operation == AttributeModifier.Operation.ADD_VALUE ? "ADD" : "SET";
+    return this;
+  }
+
+  @Override
+  public SlotData useNativeGui(boolean useNativeGui) {
+    this.useNativeGui = useNativeGui;
+    return this;
+  }
+
+  @Override
+  public SlotData addCosmetic(boolean addCosmetic) {
+    this.hasCosmetic = addCosmetic;
+    return this;
+  }
+
+  @Override
+  public SlotData renderToggle(boolean renderToggle) {
+    this.renderToggle = renderToggle;
+    return this;
+  }
+
+  @Override
+  public SlotData icon(ResourceLocation icon) {
+    this.icon = icon;
+    return this;
+  }
+
+  @Override
+  public SlotData dropRule(ICurio.DropRule dropRule) {
+    this.dropRule = dropRule;
+    return this;
+  }
+
+  @Override
+  public SlotData addCondition(ResourceCondition condition) {
+
+    if (this.conditions == null) {
+      this.conditions = new ArrayList<>();
+    }
+    this.conditions.add(condition);
+    return this;
+  }
+
+  @Override
+  public ISlotData addValidator(ResourceLocation resourceLocation) {
+
+    if (this.validators == null) {
+      this.validators = new LinkedHashSet<>();
+    }
+    this.validators.add(resourceLocation);
+    return this;
+  }
+
+  @Override
+  public JsonObject serialize(HolderLookup.Provider provider) {
+    JsonObject jsonObject = new JsonObject();
+
+    if (this.replace != null) {
+      jsonObject.addProperty("replace", this.replace);
+    }
+
+    if (this.order != null) {
+      jsonObject.addProperty("order", this.order);
+    }
+
+    if (this.size != null) {
+      jsonObject.addProperty("size", this.size);
+    }
+
+    if (this.operation != null) {
+      jsonObject.addProperty("operation", this.operation);
+    }
+
+    if (this.useNativeGui != null) {
+      jsonObject.addProperty("use_native_gui", this.useNativeGui);
+    }
+
+    if (this.hasCosmetic != null) {
+      jsonObject.addProperty("add_cosmetic", this.hasCosmetic);
+    }
+
+    if (this.icon != null) {
+      jsonObject.addProperty("icon", this.icon.toString());
+    }
+
+    if (this.dropRule != null) {
+      jsonObject.addProperty("drop_rule", this.dropRule.toString());
+    }
+
+    if (this.renderToggle != null) {
+      jsonObject.addProperty("render_toggle", this.renderToggle);
+    }
+
+    if (this.conditions != null) {
+      CuriosConditions.write(jsonObject, this.conditions);
+    }
+
+    if (this.validators != null) {
+      JsonArray arr = new JsonArray();
+
+      for (ResourceLocation slotResultPredicate : this.validators) {
+        arr.add(slotResultPredicate.toString());
+      }
+      jsonObject.add("validators", arr);
+    }
+    return jsonObject;
+  }
+}

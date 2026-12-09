@@ -1,0 +1,125 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+	id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = "${mod_id}-fabric-${minecraft_version}"
+}
+
+loom {
+	accessWidenerPath = file('src/main/resources/curiosfabric.accesswidener')
+	runs {
+		server {
+			vmArg "-Xmx4G"
+		}
+	}
+}
+
+// Third-party mod jars are supplied from the local "libs" folder so the project
+// stays buildable without extra remote maven repositories.
+def localMod = { String name -> files("libs/${name}") }
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Annotations that the upstream sources use but that Minecraft does not ship.
+	compileOnly 'org.jetbrains:annotations:24.1.0'
+	compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+	compileOnly 'org.ow2.asm:asm:9.9.1'
+
+	// Gemini is the required shared API layer for configuration, networking, events and components.
+	modImplementation localMod("gemini-${project.gemini_version}.jar")
+	// Loom does not expose nested JiJ libraries from a local file dependency on the development run
+	// classpath, so add Gemini's bundled NightConfig libraries explicitly for dev/test launches.
+	runtimeOnly localMod("core-3.8.0.jar")
+	runtimeOnly localMod("toml-3.8.0.jar")
+
+	// Optional integration targets: compiled against, never required at runtime.
+	modCompileOnly localMod("jei-1.21.1-fabric-${project.jei_version}.jar")
+	modCompileOnly localMod("modmenu-${project.modmenu_version}.jar")
+	modCompileOnly files("mods/emi-1.1.24+1.21.1+fabric.jar")
+	modCompileOnly files("mods/RoughlyEnoughItems-16.0.799-fabric.jar")
+	modCompileOnly files("mods/cloth-config-15.0.140-fabric.jar")
+	modCompileOnly files("mods/architectury-13.0.12-fabric.jar")
+	modCompileOnly localMod("basic-math-0.6.1.jar")
+	modCompileOnly files("run/mods/trinkets-3.10.0.jar")
+	// Accessories is an optional Fabric compatibility target. The jar lives in mods/ because it is
+	// also used by the real run configuration.
+	modCompileOnly files("mods/accessories-fabric-1.1.0-beta.54+1.21.1.jar")
+	modCompileOnly files("mods/owo-lib-0.12.15.4+1.21.jar")
+	// Owo's published jar nests Endec; expose that compile-time API from the local JiJ payload.
+	compileOnly localMod("endec-0.1.5.1.jar")
+	modLocalRuntime files("mods/accessories-fabric-1.1.0-beta.54+1.21.1.jar")
+	modLocalRuntime files("mods/owo-lib-0.12.15.4+1.21.jar")
+	runtimeOnly localMod("endec-0.1.5.1.jar")
+	runtimeOnly localMod("gson-0.1.3.1.jar")
+	runtimeOnly localMod("jankson-0.1.3.1.jar")
+	runtimeOnly localMod("jankson-1.2.2.jar")
+	runtimeOnly localMod("netty-0.1.2.jar")
+
+	testImplementation platform("org.junit:junit-bom:${project.junit_version}")
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testImplementation localMod("endec-0.1.5.1.jar")
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	testRuntimeOnly localMod("core-3.8.0.jar")
+	testRuntimeOnly localMod("toml-3.8.0.jar")
+}
+
+processResources {
+	def props = [
+			version          : project.mod_version,
+			minecraft_version: project.minecraft_version,
+			mod_id           : project.mod_id,
+			mod_name         : project.mod_name,
+			mod_description  : project.mod_description,
+			mod_authors      : project.mod_authors,
+			mod_license      : project.mod_license
+	]
+	inputs.properties props
+
+	filesMatching('fabric.mod.json') {
+		expand props
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 21
+	it.options.encoding = 'UTF-8'
+	// Curios intentionally keeps the same deprecated-but-still-shipped API surface as the NeoForge
+	// edition (SlotTypeMessage, ICuriosHelper, ISlotHelper, IIconHelper, ...) and uses parts of it
+	// internally, exactly like upstream does. The resulting [removal] notes are therefore expected
+	// and not actionable, so that one lint key is turned off instead of spraying suppressions.
+	it.options.compilerArgs += ['-Xlint:-removal']
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+publishing {
+	publications {
+		create('mavenJava', MavenPublication) {
+			from components.java
+		}
+	}
+	repositories {
+	}
+}
