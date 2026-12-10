@@ -709,6 +709,7 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
 
     if (nbt instanceof CompoundTag tag) {
       this.curioInventory.deserializeNBT(this.livingEntity.level().registryAccess(), tag);
+      this.reset();
     }
   }
 }

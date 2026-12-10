@@ -120,6 +120,8 @@ public class CuriosFabricEventHandler {
       if (success && server != null) {
 
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+          CuriosApi.getCuriosInventory(player).ifPresent(handler ->
+              handler.readTag(handler.writeTag()));
           queueSync(player);
         }
       }
