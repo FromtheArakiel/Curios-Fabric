@@ -11,7 +11,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import org.spongepowered.asm.mixin.Mixin;
@@ -35,7 +34,6 @@ public abstract class AccessoriesRuntimeGuardMixin {
       LivingEntity entity,
       ItemStack stack,
       List<Component> tooltip,
-      Item.TooltipContext context,
       TooltipFlag flag,
       CallbackInfo callback) {
     callback.cancel();
@@ -45,7 +43,7 @@ public abstract class AccessoriesRuntimeGuardMixin {
   private static void curiosfabric$skipAccessoriesDeath(
       LivingEntity entity,
       DamageSource source,
-      CallbackInfoReturnable<Collection<ItemStack>> callback) {
+      CallbackInfoReturnable<List<ItemStack>> callback) {
     callback.setReturnValue(List.of());
   }
 

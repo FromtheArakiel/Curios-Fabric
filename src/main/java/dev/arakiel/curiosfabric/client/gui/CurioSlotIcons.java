@@ -29,7 +29,7 @@ public final class CurioSlotIcons {
       return true;
     }
 
-    ResourceLocation texture = ResourceLocation.fromNamespaceAndPath(
+    ResourceLocation texture = new ResourceLocation(
         icon.getSecond().getNamespace(), "textures/" + icon.getSecond().getPath() + ".png");
     if (minecraft.getTextureManager().getTexture(texture)
         == MissingTextureAtlasSprite.getTexture()) {

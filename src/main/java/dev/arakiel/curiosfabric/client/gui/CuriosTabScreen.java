@@ -114,15 +114,6 @@ public class CuriosTabScreen extends AbstractContainerScreen<CuriosTabMenu>
   }
 
   @Override
-  protected void renderSlot(@Nonnull GuiGraphics graphics, @Nonnull Slot slot) {
-    if (slot instanceof CurioSlot && slot.getItem().isEmpty() && minecraft != null) {
-      CurioSlotIcons.render(graphics, minecraft, slot);
-      return;
-    }
-    super.renderSlot(graphics, slot);
-  }
-
-  @Override
   protected void renderLabels(@Nonnull GuiGraphics graphics, int mouseX, int mouseY) {
     super.renderLabels(graphics, mouseX, mouseY);
   }
@@ -142,32 +133,15 @@ public class CuriosTabScreen extends AbstractContainerScreen<CuriosTabMenu>
       hovered = hoveredSlot;
     }
     if (hovered instanceof CurioSlot curioSlot) {
-      ItemStack stack = curioSlot.getSlotExtension()
-          .getDisplayStack(curioSlot.getSlotContext(), hovered.getItem());
+      ItemStack stack = hovered.getItem();
       if (stack.isEmpty()) {
-        List<Component> tooltip = new java.util.ArrayList<>(
-            curioSlot.getSlotExtension().getSlotTooltip(
-                curioSlot.getSlotContext(),
-                minecraft != null && minecraft.options.advancedItemTooltips
-                    ? TooltipFlag.Default.ADVANCED
-                    : TooltipFlag.Default.NORMAL));
-        if (tooltip.isEmpty()) {
-          tooltip.add(Component.literal(curioSlot.getSlotName()));
-        }
-        if (!curioSlot.isActiveState()) {
-          tooltip.add(Component.translatable("curiosfabric.tooltip.inactive")
-              .withStyle(ChatFormatting.RED));
-        }
+        List<Component> tooltip = List.of(Component.literal(curioSlot.getSlotName()));
         graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY);
         return;
       }
 
       List<Component> tooltip = new java.util.ArrayList<>(
           net.minecraft.client.gui.screens.Screen.getTooltipFromItem(minecraft, stack));
-      if (!curioSlot.isActiveState()) {
-        tooltip.add(Component.translatable("curiosfabric.tooltip.inactive")
-            .withStyle(ChatFormatting.RED));
-      }
       graphics.renderTooltip(font, tooltip, stack.getTooltipImage(), mouseX, mouseY);
       return;
     }

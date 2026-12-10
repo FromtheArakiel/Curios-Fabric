@@ -49,6 +49,6 @@ public final class CuriosGuiTextures {
   }
 
   private static ResourceLocation id(String path) {
-    return ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, path);
+    return new ResourceLocation(CuriosFabricConstants.MOD_ID, path);
   }
 }

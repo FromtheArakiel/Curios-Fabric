@@ -1,6 +1,6 @@
 package dev.arakiel.curiosfabric.compat.modules.accessories.mixin;
 
-import dev.arakiel.curiosfabric.api.type.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
 import dev.arakiel.curiosfabric.compat.CompatibilityRuntime;
 import dev.arakiel.curiosfabric.compat.core.contract.BridgeRefreshReason;
 import dev.arakiel.curiosfabric.compat.core.contract.BridgeSide;
@@ -15,9 +15,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(SyncData.class)
 public abstract class AccessoriesSyncDataMixin {
 
-  @Inject(method = "handlePacket", at = @At("TAIL"))
-  private static void curiosfabric$refreshAccessoriesBridge(
-      SyncData packet, Player player, CallbackInfo callback) {
+  @Inject(method = "handle", at = @At("TAIL"))
+  private void curiosfabric$refreshAccessoriesBridge(Player player, CallbackInfo callback) {
     CompatibilityRuntime.refreshSource(
         SlotSource.ACCESSORIES,
         BridgeSide.CLIENT,

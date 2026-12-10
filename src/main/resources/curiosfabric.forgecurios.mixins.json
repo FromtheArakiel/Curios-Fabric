@@ -1,0 +1,16 @@
+{
+  "required": false,
+  "package": "dev.arakiel.curiosfabric.compat.modules.forgecurios.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "plugin": "dev.arakiel.curiosfabric.compat.mixin.CompatMixinPlugin",
+  "mixins": [
+    "ForgeCuriosApiHooksMixin",
+    "ForgeCuriosClientMixin",
+    "ForgeCuriosLegacySlotMixin",
+    "ForgeCuriosModMixin",
+    "ForgeCuriosRegistryMixin",
+    "ForgeCuriosRendererRegistryMixin",
+    "ForgeCuriosSlotContextMixin"
+  ],
+  "minVersion": "0.8"
+}

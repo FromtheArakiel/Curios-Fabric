@@ -1,6 +1,6 @@
 package dev.arakiel.curiosfabric.compat.contribution.slot;
 
-import dev.arakiel.curiosfabric.api.type.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
 
 /** A data-directory owned by a upstream-originated slot source. */
 public record SlotDataDirectory(String path, SlotSource source, boolean nativeMapping) {

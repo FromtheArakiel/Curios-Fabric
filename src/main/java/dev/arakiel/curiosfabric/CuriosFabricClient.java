@@ -23,9 +23,9 @@ import dev.arakiel.curiosfabric.common.CuriosFabricRegistry;
 /**
  * Client entry point of the Fabric build.
  *
- * <p>Mirrors the Neoforge {@code ClientProxy}: key bindings, the curio menu screen, the client event
+ * <p>Mirrors the Forge {@code ClientProxy}: key bindings, the curio menu screen, the client event
  * handlers and the player render layer. The render layer is added through Fabric's
- * {@code LivingEntityFeatureRendererRegistrationCallback} instead of the Neoforge renderer event.</p>
+ * {@code LivingEntityFeatureRendererRegistrationCallback} instead of the Forge renderer event.</p>
  */
 public class CuriosFabricClient implements ClientModInitializer {
 

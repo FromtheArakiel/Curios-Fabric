@@ -8,7 +8,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
-import dev.arakiel.curiosfabric.api.type.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotMetadata;
 import dev.arakiel.curiosfabric.common.data.CuriosSlotManager;
 import dev.arakiel.curiosfabric.compat.CompatibilityRuntime;
 
@@ -51,7 +52,7 @@ public final class SlotLanguage {
 
   static String theoreticalKey(ISlotType slot) {
     return CompatibilityRuntime.translationKey(
-        slot.getIdentifier(), slot.getMappingIdentifier(), slot.getSource());
+        slot.getIdentifier(), SlotMetadata.mappingIdentifier(slot), SlotMetadata.source(slot));
   }
 
   static String theoreticalKey(String slotId, SlotSource source) {
@@ -65,13 +66,13 @@ public final class SlotLanguage {
       return exact;
     }
     return CuriosSlotManager.CLIENT.getSlots().values().stream()
-        .filter(slot -> slot.getMappingIdentifier().equals(slotId))
+        .filter(slot -> SlotMetadata.mappingIdentifier(slot).equals(slotId))
         .findFirst();
   }
 
   private static void reportIfMissing(String slotId, String key, Optional<ISlotType> slot) {
     if (!I18n.exists(key) && REPORTED_MISSING_KEYS.add(key)) {
-      SlotSource source = slot.map(ISlotType::getSource).orElse(null);
+      SlotSource source = slot.map(SlotMetadata::source).orElse(null);
       CuriosFabricConstants.LOG.warn("Missing slot translation key {} for slot {} (source {})",
           key, slotId, source == null ? "unknown" : source.id());
     }

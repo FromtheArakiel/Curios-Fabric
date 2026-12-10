@@ -4,15 +4,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import javax.annotation.Nonnull;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.ImageButton;
-import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.resources.ResourceLocation;
 import dev.arakiel.curiosfabric.common.inventory.CurioSlot;
 
 public class RenderButton extends ImageButton {
-  public static final WidgetSprites BUTTON_SPRITES = new WidgetSprites(
-      ResourceLocation.withDefaultNamespace("recipe_book/filter_enabled"),
-      ResourceLocation.withDefaultNamespace("recipe_book/filter_enabled_highlighted")
-  );
   private final ResourceLocation resourceLocation;
   private final int yTexStart;
   private final int xTexStart;
@@ -21,7 +16,8 @@ public class RenderButton extends ImageButton {
   public RenderButton(CurioSlot slot, int xIn, int yIn, int widthIn, int heightIn, int xTexStartIn,
                       int yTexStartIn, ResourceLocation resourceLocationIn,
                       OnPress onPressIn) {
-    super(xIn, yIn, widthIn, heightIn, BUTTON_SPRITES, onPressIn);
+    super(xIn, yIn, widthIn, heightIn, xTexStartIn, yTexStartIn, 0, resourceLocationIn,
+        256, 256, onPressIn);
     this.resourceLocation = resourceLocationIn;
     this.yTexStart = yTexStartIn;
     this.xTexStart = xTexStartIn;

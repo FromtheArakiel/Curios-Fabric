@@ -1,14 +1,14 @@
 package dev.arakiel.curiosfabric.common.inventory;
 
-import dev.arakiel.curiosfabric.api.type.inventory.IItemHandler;
-import dev.arakiel.curiosfabric.api.type.inventory.IItemHandlerModifiable;
+import dev.arakiel.curiosfabric.common.inventory.IItemHandler;
+import dev.arakiel.curiosfabric.common.inventory.IItemHandlerModifiable;
 import javax.annotation.Nonnull;
 import net.minecraft.world.item.ItemStack;
 
 /**
  * Exposes several {@link IItemHandlerModifiable} instances as one contiguous handler.
  *
- * <p>Fabric replacement for Neoforge's {@code CombinedInvWrapper}.</p>
+ * <p>Fabric replacement for Forge's {@code CombinedInvWrapper}.</p>
  */
 public class CombinedInvWrapper implements IItemHandlerModifiable {
 

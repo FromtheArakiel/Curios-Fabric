@@ -12,7 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.resources.ResourceLocation;
+import java.util.UUID;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 
 /** Accessories container view over one CuriosFabric stacks handler. */
@@ -91,7 +91,7 @@ final class AccessoriesContainerFacade implements AccessoriesContainer {
   }
 
   @Override
-  public Map<ResourceLocation, AttributeModifier> getModifiers() {
+  public Map<UUID, AttributeModifier> getModifiers() {
     return handler.getModifiers();
   }
 
@@ -117,13 +117,13 @@ final class AccessoriesContainerFacade implements AccessoriesContainer {
   }
 
   @Override
-  public boolean hasModifier(ResourceLocation location) {
-    return handler.getModifiers().containsKey(location);
+  public boolean hasModifier(UUID id) {
+    return handler.getModifiers().containsKey(id);
   }
 
   @Override
-  public void removeModifier(ResourceLocation location) {
-    handler.removeModifier(location);
+  public void removeModifier(UUID id) {
+    handler.removeModifier(id);
   }
 
   @Override
@@ -133,7 +133,7 @@ final class AccessoriesContainerFacade implements AccessoriesContainer {
 
   @Override
   public void removeCachedModifiers(AttributeModifier modifier) {
-    handler.removeModifier(modifier.id());
+    handler.removeModifier(modifier.getId());
   }
 
   @Override

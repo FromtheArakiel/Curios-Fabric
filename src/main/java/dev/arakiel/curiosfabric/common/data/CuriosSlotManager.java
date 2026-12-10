@@ -41,11 +41,11 @@ import org.apache.commons.lang3.EnumUtils;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
-import dev.arakiel.curiosfabric.api.type.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotMetadata;
 import dev.arakiel.curiosfabric.api.type.capability.ICurio;
 import dev.arakiel.curiosfabric.common.CuriosFabricConfig;
 import dev.arakiel.curiosfabric.common.util.CuriosConditions;
-import dev.arakiel.curiosfabric.common.slottype.CuriosSlotTypeRegistry;
 import dev.arakiel.curiosfabric.common.slottype.SlotType;
 import dev.arakiel.curiosfabric.compat.CompatibilityRuntime;
 import dev.arakiel.curiosfabric.compat.contribution.slot.SlotDataDirectory;
@@ -55,7 +55,7 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
 
   /** The id under which this listener is registered with the Fabric resource loader. */
   public static final ResourceLocation ID =
-      ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "slots");
+      new ResourceLocation(CuriosFabricConstants.MOD_ID, "slots");
 
   private static final Gson GSON =
       (new GsonBuilder()).setPrettyPrinting().disableHtmlEscaping().create();
@@ -108,7 +108,6 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
   protected void apply(@Nonnull Map<ResourceLocation, JsonElement> pObject,
                        @Nonnull ResourceManager pResourceManager,
                        @Nonnull ProfilerFiller pProfiler) {
-    CuriosSlotTypeRegistry.buildEntrypointSlots();
     Map<String, SlotType.Builder> map = new HashMap<>();
     Map<String, ImmutableSet.Builder<String>> modMap = new HashMap<>();
     Map<ResourceLocation, JsonElement> sorted = new LinkedHashMap<>();
@@ -121,7 +120,7 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
           "Found {} slot resources in {}", resources.size(), directory.path());
       resources.forEach((resourceLocation, resource) -> {
             String path = resourceLocation.getPath();
-            ResourceLocation slot = ResourceLocation.fromNamespaceAndPath(
+            ResourceLocation slot = new ResourceLocation(
                 resourceLocation.getNamespace(),
                 path.substring(directory.path().length() + 1,
                     path.length() - ".json".length()));
@@ -168,20 +167,6 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
           CuriosFabricConstants.LOG.error("Parsing error loading curio slot {}", resourcelocation, e);
         }
       }
-    }
-
-    // CuriosFabric entrypoint slot registrations
-    for (Map.Entry<String, SlotType.Builder> entry : CuriosSlotTypeRegistry.getEntrypointBuilders()
-        .entrySet()) {
-      SlotType.Builder builder =
-          map.computeIfAbsent(entry.getKey(), (k) -> new SlotType.Builder(entry.getKey()));
-      builder.sourceIfAbsent(SlotSource.CURIOSFABRIC);
-      builder.apply(entry.getValue());
-    }
-
-    for (Map.Entry<String, Set<String>> entry : CuriosSlotTypeRegistry.getIdsToMods().entrySet()) {
-      modMap.computeIfAbsent(entry.getKey(), (k) -> ImmutableSet.builder())
-          .addAll(entry.getValue());
     }
 
     for (Map.Entry<ResourceLocation, JsonElement> entry : sorted.entrySet()) {
@@ -239,7 +224,7 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
     CuriosFabricConstants.LOG.info("Loaded {} curio slots ({})", map.size(),
         Arrays.stream(SlotSource.values())
             .map(source -> source.id() + "=" + this.slots.values().stream()
-                .filter(slot -> slot.getSource() == source)
+                .filter(slot -> SlotMetadata.source(slot) == source)
                 .count())
             .collect(Collectors.joining(", ")));
   }
@@ -331,6 +316,10 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
     }
     ResourceLocation location = ResourceLocation.tryParse(id);
     if (location != null) {
+      ISlotType nativePath = this.slots.get(location.getPath());
+      if (nativePath != null) {
+        return Optional.of(nativePath);
+      }
       String externalSuffix = externalSlotId(location.getNamespace(), location.getPath());
       for (ISlotType slot : this.slots.values()) {
         if (slot.getIdentifier().endsWith(externalSuffix)) {
@@ -346,7 +335,7 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
       }
     }
     return this.slots.values().stream()
-        .filter(slot -> slot.getMappingIdentifier().equals(id))
+        .filter(slot -> SlotMetadata.mappingIdentifier(slot).equals(id))
         .findFirst();
   }
 
@@ -386,7 +375,7 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
 
   public ResourceLocation getIcon(String identifier) {
     return this.icons.getOrDefault(identifier,
-        ResourceLocation.fromNamespaceAndPath(CuriosApi.MODID, "slot/empty_curio_slot"));
+        new ResourceLocation(CuriosApi.MODID, "slot/empty_curio_slot"));
   }
 
   public Map<String, Set<String>> getModsFromSlots() {
@@ -454,7 +443,7 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
       }
 
       if (!icon.isEmpty()) {
-        builder.icon(ResourceLocation.parse(icon));
+        builder.icon(new ResourceLocation(icon));
       }
 
       if (!dropRule.isEmpty()) {
@@ -516,7 +505,7 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
     }
 
     if (!jsonIcon.isEmpty()) {
-      builder.icon(ResourceLocation.parse(jsonIcon));
+      builder.icon(new ResourceLocation(jsonIcon));
     }
 
     if (!jsonDropRule.isEmpty()) {
@@ -542,7 +531,7 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
     if (jsonSlotResultPredicate != null) {
 
       for (JsonElement jsonElement : jsonSlotResultPredicate) {
-        builder.validator(ResourceLocation.parse(jsonElement.getAsString()));
+        builder.validator(new ResourceLocation(jsonElement.getAsString()));
       }
     }
   }

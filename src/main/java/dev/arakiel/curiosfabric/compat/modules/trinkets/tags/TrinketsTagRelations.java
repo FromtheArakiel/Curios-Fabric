@@ -29,7 +29,7 @@ public final class TrinketsTagRelations implements TagRelationContributor {
           ? TrinketsNativeMappings.appendedMappingId(tag.getPath()) : nativeId;
       relations.add(new TagRelation(
           tag,
-          ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, mappingId),
+          new ResourceLocation(CuriosFabricConstants.MOD_ID, mappingId),
           TagRelationDirection.ONE_WAY,
           "trinkets_slot_mapping"));
     }
@@ -38,10 +38,10 @@ public final class TrinketsTagRelations implements TagRelationContributor {
 
   @Override
   public Set<ResourceLocation> semanticTags(SlotCandidate candidate) {
-    if (candidate.key().source() != dev.arakiel.curiosfabric.api.type.SlotSource.TRINKETS) {
+    if (candidate.key().source() != dev.arakiel.curiosfabric.common.slottype.SlotSource.TRINKETS) {
       return Set.of();
     }
-    return Set.of(ResourceLocation.fromNamespaceAndPath(
+    return Set.of(new ResourceLocation(
         "trinkets", candidate.key().upstreamPath()));
   }
 }

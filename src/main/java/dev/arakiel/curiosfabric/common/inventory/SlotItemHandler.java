@@ -1,8 +1,8 @@
 package dev.arakiel.curiosfabric.common.inventory;
 
 import com.mojang.datafixers.util.Pair;
-import dev.arakiel.curiosfabric.api.type.inventory.IItemHandler;
-import dev.arakiel.curiosfabric.api.type.inventory.IItemHandlerModifiable;
+import dev.arakiel.curiosfabric.common.inventory.IItemHandler;
+import dev.arakiel.curiosfabric.common.inventory.IItemHandlerModifiable;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
@@ -13,8 +13,8 @@ import net.minecraft.world.item.ItemStack;
 /**
  * A {@link Slot} backed by an {@link IItemHandler}.
  *
- * <p>Fabric replacement for Neoforge's {@code SlotItemHandler}. Besides the handler plumbing it also
- * carries the "empty slot" background sprite, which Neoforge exposes as
+ * <p>Fabric replacement for Forge's {@code SlotItemHandler}. Besides the handler plumbing it also
+ * carries the "empty slot" background sprite, which Forge exposes as
  * {@code Slot#setBackground}.</p>
  */
 public class SlotItemHandler extends Slot {
@@ -32,7 +32,7 @@ public class SlotItemHandler extends Slot {
   }
 
   /**
-   * Sets the sprite that is drawn when this slot is empty, matching Neoforge's method of the same
+   * Sets the sprite that is drawn when this slot is empty, matching Forge's method of the same
    * name.
    *
    * @param atlas   The texture atlas of the sprite

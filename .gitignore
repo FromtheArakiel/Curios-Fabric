@@ -56,3 +56,4 @@ replay_*.log
 *.hprof
 *.jfr
 src/test/
+plan/

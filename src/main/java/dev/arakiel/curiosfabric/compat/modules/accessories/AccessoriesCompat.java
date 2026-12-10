@@ -3,7 +3,7 @@ package dev.arakiel.curiosfabric.compat.modules.accessories;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
-import dev.arakiel.curiosfabric.api.type.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
 import dev.arakiel.curiosfabric.api.type.capability.ICurio;
 import dev.arakiel.curiosfabric.compat.contribution.entity.EntitySlotBinding;
 import dev.arakiel.curiosfabric.compat.contribution.slot.SlotCandidate;
@@ -13,7 +13,7 @@ import dev.arakiel.curiosfabric.compat.core.contract.BridgeRefreshReason;
 import dev.arakiel.curiosfabric.compat.core.contract.BridgeSide;
 import dev.arakiel.curiosfabric.api.event.CurioDropsEvent;
 import dev.arakiel.curiosfabric.api.event.CurioChangeEvent;
-import dev.arakiel.curiosfabric.api.event.CuriosEventBus;
+import dev.arakiel.curiosfabric.common.event.CuriosEventBus;
 import dev.arakiel.curiosfabric.api.event.SlotModifiersUpdatedEvent;
 import dev.arakiel.curiosfabric.compat.modules.accessories.api.AccessoriesCapabilityFacade;
 import dev.arakiel.curiosfabric.compat.modules.accessories.discovery.AccessoriesNativeMappings;
@@ -23,7 +23,7 @@ import io.wispforest.accessories.api.AccessoriesAPI;
 import io.wispforest.accessories.api.DropRule;
 import io.wispforest.accessories.api.components.AccessoriesDataComponents;
 import io.wispforest.accessories.api.components.AccessorySlotValidationComponent;
-import io.wispforest.accessories.api.data.AccessoriesTags;
+import io.wispforest.accessories.impl.AccessoriesTags;
 import io.wispforest.accessories.api.events.OnDeathCallback;
 import io.wispforest.accessories.api.events.AccessoryChangeCallback;
 import io.wispforest.accessories.api.events.ContainersChangeCallback;
@@ -60,9 +60,9 @@ import net.minecraft.world.level.Level;
 public final class AccessoriesCompat {
 
   public static final String MOD_ID = "accessories";
-  public static final ResourceLocation VALIDATOR = ResourceLocation.fromNamespaceAndPath(
+  public static final ResourceLocation VALIDATOR = new ResourceLocation(
       CuriosFabricConstants.MOD_ID, "accessories");
-  private static final ResourceLocation FALLBACK_ICON = ResourceLocation.fromNamespaceAndPath(
+  private static final ResourceLocation FALLBACK_ICON = new ResourceLocation(
       CuriosFabricConstants.MOD_ID, "slot/empty_curio_slot");
 
   private static final State CLIENT_STATE = new State();
@@ -276,14 +276,12 @@ public final class AccessoriesCompat {
       return false;
     }
     if (AccessoriesAPI.getAccessory(stack.getItem()) != null
-        || stack.is(AccessoriesTags.ANY_TAG)
-        || stack.has(AccessoriesDataComponents.NESTED_ACCESSORIES)
-        || stack.has(AccessoriesDataComponents.SLOT_VALIDATION)
-        || stack.has(AccessoriesDataComponents.ATTRIBUTES)
-        || stack.has(AccessoriesDataComponents.RENDER_OVERRIDE)
-        || stack.has(AccessoriesDataComponents.RENDER_TRANSFORMATIONS)
-        || stack.has(AccessoriesDataComponents.CUSTOM_RENDERER)
-        || stack.has(AccessoriesDataComponents.STACK_SIZE)) {
+        || stack.is(AccessoriesAPI.ANY_ACCESSORIES)
+        || AccessoriesDataComponents.has(AccessoriesDataComponents.NESTED_ACCESSORIES, stack)
+        || AccessoriesDataComponents.has(AccessoriesDataComponents.SLOT_VALIDATION, stack)
+        || AccessoriesDataComponents.has(AccessoriesDataComponents.ATTRIBUTES, stack)
+        || AccessoriesDataComponents.has(AccessoriesDataComponents.RENDER_OVERRIDE, stack)
+        || AccessoriesDataComponents.has(AccessoriesDataComponents.STACK_SIZE, stack)) {
       return true;
     }
     return !slotsFor(stack, null, client).isEmpty();
@@ -336,7 +334,7 @@ public final class AccessoriesCompat {
       return null;
     }
     return SlotReference.of(
-        context.entity(), aliases.getFirst(), Math.max(0, context.index()));
+        context.entity(), aliases.get(0), Math.max(0, context.index()));
   }
 
   public static String curiosIdFor(String upstreamName, boolean client) {
@@ -384,7 +382,7 @@ public final class AccessoriesCompat {
   public static ResourceLocation slotTag(String upstreamName, boolean client) {
     SlotType slot = ensure(client).upstreamSlots.get(upstreamName);
     if (slot == null) {
-      return ResourceLocation.fromNamespaceAndPath(MOD_ID, upstreamName);
+      return new ResourceLocation(MOD_ID, upstreamName);
     }
     return AccessoriesAPI.getSlotTag(slot).location();
   }
@@ -396,21 +394,22 @@ public final class AccessoriesCompat {
       @Nullable LivingEntity entity) {
     if (level != null) {
       return AccessoriesAPI.getPredicateResults(
-          slot.validators(), level, entity, slot, 0, stack);
+          slot.validators(), level, slot, 0, stack);
     }
     return manualPredicateMatch(slot, stack);
   }
 
   private static boolean manualPredicateMatch(SlotType slot, ItemStack stack) {
     Set<ResourceLocation> validators = slot.validators();
-    if (stack.is(AccessoriesTags.ANY_TAG)
+    if (stack.is(AccessoriesAPI.ANY_ACCESSORIES)
         || stack.is(AccessoriesAPI.getSlotTag(slot))) {
       return true;
     }
 
-    AccessorySlotValidationComponent validation =
-        stack.get(AccessoriesDataComponents.SLOT_VALIDATION);
-    if (validation != null) {
+    if (AccessoriesDataComponents.has(AccessoriesDataComponents.SLOT_VALIDATION, stack)) {
+      AccessorySlotValidationComponent validation =
+          AccessoriesDataComponents.readOrDefault(
+              AccessoriesDataComponents.SLOT_VALIDATION, stack);
       if (validation.invalidSlotOverrides().contains(slot.name())) {
         return false;
       }
@@ -420,13 +419,13 @@ public final class AccessoriesCompat {
       }
     }
 
-    if (validators.contains(ResourceLocation.fromNamespaceAndPath(MOD_ID, "none"))) {
+    if (validators.contains(new ResourceLocation(MOD_ID, "none"))) {
       return false;
     }
-    if (validators.contains(ResourceLocation.fromNamespaceAndPath(MOD_ID, "all"))) {
+    if (validators.contains(new ResourceLocation(MOD_ID, "all"))) {
       return true;
     }
-    if (validators.contains(ResourceLocation.fromNamespaceAndPath(MOD_ID, "relevant"))) {
+    if (validators.contains(new ResourceLocation(MOD_ID, "relevant"))) {
       return !AccessoriesAPI.getAttributeModifiers(stack, null, slot.name(), 0)
           .getAttributeModifiers(false).isEmpty();
     }

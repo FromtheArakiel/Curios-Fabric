@@ -15,7 +15,7 @@ public final class TrinketsResourceDependencies implements ResourceDependencyCon
       return List.of();
     }
     return List.of(
-        ResourceLocation.fromNamespaceAndPath("trinkets", "slots"),
-        ResourceLocation.fromNamespaceAndPath("trinkets", "entities"));
+        new ResourceLocation("trinkets", "slots"),
+        new ResourceLocation("trinkets", "entities"));
   }
 }

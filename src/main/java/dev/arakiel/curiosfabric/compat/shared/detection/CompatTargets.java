@@ -3,7 +3,7 @@ package dev.arakiel.curiosfabric.compat.shared.detection;
 import dev.arakiel.gemini.integration.GeminiIntegrations;
 
 /**
- * Detection of the accessory implementations that this mod takes over: the NeoForge edition of
+ * Detection of the accessory implementations that this mod takes over: the Forge edition of
  * Curios and Trinkets.
  *
  * <p>Nothing here links against those mods: everything is done through mod ids and class names, so
@@ -11,12 +11,12 @@ import dev.arakiel.gemini.integration.GeminiIntegrations;
  */
 public final class CompatTargets {
 
-  /** The mod id of the NeoForge edition of Curios. */
-  public static final String NEOFORGE_CURIOS = "curios";
-  /** A class that only the NeoForge edition of Curios has. */
-  public static final String NEOFORGE_CURIOS_CLASS = "top.theillusivec4.curios.api.CuriosApi";
-  /** Package of the NeoForge client GUI. */
-  public static final String NEOFORGE_CURIOS_CLIENT_PACKAGE = "top.theillusivec4.curios.client";
+  /** The mod id of the Forge edition of Curios. */
+  public static final String FORGE_CURIOS = "curios";
+  /** A class that only the Forge edition of Curios has. */
+  public static final String FORGE_CURIOS_CLASS = "top.theillusivec4.curios.api.CuriosApi";
+  /** Package of the Forge client GUI. */
+  public static final String FORGE_CURIOS_CLIENT_PACKAGE = "top.theillusivec4.curios.client";
   /** The mod id of Trinkets. */
   public static final String TRINKETS = "trinkets";
   /** Package of Trinkets' client side. */
@@ -31,11 +31,11 @@ public final class CompatTargets {
   private CompatTargets() {
   }
 
-  /** {@code true} when the NeoForge edition of Curios is present. */
-  public static boolean isNeoforgeCuriosLoaded() {
-    return GeminiIntegrations.hasActiveIntegration(NEOFORGE_CURIOS)
-        || GeminiIntegrations.isModLoaded(NEOFORGE_CURIOS)
-        || classExists(NEOFORGE_CURIOS_CLASS);
+  /** {@code true} when the Forge edition of Curios is present. */
+  public static boolean isForgeCuriosLoaded() {
+    return GeminiIntegrations.hasActiveIntegration(FORGE_CURIOS)
+        || GeminiIntegrations.isModLoaded(FORGE_CURIOS)
+        || classExists(FORGE_CURIOS_CLASS);
   }
 
   /** {@code true} when Trinkets is present. */
@@ -57,12 +57,6 @@ public final class CompatTargets {
         || classExists("com.aetherteam.aether.Aether");
   }
 
-  /** {@code true} when a NeoForge runtime (Kilt, Connector, ...) provides the NeoForge hooks. */
-  public static boolean isNeoforgeLoaded() {
-    return GeminiIntegrations.isModLoaded("neoforge")
-        || classExists("net.neoforged.neoforge.common.NeoForge");
-  }
-
   /**
    * {@code true} when the screen belongs to another accessory implementation and should therefore
    * never be shown: Curios is the only accessory UI in this installation.
@@ -74,7 +68,7 @@ public final class CompatTargets {
     if (className == null || className.startsWith("dev.arakiel.curiosfabric")) {
       return false;
     }
-    return className.startsWith(NEOFORGE_CURIOS_CLIENT_PACKAGE)
+    return className.startsWith(FORGE_CURIOS_CLIENT_PACKAGE)
         || className.startsWith(TRINKETS_CLIENT_PACKAGE)
         || className.startsWith(ACCESSORIES_CLIENT_PACKAGE);
   }

@@ -7,7 +7,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nonnull;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.ImageButton;
@@ -22,7 +21,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -130,7 +128,12 @@ public class CuriosScreen extends EffectRenderingInventoryScreen<CuriosContainer
                 this.height / 2 - 22,
                 20,
                 18,
-                RecipeBookComponent.RECIPE_BUTTON_SPRITES,
+                0,
+                0,
+                19,
+                new ResourceLocation("minecraft", "textures/gui/recipe_button.png"),
+                256,
+                256,
                 (button) -> {
                   this.recipeBookGui.toggleVisibility();
                   button.setPosition(this.leftPos + 104, this.height / 2 - 22);
@@ -216,7 +219,7 @@ public class CuriosScreen extends EffectRenderingInventoryScreen<CuriosContainer
     this.indexedDisplays.clear();
 
     if (this.recipeBookGui.isVisible() && this.widthTooNarrow) {
-      this.renderBackground(guiGraphics, mouseX, mouseY, partialTicks);
+      this.renderBackground(guiGraphics);
       this.recipeBookGui.render(guiGraphics, mouseX, mouseY, partialTicks);
     } else {
       this.recipeBookGui.render(guiGraphics, mouseX, mouseY, partialTicks);
@@ -246,28 +249,11 @@ public class CuriosScreen extends EffectRenderingInventoryScreen<CuriosContainer
         Slot slot = this.hoveredSlot;
 
         if (slot instanceof CurioSlot slotCurio && this.minecraft != null) {
-          ItemStack stack =
-              slotCurio
-                  .getSlotExtension()
-                  .getDisplayStack(slotCurio.getSlotContext(), slot.getItem());
+          ItemStack stack = slot.getItem();
 
           if (stack.isEmpty()) {
-            List<Component> slotTooltips = new ArrayList<>(
-                slotCurio
-                    .getSlotExtension()
-                    .getSlotTooltip(
-                        slotCurio.getSlotContext(),
-                        this.minecraft.options.advancedItemTooltips ?
-                            TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL));
-
-            if (slotTooltips.isEmpty()) {
-              slotTooltips.add(Component.literal(slotCurio.getSlotName()));
-            }
-
-            if (!slotCurio.isActiveState()) {
-              slotTooltips.add(Component.translatable("curiosfabric.tooltip.inactive")
-                                   .withStyle(ChatFormatting.RED));
-            }
+            List<Component> slotTooltips =
+                List.of(Component.literal(slotCurio.getSlotName()));
             guiGraphics.renderComponentTooltip(this.font, slotTooltips, mouseX, mouseY);
           }
         }
@@ -291,18 +277,8 @@ public class CuriosScreen extends EffectRenderingInventoryScreen<CuriosContainer
         } else if (this.hoveredSlot != null) {
           ItemStack stack = this.hoveredSlot.getItem();
 
-          if (this.hoveredSlot instanceof CurioSlot curioSlot) {
-            stack = curioSlot.getSlotExtension().getDisplayStack(curioSlot.getSlotContext(), stack);
-          }
-
           if (!stack.isEmpty()) {
             List<Component> components = Screen.getTooltipFromItem(this.minecraft, stack);
-
-            if (this.hoveredSlot instanceof CurioSlot curioSlot && !curioSlot.isActiveState()) {
-              components.add(Component.empty());
-              components.add(
-                  Component.translatable("curiosfabric.tooltip.inactive").withStyle(ChatFormatting.RED));
-            }
             guiGraphics.renderTooltip(this.font, components, stack.getTooltipImage(), mouseX,
                                       mouseY);
           }
@@ -354,16 +330,8 @@ public class CuriosScreen extends EffectRenderingInventoryScreen<CuriosContainer
       int j = this.topPos;
       guiGraphics.blit(INVENTORY_LOCATION, i, j, 0, 0, 176, this.imageHeight);
       InventoryScreen.renderEntityInInventoryFollowsMouse(
-          guiGraphics,
-          i + 26,
-          j + 8,
-          i + 75,
-          j + 78,
-          30,
-          0.0625F,
-          mouseX,
-          mouseY,
-          this.minecraft.player);
+          guiGraphics, i + 51, j + 75, 30,
+          (float) (i + 51) - mouseX, (float) (j + 75 - 50) - mouseY, this.minecraft.player);
       CuriosApi.getCuriosInventory(this.minecraft.player)
           .ifPresent(
               handler -> {
@@ -373,18 +341,17 @@ public class CuriosScreen extends EffectRenderingInventoryScreen<CuriosContainer
 
                 if (this.menu.hasCosmetics) {
                   guiGraphics.blit(CURIO_INVENTORY, i + xOffset + 2, yOffset - 23, 32, 0, 28, 24);
-                  net.minecraft.client.gui.components.WidgetSprites sprites =
-                      this.menu.isViewingCosmetics ? CosmeticButton.ON : CosmeticButton.OFF;
-                  guiGraphics.blitSprite(
-                      sprites.get(true, this.isHoveringCosmeticButton(mouseX, mouseY)),
-                      i + xOffset + 6, yOffset - 18, 20, 17);
+                  guiGraphics.blit(
+                      CosmeticButton.texture(this.menu.isViewingCosmetics,
+                          this.isHoveringCosmeticButton(mouseX, mouseY)),
+                      i + xOffset + 6, yOffset - 18, 0.0F, 0.0F, 20, 17, 20, 17);
                 }
                 List<Integer> grid = this.menu.grid;
                 xOffset -= (grid.size() - 1) * 18;
 
                 // render backplate
                 for (int r = 0; r < grid.size(); r++) {
-                  int rows = grid.getFirst();
+                  int rows = grid.get(0);
                   int upperHeight = 7 + rows * 18;
                   int xTexOffset = 91;
 
@@ -454,94 +421,6 @@ public class CuriosScreen extends EffectRenderingInventoryScreen<CuriosContainer
     }
   }
 
-  @Override
-  protected void renderSlot(@Nonnull GuiGraphics guiGraphics, Slot slot) {
-    int i = slot.x;
-    int j = slot.y;
-    ItemStack itemstack = slot.getItem();
-
-    if (slot instanceof CurioSlot curioSlot) {
-      itemstack =
-          curioSlot.getSlotExtension().getDisplayStack(curioSlot.getSlotContext(), itemstack);
-    }
-    boolean flag = false;
-    boolean flag1 =
-        slot == this.clickedSlot && !this.draggingItem.isEmpty() && !this.isSplittingStack;
-    ItemStack itemstack1 = this.menu.getCarried();
-    String s = null;
-
-    if (slot == this.clickedSlot
-        && !this.draggingItem.isEmpty()
-        && this.isSplittingStack
-        && !itemstack.isEmpty()) {
-      itemstack = itemstack.copyWithCount(itemstack.getCount() / 2);
-    } else if (this.isQuickCrafting
-        && this.quickCraftSlots.contains(slot)
-        && !itemstack1.isEmpty()) {
-
-      if (this.quickCraftSlots.size() == 1) {
-        return;
-      }
-
-      if (AbstractContainerMenu.canItemQuickReplace(slot, itemstack1, true)
-          && this.menu.canDragTo(slot)) {
-        flag = true;
-        int k = Math.min(itemstack1.getMaxStackSize(), slot.getMaxStackSize(itemstack1));
-        int l = slot.getItem().isEmpty() ? 0 : slot.getItem().getCount();
-        int i1 =
-            AbstractContainerMenu.getQuickCraftPlaceCount(
-                this.quickCraftSlots, this.quickCraftingType, itemstack1)
-                + l;
-
-        if (i1 > k) {
-          i1 = k;
-          s = ChatFormatting.YELLOW.toString() + k;
-        }
-        itemstack = itemstack1.copyWithCount(i1);
-      } else {
-        this.quickCraftSlots.remove(slot);
-        this.recalculateQuickCraftRemaining();
-      }
-    }
-    guiGraphics.pose().pushPose();
-    guiGraphics.pose().translate(0.0F, 0.0F, 100.0F);
-
-    if (itemstack.isEmpty() && slot.isActive() && this.minecraft != null) {
-      if (CurioSlotIcons.render(guiGraphics, this.minecraft, slot)) {
-        flag1 = true;
-      }
-    }
-
-    if (!flag1) {
-
-      if (flag) {
-        guiGraphics.fill(i, j, i + 16, j + 16, -2130706433);
-      }
-      this.renderSlotContents(guiGraphics, itemstack, slot, s);
-    }
-    guiGraphics.pose().popPose();
-  }
-
-  /**
-   * Draws the contents of a slot, including the item decoration overlay.
-   *
-   * <p>Neoforge exposes this part of {@code renderSlot} as a method; on Fabric the equivalent is
-   * provided here so the Curio display stack can be rendered.</p>
-   */
-  private void renderSlotContents(@Nonnull GuiGraphics guiGraphics, ItemStack stack, Slot slot,
-                                  String countString) {
-    int x = slot.x;
-    int y = slot.y;
-    int seed = slot.x + slot.y * this.imageWidth;
-
-    if (slot.isFake()) {
-      guiGraphics.renderFakeItem(stack, x, y, seed);
-    } else {
-      guiGraphics.renderItem(stack, x, y, seed);
-    }
-    guiGraphics.renderItemDecorations(this.font, stack, x, y, countString);
-  }
-
   /**
    * Test if the 2D point is in a rectangle (relative to the GUI). Args : rectX, rectY, rectWidth,
    * rectHeight, pointX, pointY
@@ -604,19 +483,18 @@ public class CuriosScreen extends EffectRenderingInventoryScreen<CuriosContainer
   private static int scrollCooldown = 0;
 
   @Override
-  public boolean mouseScrolled(
-      double p_94686_, double p_94687_, double p_94688_, double p_294830_) {
+  public boolean mouseScrolled(double mouseX, double mouseY, double scrollDelta) {
 
     if (this.menu.totalPages > 1
-        && p_94686_ < this.leftPos
-        && p_94686_ > this.leftPos - this.panelWidth
-        && p_94687_ > this.topPos
-        && p_94687_ < this.topPos + this.imageHeight
+        && mouseX < this.leftPos
+        && mouseX > this.leftPos - this.panelWidth
+        && mouseY > this.topPos
+        && mouseY < this.topPos + this.imageHeight
         && scrollCooldown <= 0) {
-      NetworkHandler.sendToServer(new CPacketPage(this.getMenu().containerId, p_294830_ == -1));
+      NetworkHandler.sendToServer(new CPacketPage(this.getMenu().containerId, scrollDelta < 0.0D));
       scrollCooldown = 2;
     }
-    return super.mouseScrolled(p_94686_, p_94687_, p_94688_, p_294830_);
+    return super.mouseScrolled(mouseX, mouseY, scrollDelta);
   }
 
   @Override

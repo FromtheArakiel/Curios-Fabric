@@ -49,7 +49,7 @@ public class CuriosEntityManager extends SimpleJsonResourceReloadListener
 
   /** The id under which this listener is registered with the Fabric resource loader. */
   public static final ResourceLocation ID =
-      ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "entities");
+      new ResourceLocation(CuriosFabricConstants.MOD_ID, "entities");
 
   private static final Gson GSON =
       (new GsonBuilder()).setPrettyPrinting().disableHtmlEscaping().create();
@@ -112,7 +112,7 @@ public class CuriosEntityManager extends SimpleJsonResourceReloadListener
           packResources.listResources(PackType.SERVER_DATA, namespace, directory,
               (resourceLocation, inputStreamIoSupplier) -> {
                 String path = resourceLocation.getPath();
-                ResourceLocation rl = ResourceLocation.fromNamespaceAndPath(namespace,
+                ResourceLocation rl = new ResourceLocation(namespace,
                     path.substring(directory.length() + 1, path.length() - ".json".length()));
                 JsonElement el = pObject.get(rl);
 
@@ -198,7 +198,7 @@ public class CuriosEntityManager extends SimpleJsonResourceReloadListener
 
       if (tag1 instanceof CompoundTag entity) {
         EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(
-            ResourceLocation.parse(entity.getString("Entity"))).orElse(null);
+            new ResourceLocation(entity.getString("Entity"))).orElse(null);
 
         if (type != null) {
           ListTag slots = entity.getList("Slots", Tag.TAG_STRING);
@@ -236,7 +236,7 @@ public class CuriosEntityManager extends SimpleJsonResourceReloadListener
 
       if (entity.startsWith("#")) {
         BuiltInRegistries.ENTITY_TYPE.getTag(
-                TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.parse(entity)))
+                TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation(entity)))
             .ifPresent(named -> {
               for (Holder<EntityType<?>> entityTypeHolder : named) {
                 toAdd.add(entityTypeHolder.value());
@@ -244,7 +244,7 @@ public class CuriosEntityManager extends SimpleJsonResourceReloadListener
             });
       } else {
         EntityType<?> type =
-            BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(entity)).orElse(null);
+            BuiltInRegistries.ENTITY_TYPE.getOptional(new ResourceLocation(entity)).orElse(null);
 
         if (type != null) {
           toAdd.add(type);

@@ -9,29 +9,16 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import dev.arakiel.curiosfabric.api.type.capability.ICurio;
-import dev.arakiel.curiosfabric.api.type.capability.ICurio.DropRule;
 import dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler;
 
-/**
- * LivingCurioDropsEvent is fired when an Entity's death causes dropped curios to appear.<br> This
- * event is fired whenever an Entity dies and drops items in {@link LivingEntity#die(DamageSource)}.<br>
- * <br>
- * This event is fired while the entity's death drops are collected.<br>
- * <br>
- * {@link #source} contains the DamageSource that caused the drop to occur.<br> {@link #recentlyHit}
- * determines whether the Entity doing the drop has recently been damaged.<br>
- * <br>
- * This event is fired on the {@link CuriosEventBus}.
- **/
-public class DropRulesEvent implements ICuriosEvent {
+public class DropRulesEvent {
 
   private final LivingEntity entity;
   private final DamageSource source;
   private final int lootingLevel;
   private final boolean recentlyHit;
-  private final ICuriosItemHandler curioHandler; // Curio handler for the entity
-  private final List<Tuple<Predicate<ItemStack>, DropRule>> overrides = new ArrayList<>();
-  // List of drop rule overrides
+  private final ICuriosItemHandler curioHandler;
+  private final List<Tuple<Predicate<ItemStack>, ICurio.DropRule>> overrides = new ArrayList<>();
 
   public DropRulesEvent(LivingEntity entity, ICuriosItemHandler handler, DamageSource source,
                         int lootingLevel, boolean recentlyHit) {
@@ -42,41 +29,31 @@ public class DropRulesEvent implements ICuriosEvent {
     this.curioHandler = handler;
   }
 
-  /** The entity that died. */
   public LivingEntity getEntity() {
     return this.entity;
   }
 
   public DamageSource getSource() {
-    return source;
+    return this.source;
   }
 
   public int getLootingLevel() {
-    return lootingLevel;
+    return this.lootingLevel;
   }
 
   public boolean isRecentlyHit() {
-    return recentlyHit;
+    return this.recentlyHit;
   }
 
   public ICuriosItemHandler getCurioHandler() {
-    return curioHandler;
+    return this.curioHandler;
   }
 
-  /**
-   * Adds an override {@link ICurio.DropRule} for the given
-   * predicate. Each predicate will be applied to each ItemStack and those that pass will be given
-   * the paired DropRule.
-   *
-   * @param predicate The ItemStack predicate to apply for the DropRule
-   * @param dropRule  The DropRule to use as an override. This can be overridden further so there is
-   *                  no guarantee for the final result.
-   */
-  public void addOverride(Predicate<ItemStack> predicate, DropRule dropRule) {
-    overrides.add(new Tuple<>(predicate, dropRule));
+  public void addOverride(Predicate<ItemStack> predicate, ICurio.DropRule dropRule) {
+    this.overrides.add(new Tuple<>(predicate, dropRule));
   }
 
-  public ImmutableList<Tuple<Predicate<ItemStack>, DropRule>> getOverrides() {
-    return ImmutableList.copyOf(overrides);
+  public ImmutableList<Tuple<Predicate<ItemStack>, ICurio.DropRule>> getOverrides() {
+    return ImmutableList.copyOf(this.overrides);
   }
 }

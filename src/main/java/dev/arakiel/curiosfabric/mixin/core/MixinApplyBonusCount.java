@@ -1,6 +1,5 @@
 package dev.arakiel.curiosfabric.mixin.core;
 
-import net.minecraft.core.Holder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -18,20 +17,18 @@ public class MixinApplyBonusCount {
 
   @Shadow
   @Final
-  private Holder<Enchantment> enchantment;
+  Enchantment enchantment;
 
   @ModifyVariable(
-      method = "run",
       at = @At(
           value = "INVOKE_ASSIGN",
-          target = "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getItemEnchantmentLevel(Lnet/minecraft/core/Holder;Lnet/minecraft/world/item/ItemStack;)I",
-          ordinal = 0),
-      index = 4
-  )
-  private int curios$applyEnchantBonus(int enchantmentLevel, ItemStack stack,
-                                       LootContext lootContext) {
-
-    if (enchantment.is(Enchantments.FORTUNE)) {
+          target = "net/minecraft/world/item/enchantment/EnchantmentHelper.getItemEnchantmentLevel"
+              + "(Lnet/minecraft/world/item/enchantment/Enchantment;"
+              + "Lnet/minecraft/world/item/ItemStack;)I"),
+      method = "run")
+  private int curios$applyFortune(int enchantmentLevel, ItemStack stack,
+                                  LootContext lootContext) {
+    if (this.enchantment == Enchantments.BLOCK_FORTUNE) {
       return enchantmentLevel + CuriosUtilMixinHooks.getFortuneLevel(lootContext);
     }
     return enchantmentLevel;

@@ -1,21 +1,19 @@
 package dev.arakiel.curiosfabric.common.util;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
-import java.util.Optional;
+import com.google.gson.JsonObject;
 import javax.annotation.Nonnull;
+import net.minecraft.advancements.critereon.AbstractCriterionTriggerInstance;
 import net.minecraft.advancements.critereon.ContextAwarePredicate;
-import net.minecraft.advancements.critereon.EntityPredicate;
+import net.minecraft.advancements.critereon.DeserializationContext;
 import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.advancements.critereon.LocationPredicate;
+import net.minecraft.advancements.critereon.SerializationContext;
 import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.storage.loot.LootContext;
-import net.minecraft.world.level.storage.loot.LootParams;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.minecraft.world.phys.Vec3;
+import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.SlotContext;
 import dev.arakiel.curiosfabric.api.SlotPredicate;
 
@@ -27,70 +25,78 @@ import dev.arakiel.curiosfabric.api.SlotPredicate;
  * Current implementation allows to perform item and location tests in criteria.
  */
 
-public class EquipCurioTrigger extends SimpleCriterionTrigger<EquipCurioTrigger.TriggerInstance> {
+public class EquipCurioTrigger extends SimpleCriterionTrigger<EquipCurioTrigger.Instance> {
 
+  public static final ResourceLocation ID =
+      new ResourceLocation(CuriosFabricConstants.MOD_ID, "equip_curio");
   public static final EquipCurioTrigger INSTANCE = new EquipCurioTrigger();
+
+  private EquipCurioTrigger() {
+  }
 
   @Nonnull
   @Override
-  public Codec<TriggerInstance> codec() {
-    return TriggerInstance.CODEC;
+  public ResourceLocation getId() {
+    return ID;
   }
 
-  public void trigger(ServerPlayer serverPlayer, ItemStack stack) {
-    LootParams lootparams = new LootParams.Builder(serverPlayer.serverLevel())
-        .withParameter(LootContextParams.ORIGIN, serverPlayer.blockPosition().getCenter())
-        .withParameter(LootContextParams.THIS_ENTITY, serverPlayer)
-        .withParameter(LootContextParams.BLOCK_STATE, serverPlayer.getBlockStateOn())
-        .withParameter(LootContextParams.TOOL, stack)
-        .create(LootContextParamSets.ADVANCEMENT_LOCATION);
-    LootContext lootcontext = new LootContext.Builder(lootparams).create(Optional.empty());
-    this.trigger(serverPlayer, instance -> instance.matches(null, stack, lootcontext));
+  @Nonnull
+  @Override
+  public EquipCurioTrigger.Instance createInstance(@Nonnull JsonObject json,
+                                                   @Nonnull ContextAwarePredicate playerPred,
+                                                   @Nonnull DeserializationContext conditions) {
+    return new EquipCurioTrigger.Instance(playerPred, ItemPredicate.fromJson(json.get("item")),
+        LocationPredicate.fromJson(json.get("location")),
+        SlotPredicate.fromJson(json.get("curios:slot")));
   }
 
-  public void trigger(SlotContext slotContext, ServerPlayer serverPlayer, ItemStack stack) {
-    LootParams lootparams = new LootParams.Builder(serverPlayer.serverLevel())
-        .withParameter(LootContextParams.ORIGIN, serverPlayer.blockPosition().getCenter())
-        .withParameter(LootContextParams.THIS_ENTITY, serverPlayer)
-        .withParameter(LootContextParams.BLOCK_STATE, serverPlayer.getBlockStateOn())
-        .withParameter(LootContextParams.TOOL, stack)
-        .create(LootContextParamSets.ADVANCEMENT_LOCATION);
-    LootContext lootcontext = new LootContext.Builder(lootparams).create(Optional.empty());
-    this.trigger(serverPlayer, instance -> instance.matches(slotContext, stack, lootcontext));
+  public void trigger(ServerPlayer player, ItemStack stack, ServerLevel world, double x,
+                      double y, double z) {
+    this.trigger(player, instance -> instance.test(null, stack, world, x, y, z));
   }
 
-  public record TriggerInstance(Optional<ContextAwarePredicate> player,
-                                Optional<ItemPredicate> item,
-                                Optional<LocationPredicate> location,
-                                Optional<SlotPredicate> slot)
-      implements SimpleInstance {
-    public static final Codec<TriggerInstance> CODEC = RecordCodecBuilder.create(
-        instance -> instance.group(
-                EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf("player")
-                    .forGetter(TriggerInstance::player),
-                ItemPredicate.CODEC.optionalFieldOf("item")
-                    .forGetter(TriggerInstance::item),
-                LocationPredicate.CODEC.optionalFieldOf("location").forGetter(
-                    TriggerInstance::location),
-                SlotPredicate.CODEC.optionalFieldOf("curios:slot")
-                    .forGetter(TriggerInstance::slot)
-            )
-            .apply(instance, TriggerInstance::new)
-    );
+  public void trigger(SlotContext slotContext, ServerPlayer player, ItemStack stack,
+                      ServerLevel world, double x, double y, double z) {
+    this.trigger(player, instance -> instance.test(slotContext, stack, world, x, y, z));
+  }
 
-    public boolean matches(SlotContext slotContext, ItemStack stack, LootContext lootContext) {
-      Vec3 vec3 = lootContext.getParam(LootContextParams.ORIGIN);
+  public static class Instance extends AbstractCriterionTriggerInstance {
 
-      if (slotContext != null &&
-          this.slot().map(slotPredicate -> !slotPredicate.matches(slotContext)).orElse(false)) {
+    private final ItemPredicate item;
+    private final LocationPredicate location;
+    private final SlotPredicate slot;
+
+    public Instance(ContextAwarePredicate playerPred, ItemPredicate count,
+                    LocationPredicate indexPos, SlotPredicate slotPredicate) {
+      super(ID, playerPred);
+      this.item = count;
+      this.location = indexPos;
+      this.slot = slotPredicate;
+    }
+
+    @Nonnull
+    @Override
+    public JsonObject serializeToJson(@Nonnull SerializationContext pContext) {
+      JsonObject jsonobject = super.serializeToJson(pContext);
+      jsonobject.add("location", this.location.serializeToJson());
+      jsonobject.add("item", this.item.serializeToJson());
+      jsonobject.add("curios:slot", this.slot.serializeToJson());
+      return jsonobject;
+    }
+
+    @Nonnull
+    @Override
+    public ResourceLocation getCriterion() {
+      return ID;
+    }
+
+    boolean test(SlotContext slotContext, ItemStack stack, ServerLevel world, double x, double y,
+                 double z) {
+
+      if (this.slot != null && slotContext != null && !this.slot.matches(slotContext)) {
         return false;
       }
-
-      if (this.location.isEmpty() ||
-          this.location.get().matches(lootContext.getLevel(), vec3.x, vec3.y, vec3.z)) {
-        return this.item.isEmpty() || this.item.get().test(stack);
-      }
-      return false;
+      return this.item.matches(stack) && this.location.matches(world, x, y, z);
     }
   }
 }

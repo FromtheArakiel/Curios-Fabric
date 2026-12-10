@@ -1,10 +1,8 @@
 package dev.arakiel.curiosfabric.common.capability;
 
-import com.google.common.cache.Cache;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
-import com.mojang.datafixers.util.Pair;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -13,47 +11,49 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
+import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
-import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
-import dev.arakiel.curiosfabric.CuriosFabric;
 import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.api.SlotAttribute;
 import dev.arakiel.curiosfabric.api.SlotContext;
 import dev.arakiel.curiosfabric.api.SlotResult;
-import dev.arakiel.curiosfabric.api.type.ISlotType;
 import dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler;
-import dev.arakiel.curiosfabric.api.type.inventory.IItemHandlerModifiable;
 import dev.arakiel.curiosfabric.api.type.inventory.ICurioStacksHandler;
 import dev.arakiel.curiosfabric.api.type.inventory.IDynamicStackHandler;
 import dev.arakiel.curiosfabric.common.inventory.CombinedInvWrapper;
+import dev.arakiel.curiosfabric.common.inventory.IItemHandlerModifiable;
 import dev.arakiel.curiosfabric.common.inventory.ItemStackHandler;
 import dev.arakiel.gemini.component.GeminiComponents;
 import dev.arakiel.gemini.util.GeminiItems;
 
+/**
+ * Gemini-backed implementation of the Forge Curios 1.20.1 inventory contract.
+ */
 public class CurioInventoryCapability implements ICuriosItemHandler {
 
-  final CurioInventory curioInventory;
-  final LivingEntity livingEntity;
+  private final CurioInventory curioInventory;
+  private final LivingEntity livingEntity;
 
-  public CurioInventoryCapability(final LivingEntity livingEntity) {
+  public CurioInventoryCapability(LivingEntity livingEntity) {
     this.livingEntity = livingEntity;
     this.curioInventory = GeminiComponents.get(CurioInventory.KEY, livingEntity);
-
     if (this.curioInventory.markDeserialized) {
       this.reset();
     }
@@ -61,243 +61,110 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
 
   @Override
   public void reset() {
-
-    // The entity may not be attached to a level yet while its data is still being read, in which
-    // case the slot lookup has nothing to work with. The reset is retried on the next access.
-    if (this.livingEntity.level() == null) {
-      return;
+    if (this.livingEntity.level() != null) {
+      this.curioInventory.init(this);
     }
-    this.curioInventory.init(this);
   }
 
   @Override
   public int getSlots() {
-    int totalSlots = 0;
-
-    for (ICurioStacksHandler stacks : this.curioInventory.asMap().values()) {
-      totalSlots += stacks.getSlots();
+    int slots = 0;
+    for (ICurioStacksHandler handler : this.curioInventory.asMap().values()) {
+      slots += handler.getSlots();
     }
-    return totalSlots;
+    return slots;
   }
 
   @Override
   public int getVisibleSlots() {
-    int totalSlots = 0;
-
-    for (ICurioStacksHandler stacks : this.curioInventory.asMap().values()) {
-
-      if (stacks.isVisible()) {
-        totalSlots += stacks.getSlots();
+    int slots = 0;
+    for (ICurioStacksHandler handler : this.curioInventory.asMap().values()) {
+      if (handler.isVisible()) {
+        slots += handler.getSlots();
       }
     }
-    return totalSlots;
+    return slots;
   }
 
   @Override
   public Optional<ICurioStacksHandler> getStacksHandler(String identifier) {
-    ICurioStacksHandler exact = this.curioInventory.asMap().get(identifier);
-    if (exact != null) {
-      return Optional.of(exact);
-    }
-    for (Map.Entry<String, ICurioStacksHandler> entry : this.curioInventory.asMap().entrySet()) {
-      ISlotType slot = CuriosApi.getSlot(entry.getKey(), this.livingEntity.level()).orElse(null);
-      if (slot != null && slot.getMappingIdentifier().equals(identifier)) {
-        return Optional.of(entry.getValue());
-      }
-    }
-    return Optional.empty();
+    return Optional.ofNullable(this.curioInventory.asMap().get(identifier));
   }
 
   @Override
   public IItemHandlerModifiable getEquippedCurios() {
     Map<String, ICurioStacksHandler> curios = this.getCurios();
-    IItemHandlerModifiable[] itemHandlers = new IItemHandlerModifiable[curios.size()];
+    IItemHandlerModifiable[] handlers = new IItemHandlerModifiable[curios.size()];
     int index = 0;
-
-    for (ICurioStacksHandler stacksHandler : curios.values()) {
-
-      if (index < itemHandlers.length) {
-        itemHandlers[index] = stacksHandler.getStacks();
-        index++;
-      }
+    for (ICurioStacksHandler handler : curios.values()) {
+      handlers[index++] = handler.getStacks();
     }
-    return new CombinedInvWrapper(itemHandlers);
+    return new CombinedInvWrapper(handlers);
   }
 
   @Override
   public void setEquippedCurio(String identifier, int index, ItemStack stack) {
-    Map<String, ICurioStacksHandler> curios = this.getCurios();
-    ICurioStacksHandler stacksHandler = curios.get(identifier);
-
-    if (stacksHandler != null) {
-      IDynamicStackHandler stackHandler = stacksHandler.getStacks();
-
-      if (index < stackHandler.getSlots()) {
-        stackHandler.setStackInSlot(index, stack);
-      }
+    ICurioStacksHandler handler = this.curioInventory.asMap().get(identifier);
+    if (handler != null && index < handler.getStacks().getSlots()) {
+      handler.getStacks().setStackInSlot(index, stack);
     }
   }
 
   @Override
   public Optional<SlotResult> findFirstCurio(Item item) {
-    return findFirstCurio(
-        stack -> stack.getItem() == item, CuriosFabric.itemCacheKey(item.getDefaultInstance()));
+    return this.findFirstCurio(stack -> stack.getItem() == item);
   }
 
   @Override
   public Optional<SlotResult> findFirstCurio(Predicate<ItemStack> filter) {
-    return findFirstCurio(filter, "");
-  }
-
-  @Override
-  public Optional<SlotResult> findFirstCurio(Predicate<ItemStack> filter, String cacheKey) {
-    return findFirstCurio(filter, false, cacheKey);
-  }
-
-  @Override
-  public Optional<SlotResult> findFirstCurio(Predicate<ItemStack> filter, boolean includeInactive,
-                                             String cacheKey) {
-    // Check cached value first
-    long gameTime = this.livingEntity.level().getGameTime();
-    Cache<String, Pair<Long, Optional<SlotResult>>> cache = this.curioInventory.firstCurioCache;
-
-    if (!cacheKey.isEmpty()) {
-      Pair<Long, Optional<SlotResult>> cached = cache.getIfPresent(cacheKey);
-
-      if (cached != null && cached.getFirst() == gameTime) {
-        return cached.getSecond();
-      }
-    }
-    Map<String, ICurioStacksHandler> curios = this.getCurios();
-
-    for (String id : curios.keySet()) {
-      ICurioStacksHandler stacksHandler = curios.get(id);
-      IDynamicStackHandler stackHandler = stacksHandler.getStacks();
-      NonNullList<Boolean> activeStates = stacksHandler.getActiveStates();
-
-      for (int i = 0; i < stackHandler.getSlots(); i++) {
-
-        if (!includeInactive && activeStates.size() > i && !activeStates.get(i)) {
-          continue;
-        }
-        ItemStack stack = stackHandler.getStackInSlot(i);
-
+    for (Map.Entry<String, ICurioStacksHandler> entry : this.getCurios().entrySet()) {
+      IDynamicStackHandler stacks = entry.getValue().getStacks();
+      for (int index = 0; index < stacks.getSlots(); index++) {
+        ItemStack stack = stacks.getStackInSlot(index);
         if (!stack.isEmpty() && filter.test(stack)) {
-          NonNullList<Boolean> renderStates = stacksHandler.getRenders();
-          var ret =
-              Optional.of(
-                  new SlotResult(
-                      new SlotContext(
-                          id,
-                          this.livingEntity,
-                          i,
-                          false,
-                          renderStates.size() > i && renderStates.get(i)),
-                      stack));
-          cache.put(cacheKey, Pair.of(gameTime, ret));
-          return ret;
+          return Optional.of(this.createResult(entry.getKey(), index, stack,
+              entry.getValue().getRenders()));
         }
       }
     }
-    cache.put(cacheKey, Pair.of(gameTime, Optional.empty()));
     return Optional.empty();
   }
 
   @Override
   public List<SlotResult> findCurios(Item item) {
-    return findCurios(stack -> stack.getItem() == item, false,
-                      CuriosFabric.itemCacheKey(item.getDefaultInstance()));
+    return this.findCurios(stack -> stack.getItem() == item);
   }
 
   @Override
   public List<SlotResult> findCurios(Predicate<ItemStack> filter) {
-    return findCurios(filter, false, "");
-  }
-
-  @Override
-  public List<SlotResult> findCurios(Predicate<ItemStack> filter, boolean includeInactive,
-                                     String cacheKey) {
-    // Check cached value first
-    long gameTime = this.livingEntity.level().getGameTime();
-    Cache<String, Pair<Long, List<SlotResult>>> cache = this.curioInventory.findCuriosCache;
-
-    if (!cacheKey.isEmpty()) {
-      Pair<Long, List<SlotResult>> cached = cache.getIfPresent(cacheKey);
-
-      if (cached != null && cached.getFirst() == gameTime) {
-        return cached.getSecond();
-      }
-    }
     List<SlotResult> result = new ArrayList<>();
-    Map<String, ICurioStacksHandler> curios = this.getCurios();
-
-    for (String id : curios.keySet()) {
-      ICurioStacksHandler stacksHandler = curios.get(id);
-      IDynamicStackHandler stackHandler = stacksHandler.getStacks();
-      NonNullList<Boolean> activeStates = stacksHandler.getActiveStates();
-
-      for (int i = 0; i < stackHandler.getSlots(); i++) {
-
-        if (!includeInactive && activeStates.size() > i && !activeStates.get(i)) {
-          continue;
-        }
-        ItemStack stack = stackHandler.getStackInSlot(i);
-
+    for (Map.Entry<String, ICurioStacksHandler> entry : this.getCurios().entrySet()) {
+      IDynamicStackHandler stacks = entry.getValue().getStacks();
+      for (int index = 0; index < stacks.getSlots(); index++) {
+        ItemStack stack = stacks.getStackInSlot(index);
         if (!stack.isEmpty() && filter.test(stack)) {
-          NonNullList<Boolean> renderStates = stacksHandler.getRenders();
-          result.add(
-              new SlotResult(
-                  new SlotContext(
-                      id,
-                      this.livingEntity,
-                      i,
-                      false,
-                      renderStates.size() > i && renderStates.get(i)),
-                  stack));
+          result.add(this.createResult(entry.getKey(), index, stack,
+              entry.getValue().getRenders()));
         }
       }
     }
-    cache.put(cacheKey, Pair.of(gameTime, result));
     return result;
   }
 
   @Override
   public List<SlotResult> findCurios(String... identifiers) {
-    return this.findCurios(false, identifiers);
-  }
-
-  @Override
-  public List<SlotResult> findCurios(boolean includeInactive, String... identifiers) {
-    List<SlotResult> result = new ArrayList<>();
     Set<String> ids = new HashSet<>(List.of(identifiers));
-    Map<String, ICurioStacksHandler> curios = this.getCurios();
-
-    for (String id : curios.keySet()) {
-
-      if (ids.contains(id)) {
-        ICurioStacksHandler stacksHandler = curios.get(id);
-        IDynamicStackHandler stackHandler = stacksHandler.getStacks();
-        NonNullList<Boolean> activeStates = stacksHandler.getActiveStates();
-
-        for (int i = 0; i < stackHandler.getSlots(); i++) {
-
-          if (!includeInactive && activeStates.size() > i && !activeStates.get(i)) {
-            continue;
-          }
-          ItemStack stack = stackHandler.getStackInSlot(i);
-
-          if (!stack.isEmpty()) {
-            NonNullList<Boolean> renderStates = stacksHandler.getRenders();
-            result.add(
-                new SlotResult(
-                    new SlotContext(
-                        id,
-                        this.livingEntity,
-                        i,
-                        false,
-                        renderStates.size() > i && renderStates.get(i)),
-                    stack));
-          }
+    List<SlotResult> result = new ArrayList<>();
+    for (Map.Entry<String, ICurioStacksHandler> entry : this.getCurios().entrySet()) {
+      if (!ids.contains(entry.getKey())) {
+        continue;
+      }
+      IDynamicStackHandler stacks = entry.getValue().getStacks();
+      for (int index = 0; index < stacks.getSlots(); index++) {
+        ItemStack stack = stacks.getStackInSlot(index);
+        if (!stack.isEmpty()) {
+          result.add(this.createResult(entry.getKey(), index, stack,
+              entry.getValue().getRenders()));
         }
       }
     }
@@ -306,40 +173,23 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
 
   @Override
   public Optional<SlotResult> findCurio(String identifier, int index) {
-    return this.findCurio(identifier, index, false);
-  }
-
-  @Override
-  public Optional<SlotResult> findCurio(String identifier, int index, boolean includeInactive) {
-    Map<String, ICurioStacksHandler> curios = this.getCurios();
-    ICurioStacksHandler stacksHandler = curios.get(identifier);
-
-    if (stacksHandler != null) {
-      IDynamicStackHandler stackHandler = stacksHandler.getStacks();
-      NonNullList<Boolean> activeStates = stacksHandler.getActiveStates();
-
-      if (index < stackHandler.getSlots()) {
-
-        if (!includeInactive && activeStates.size() > index && !activeStates.get(index)) {
-          return Optional.empty();
-        }
-        ItemStack stack = stackHandler.getStackInSlot(index);
-
+    ICurioStacksHandler handler = this.curioInventory.asMap().get(identifier);
+    if (handler != null) {
+      IDynamicStackHandler stacks = handler.getStacks();
+      if (index >= 0 && index < stacks.getSlots()) {
+        ItemStack stack = stacks.getStackInSlot(index);
         if (!stack.isEmpty()) {
-          NonNullList<Boolean> renderStates = stacksHandler.getRenders();
-          return Optional.of(
-              new SlotResult(
-                  new SlotContext(
-                      identifier,
-                      this.livingEntity,
-                      index,
-                      false,
-                      renderStates.size() > index && renderStates.get(index)),
-                  stack));
+          return Optional.of(this.createResult(identifier, index, stack, handler.getRenders()));
         }
       }
     }
     return Optional.empty();
+  }
+
+  private SlotResult createResult(String identifier, int index, ItemStack stack,
+                                  NonNullList<Boolean> renders) {
+    return new SlotResult(new SlotContext(identifier, this.livingEntity, index, false,
+        renders.size() > index && renders.get(index)), stack);
   }
 
   @Override
@@ -354,21 +204,18 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
 
   @Override
   public void growSlotType(String identifier, int amount) {
-
     if (amount > 0) {
-      this.getStacksHandler(identifier).ifPresent(stackHandler -> stackHandler.grow(amount));
+      this.getStacksHandler(identifier).ifPresent(handler -> handler.grow(amount));
     }
   }
 
   @Override
   public void shrinkSlotType(String identifier, int amount) {
-
     if (amount > 0) {
-      this.getStacksHandler(identifier).ifPresent(stackHandler -> stackHandler.shrink(amount));
+      this.getStacksHandler(identifier).ifPresent(handler -> handler.shrink(amount));
     }
   }
 
-  @Nullable
   @Override
   public LivingEntity getWearer() {
     return this.livingEntity;
@@ -381,149 +228,158 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
 
   @Override
   public void handleInvalidStacks() {
-
-    if (this.livingEntity == null || this.livingEntity.level() == null
-        || this.livingEntity.level().isClientSide()) {
-      if (this.livingEntity != null && this.livingEntity.level() != null) {
-        this.curioInventory.invalidStacks = NonNullList.create();
-      }
+    if (this.livingEntity.level() == null || this.curioInventory.invalidStacks.isEmpty()) {
       return;
     }
-    if (this.livingEntity != null && !this.curioInventory.invalidStacks.isEmpty()) {
-
-      if (this.livingEntity instanceof Player player) {
-        this.curioInventory.invalidStacks.forEach(
-            drop -> GeminiItems.give(player, drop));
-      } else {
-        this.curioInventory.invalidStacks.forEach(
-            drop -> {
-              ItemEntity ent = this.livingEntity.spawnAtLocation(drop, 1.0F);
-              RandomSource rand = this.livingEntity.getRandom();
-
-              if (ent != null) {
-                ent.setDeltaMovement(
-                    ent.getDeltaMovement()
-                        .add(
-                            (rand.nextFloat() - rand.nextFloat()) * 0.1F,
-                            rand.nextFloat() * 0.05F,
-                            (rand.nextFloat() - rand.nextFloat()) * 0.1F));
-              }
-            });
+    if (this.livingEntity instanceof Player player) {
+      this.curioInventory.invalidStacks.forEach(stack -> GeminiItems.give(player, stack));
+    } else {
+      for (ItemStack stack : this.curioInventory.invalidStacks) {
+        ItemEntity entity = this.livingEntity.spawnAtLocation(stack, 1.0F);
+        RandomSource random = this.livingEntity.getRandom();
+        if (entity != null) {
+          entity.setDeltaMovement(entity.getDeltaMovement().add(
+              (random.nextFloat() - random.nextFloat()) * 0.1F,
+              random.nextFloat() * 0.05F,
+              (random.nextFloat() - random.nextFloat()) * 0.1F));
+        }
       }
-      this.curioInventory.invalidStacks = NonNullList.create();
     }
+    this.curioInventory.invalidStacks = NonNullList.create();
   }
 
   @Override
   public int getFortuneLevel(@Nullable LootContext lootContext) {
-    int fortuneLevel = 0;
-    for (Map.Entry<String, ICurioStacksHandler> entry : getCurios().entrySet()) {
+    int fortune = 0;
+    for (Map.Entry<String, ICurioStacksHandler> entry : this.getCurios().entrySet()) {
       IDynamicStackHandler stacks = entry.getValue().getStacks();
-
-      for (int i = 0; i < stacks.getSlots(); i++) {
-        final int index = i;
-        fortuneLevel +=
-            CuriosApi.getCurio(stacks.getStackInSlot(i))
-                .map(
-                    curio -> {
-                      NonNullList<Boolean> renderStates = entry.getValue().getRenders();
-                      return curio.getFortuneLevel(
-                          new SlotContext(
-                              entry.getKey(),
-                              this.livingEntity,
-                              index,
-                              false,
-                              renderStates.size() > index && renderStates.get(index)),
-                          lootContext);
-                    })
-                .orElse(0);
+      for (int index = 0; index < stacks.getSlots(); index++) {
+        ItemStack stack = stacks.getStackInSlot(index);
+        SlotContext slotContext =
+            this.createResult(entry.getKey(), index, stack, entry.getValue().getRenders())
+                .slotContext();
+        fortune += CuriosApi.getCurio(stack).map(curio -> curio.getFortuneLevel(
+            slotContext, lootContext)).orElse(0);
       }
     }
-    return fortuneLevel;
+    return fortune;
   }
 
   @Override
-  public int getLootingLevel(@Nullable LootContext lootContext) {
-    int lootingLevel = 0;
-    for (Map.Entry<String, ICurioStacksHandler> entry : getCurios().entrySet()) {
+  public int getLootingLevel(DamageSource source, LivingEntity target, int baseLooting) {
+    int looting = 0;
+    for (Map.Entry<String, ICurioStacksHandler> entry : this.getCurios().entrySet()) {
       IDynamicStackHandler stacks = entry.getValue().getStacks();
-
-      for (int i = 0; i < stacks.getSlots(); i++) {
-        final int index = i;
-        lootingLevel +=
-            CuriosApi.getCurio(stacks.getStackInSlot(i))
-                .map(
-                    curio -> {
-                      NonNullList<Boolean> renderStates = entry.getValue().getRenders();
-                      return curio.getLootingLevel(
-                          new SlotContext(
-                              entry.getKey(),
-                              this.livingEntity,
-                              index,
-                              false,
-                              renderStates.size() > index && renderStates.get(index)),
-                          lootContext);
-                    })
-                .orElse(0);
+      for (int index = 0; index < stacks.getSlots(); index++) {
+        ItemStack stack = stacks.getStackInSlot(index);
+        SlotContext slotContext =
+            this.createResult(entry.getKey(), index, stack, entry.getValue().getRenders())
+                .slotContext();
+        looting += CuriosApi.getCurio(stack).map(curio -> curio.getLootingLevel(
+            slotContext, source, target, baseLooting)).orElse(0);
       }
     }
-    return lootingLevel;
+    return looting;
   }
 
   @Override
   public ListTag saveInventory(boolean clear) {
-    ListTag taglist = new ListTag();
+    return this.saveInventory(clear, stack -> true);
+  }
 
-    for (Map.Entry<String, ICurioStacksHandler> entry : this.curioInventory.asMap().entrySet()) {
+  @Override
+  public ListTag saveInventory(boolean clear, Predicate<ItemStack> filter) {
+    return this.saveInventory(clear, (stack, context) -> filter.test(stack));
+  }
+
+  @Override
+  public ListTag saveInventory(boolean clear,
+                               BiPredicate<ItemStack, SlotContext> filter) {
+    ListTag result = new ListTag();
+    for (Map.Entry<String, ICurioStacksHandler> entry : this.getCurios().entrySet()) {
+      ICurioStacksHandler handler = entry.getValue();
       CompoundTag tag = new CompoundTag();
-      ICurioStacksHandler stacksHandler = entry.getValue();
-      IDynamicStackHandler stacks = stacksHandler.getStacks();
-      IDynamicStackHandler cosmetics = stacksHandler.getCosmeticStacks();
-      tag.put("Stacks", stacks.serializeNBT(this.livingEntity.level().registryAccess()));
-      tag.put("Cosmetics", cosmetics.serializeNBT(this.livingEntity.level().registryAccess()));
+      tag.put("Stacks", this.saveStacks(entry.getKey(), false, handler.getRenders(),
+          handler.getStacks(), filter, clear));
+      tag.put("Cosmetics", this.saveStacks(entry.getKey(), true, handler.getRenders(),
+          handler.getCosmeticStacks(), filter, clear));
       tag.putString("Identifier", entry.getKey());
-      taglist.add(tag);
+      Map<UUID, AttributeModifier> modifiers = handler.getModifiers();
+      if (!modifiers.isEmpty()) {
+        ListTag modifierList = new ListTag();
+        modifiers.forEach((uuid, modifier) -> {
+          if (!handler.getPermanentModifiers().contains(modifier)) {
+            modifierList.add(modifier.save());
+          }
+        });
+        tag.put("Modifiers", modifierList);
+      }
+      result.add(tag);
+    }
+    return result;
+  }
 
-      if (clear) {
-
-        for (int i = 0; i < stacks.getSlots(); i++) {
-          stacks.setStackInSlot(i, ItemStack.EMPTY);
-        }
-
-        for (int i = 0; i < cosmetics.getSlots(); i++) {
-          cosmetics.setStackInSlot(i, ItemStack.EMPTY);
+  private CompoundTag saveStacks(String identifier, boolean cosmetic,
+                                 NonNullList<Boolean> renders, IDynamicStackHandler stacks,
+                                 BiPredicate<ItemStack, SlotContext> filter, boolean clear) {
+    ListTag items = new ListTag();
+    for (int index = 0; index < stacks.getSlots(); index++) {
+      ItemStack stack = stacks.getStackInSlot(index);
+      SlotContext context = new SlotContext(identifier, this.livingEntity, index, cosmetic,
+          renders.size() > index && renders.get(index));
+      if (!stack.isEmpty() && filter.test(stack, context)) {
+        CompoundTag itemTag = new CompoundTag();
+        itemTag.putByte("Slot", (byte) index);
+        stack.save(itemTag);
+        items.add(itemTag);
+        if (clear) {
+          stacks.setStackInSlot(index, ItemStack.EMPTY);
         }
       }
     }
-    return taglist;
+    CompoundTag result = new CompoundTag();
+    result.put("Items", items);
+    result.putInt("Size", stacks.getSlots());
+    return result;
   }
 
   @Override
   public void loadInventory(ListTag data) {
-
-    if (data != null) {
-
-      for (int i = 0; i < data.size(); i++) {
-        CompoundTag tag = data.getCompound(i);
-        String identifier = tag.getString("Identifier");
-        ICurioStacksHandler stacksHandler = this.curioInventory.asMap().get(identifier);
-
-        if (stacksHandler != null) {
-          CompoundTag stacksData = tag.getCompound("Stacks");
-          ItemStackHandler loaded = new ItemStackHandler();
-          IDynamicStackHandler stacks = stacksHandler.getStacks();
-
-          if (!stacksData.isEmpty()) {
-            loaded.deserializeNBT(this.livingEntity.level().registryAccess(), stacksData);
-            loadStacks(stacksHandler, loaded, stacks);
+    if (data == null) {
+      return;
+    }
+    for (int index = 0; index < data.size(); index++) {
+      CompoundTag tag = data.getCompound(index);
+      String identifier = tag.getString("Identifier");
+      ICurioStacksHandler handler = this.curioInventory.asMap().get(identifier);
+      if (handler != null && tag.contains("Modifiers", Tag.TAG_LIST)) {
+        ListTag modifiers = tag.getList("Modifiers", Tag.TAG_COMPOUND);
+        for (int modifierIndex = 0; modifierIndex < modifiers.size(); modifierIndex++) {
+          AttributeModifier modifier =
+              AttributeModifier.load(modifiers.getCompound(modifierIndex));
+          if (modifier != null) {
+            handler.getCachedModifiers().add(modifier);
+            handler.addTransientModifier(modifier);
           }
-          stacksData = tag.getCompound("Cosmetics");
-
-          if (!stacksData.isEmpty()) {
-            loaded.deserializeNBT(this.livingEntity.level().registryAccess(), stacksData);
-            stacks = stacksHandler.getCosmeticStacks();
-            loadStacks(stacksHandler, loaded, stacks);
-          }
+        }
+      }
+      ItemStackHandler loaded = new ItemStackHandler();
+      CompoundTag stacks = tag.getCompound("Stacks");
+      if (!stacks.isEmpty()) {
+        loaded.deserializeNBT(stacks);
+        if (handler != null) {
+          this.loadStacks(handler, loaded, handler.getStacks());
+        } else {
+          this.loseLoadedStacks(loaded);
+        }
+      }
+      CompoundTag cosmetics = tag.getCompound("Cosmetics");
+      if (!cosmetics.isEmpty()) {
+        loaded.deserializeNBT(cosmetics);
+        if (handler != null) {
+          this.loadStacks(handler, loaded, handler.getCosmeticStacks());
+        } else {
+          this.loseLoadedStacks(loaded);
         }
       }
     }
@@ -535,166 +391,132 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
   }
 
   @Override
-  public void addTransientSlotModifier(
-      String slot, ResourceLocation id, double amount, AttributeModifier.Operation operation) {
+  public void addTransientSlotModifier(String slot, UUID uuid, String name, double amount,
+                                       Operation operation) {
     Multimap<String, AttributeModifier> map = LinkedHashMultimap.create();
-    map.put(slot, new AttributeModifier(id, amount, operation));
+    map.put(slot, new AttributeModifier(uuid, name, amount, operation));
     this.addTransientSlotModifiers(map);
   }
 
   @Override
   public void addTransientSlotModifiers(Multimap<String, AttributeModifier> modifiers) {
-
     for (Map.Entry<String, Collection<AttributeModifier>> entry : modifiers.asMap().entrySet()) {
-      String id = entry.getKey();
-
-      for (AttributeModifier attributeModifier : entry.getValue()) {
-        ICurioStacksHandler stacksHandler = this.curioInventory.asMap().get(id);
-
-        if (stacksHandler != null) {
-          stacksHandler.addTransientModifier(attributeModifier);
-        }
+      ICurioStacksHandler handler = this.curioInventory.asMap().get(entry.getKey());
+      if (handler != null) {
+        entry.getValue().forEach(handler::addTransientModifier);
       }
     }
   }
 
   @Override
-  public void addPermanentSlotModifier(
-      String slot, ResourceLocation id, double amount, AttributeModifier.Operation operation) {
+  public void addPermanentSlotModifier(String slot, UUID uuid, String name, double amount,
+                                       Operation operation) {
     Multimap<String, AttributeModifier> map = LinkedHashMultimap.create();
-    map.put(slot, new AttributeModifier(id, amount, operation));
+    map.put(slot, new AttributeModifier(uuid, name, amount, operation));
     this.addPermanentSlotModifiers(map);
   }
 
   @Override
   public void addPermanentSlotModifiers(Multimap<String, AttributeModifier> modifiers) {
-
     for (Map.Entry<String, Collection<AttributeModifier>> entry : modifiers.asMap().entrySet()) {
-      String id = entry.getKey();
-
-      for (AttributeModifier attributeModifier : entry.getValue()) {
-        ICurioStacksHandler stacksHandler = this.curioInventory.asMap().get(id);
-
-        if (stacksHandler != null) {
-          stacksHandler.addPermanentModifier(attributeModifier);
-        }
+      ICurioStacksHandler handler = this.curioInventory.asMap().get(entry.getKey());
+      if (handler != null) {
+        entry.getValue().forEach(handler::addPermanentModifier);
       }
     }
   }
 
   @Override
-  public void removeSlotModifier(String slot, ResourceLocation id) {
+  public void removeSlotModifier(String slot, UUID uuid) {
     Multimap<String, AttributeModifier> map = LinkedHashMultimap.create();
-    map.put(slot, new AttributeModifier(id, 0, AttributeModifier.Operation.ADD_VALUE));
+    map.put(slot, new AttributeModifier(uuid, "", 0.0D, Operation.ADDITION));
     this.removeSlotModifiers(map);
   }
 
   @Override
   public void removeSlotModifiers(Multimap<String, AttributeModifier> modifiers) {
-
     for (Map.Entry<String, Collection<AttributeModifier>> entry : modifiers.asMap().entrySet()) {
-      String id = entry.getKey();
-
-      for (AttributeModifier attributeModifier : entry.getValue()) {
-        ICurioStacksHandler stacksHandler = this.curioInventory.asMap().get(id);
-
-        if (stacksHandler != null) {
-          stacksHandler.removeModifier(attributeModifier.id());
-        }
+      ICurioStacksHandler handler = this.curioInventory.asMap().get(entry.getKey());
+      if (handler != null) {
+        entry.getValue().forEach(modifier -> handler.removeModifier(modifier.getId()));
       }
     }
   }
 
   @Override
   public void clearSlotModifiers() {
-
-    for (Map.Entry<String, ICurioStacksHandler> entry : this.curioInventory.asMap().entrySet()) {
-      entry.getValue().clearModifiers();
-    }
-  }
-
-  @Override
-  public void clearCachedSlotModifiers() {
-    Multimap<String, AttributeModifier> slots = HashMultimap.create();
-    boolean flag = false;
-    Map<String, ICurioStacksHandler> inv = this.curioInventory.asMap();
-
-    for (Map.Entry<String, ICurioStacksHandler> entry : inv.entrySet()) {
-      ICurioStacksHandler stacksHandler = entry.getValue();
-      Set<AttributeModifier> modifiers = stacksHandler.getCachedModifiers();
-
-      if (!modifiers.isEmpty()) {
-        flag = true;
-        break;
-      }
-    }
-
-    if (flag) {
-
-      for (Map.Entry<String, ICurioStacksHandler> entry : inv.entrySet()) {
-        ICurioStacksHandler stacksHandler = entry.getValue();
-        IDynamicStackHandler stacks = stacksHandler.getStacks();
-        NonNullList<Boolean> renderStates = stacksHandler.getRenders();
-        String id = entry.getKey();
-
-        for (int i = 0; i < stacks.getSlots(); i++) {
-          ItemStack stack = stacks.getStackInSlot(i);
-
-          if (!stack.isEmpty()) {
-            SlotContext slotContext =
-                new SlotContext(
-                    id, this.getWearer(), i, false, renderStates.size() > i && renderStates.get(i));
-            Multimap<Holder<Attribute>, AttributeModifier> map =
-                CuriosApi.getAttributeModifiers(
-                    slotContext, CuriosApi.getSlotId(slotContext), stack);
-
-            for (Holder<Attribute> attribute : map.keySet()) {
-
-              if (attribute.value() instanceof SlotAttribute wrapper) {
-                slots.putAll(wrapper.getIdentifier(), map.get(attribute));
-              }
-            }
-          }
-        }
-      }
-    }
-
-    for (Map.Entry<String, Collection<AttributeModifier>> entry : slots.asMap().entrySet()) {
-      String id = entry.getKey();
-      ICurioStacksHandler stacksHandler = this.curioInventory.asMap().get(id);
-
-      if (stacksHandler != null) {
-
-        for (AttributeModifier attributeModifier : entry.getValue()) {
-          stacksHandler.getCachedModifiers().remove(attributeModifier);
-        }
-        stacksHandler.clearCachedModifiers();
-      }
-    }
+    this.curioInventory.asMap().values().forEach(ICurioStacksHandler::clearModifiers);
   }
 
   @Override
   public Multimap<String, AttributeModifier> getModifiers() {
     Multimap<String, AttributeModifier> result = HashMultimap.create();
-
-    for (Map.Entry<String, ICurioStacksHandler> entry : this.curioInventory.asMap().entrySet()) {
-      result.putAll(entry.getKey(), entry.getValue().getModifiers().values());
-    }
+    this.curioInventory.asMap().forEach(
+        (id, handler) -> result.putAll(id, handler.getModifiers().values()));
     return result;
   }
 
-  private void loadStacks(
-      ICurioStacksHandler stacksHandler, ItemStackHandler loaded, IDynamicStackHandler stacks) {
-
-    for (int j = 0; j < stacksHandler.getSlots() && j < loaded.getSlots(); j++) {
-      ItemStack stack = stacks.getStackInSlot(j);
-      ItemStack loadedStack = loaded.getStackInSlot(j);
-
-      if (!loadedStack.isEmpty()) {
-        if (!stack.isEmpty()) {
-          this.loseInvalidStack(stack);
+  @Override
+  public void clearCachedSlotModifiers() {
+    Multimap<String, AttributeModifier> slotModifiers = HashMultimap.create();
+    for (Map.Entry<String, ICurioStacksHandler> entry : this.curioInventory.asMap().entrySet()) {
+      ICurioStacksHandler handler = entry.getValue();
+      if (handler.getCachedModifiers().isEmpty()) {
+        continue;
+      }
+      IDynamicStackHandler stacks = handler.getStacks();
+      NonNullList<Boolean> renders = handler.getRenders();
+      for (int index = 0; index < stacks.getSlots(); index++) {
+        ItemStack stack = stacks.getStackInSlot(index);
+        if (stack.isEmpty()) {
+          continue;
         }
-        stacks.setStackInSlot(j, loadedStack);
+        SlotResult result = this.createResult(entry.getKey(), index, stack, renders);
+        Multimap<Attribute, AttributeModifier> modifiers =
+            CuriosApi.getAttributeModifiers(result.slotContext(),
+                CuriosApi.getSlotUuid(result.slotContext()), stack);
+        modifiers.forEach((attribute, modifier) -> {
+          if (attribute instanceof SlotAttribute slotAttribute) {
+            slotModifiers.put(slotAttribute.getIdentifier(), modifier);
+          }
+        });
+      }
+    }
+    slotModifiers.asMap().forEach((id, modifiers) -> {
+      ICurioStacksHandler handler = this.curioInventory.asMap().get((String) id);
+      if (handler != null) {
+        modifiers.forEach(handler.getCachedModifiers()::remove);
+        handler.clearCachedModifiers();
+      }
+    });
+  }
+
+  private void loadStacks(ICurioStacksHandler handler, ItemStackHandler loaded,
+                          IDynamicStackHandler target) {
+    int index = 0;
+    while (index < handler.getSlots() && index < loaded.getSlots()) {
+      ItemStack current = target.getStackInSlot(index);
+      ItemStack loadedStack = loaded.getStackInSlot(index);
+      if (!loadedStack.isEmpty()) {
+        if (current.isEmpty()) {
+          target.setStackInSlot(index, loadedStack);
+        } else {
+          this.loseInvalidStack(loadedStack);
+        }
+      }
+      index++;
+    }
+    while (index < loaded.getSlots()) {
+      this.loseInvalidStack(loaded.getStackInSlot(index));
+      index++;
+    }
+  }
+
+  private void loseLoadedStacks(ItemStackHandler loaded) {
+    for (int index = 0; index < loaded.getSlots(); index++) {
+      ItemStack stack = loaded.getStackInSlot(index);
+      if (!stack.isEmpty()) {
+        this.loseInvalidStack(stack);
       }
     }
   }
@@ -705,10 +527,10 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
   }
 
   @Override
-  public void readTag(Tag nbt) {
-
-    if (nbt instanceof CompoundTag tag) {
-      this.curioInventory.deserializeNBT(this.livingEntity.level().registryAccess(), tag);
+  public void readTag(Tag tag) {
+    if (tag instanceof CompoundTag compoundTag) {
+      this.curioInventory.deserializeNBT(this.livingEntity.level().registryAccess(), compoundTag);
+      this.reset();
     }
   }
 }

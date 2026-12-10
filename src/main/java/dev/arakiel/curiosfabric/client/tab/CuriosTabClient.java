@@ -19,7 +19,7 @@ public final class CuriosTabClient {
 
   public static void register() {
     GeminiTabs.registry().register(TabDefinition.builder(
-            ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "curios"))
+            new ResourceLocation(CuriosFabricConstants.MOD_ID, "curios"))
         .owner(CuriosFabricConstants.MOD_ID)
         .title(Component.translatable("menu.tabs.curios"))
         .icon(TabIcon.sprite(CuriosGuiTextures.TAB_ICON))

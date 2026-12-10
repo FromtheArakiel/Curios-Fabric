@@ -26,9 +26,6 @@
     "jei_mod_plugin": [
       "dev.arakiel.curiosfabric.common.integration.jei.CuriosJeiPlugin"
     ],
-    "rei_client": [
-      "dev.arakiel.curiosfabric.common.integration.rei.CuriosReiPlugin"
-    ],
     "curiosfabric": []
   },
   "mixins": [
@@ -36,16 +33,16 @@
     "curiosfabric.core.mixins.json",
     "curiosfabric.compat.mixins.json",
     "curiosfabric.trinkets.mixins.json",
-    "curiosfabric.neoforgecurios.mixins.json",
+    "curiosfabric.forgecurios.mixins.json",
     "curiosfabric.accessories.mixins.json"
   ],
   "accessWidener": "curiosfabric.accesswidener",
   "depends": {
-    "fabricloader": ">=0.19.5",
-    "minecraft": "~1.21.1",
-    "java": ">=21",
+    "fabricloader": ">=0.16.10",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
     "fabric-api": "*",
-    "gemini": ">=1.0.6"
+    "gemini": ">=2.0.0"
   },
   "custom": {
     "gemini:components": [
@@ -53,10 +50,9 @@
     ]
   },
   "suggests": {
-    "accessories": ">=1.1.0-beta.54",
-    "emi": "*",
+    "accessories": ">=1.0.0-beta.49",
     "jei": "*",
     "modmenu": "*",
-    "roughlyenoughitems": "*"
+    "trinkets": ">=3.7.2"
   }
 }

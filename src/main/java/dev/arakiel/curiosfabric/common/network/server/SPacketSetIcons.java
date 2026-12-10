@@ -2,36 +2,20 @@ package dev.arakiel.curiosfabric.common.network.server;
 
 import java.util.HashMap;
 import java.util.Map;
-import javax.annotation.Nonnull;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import dev.arakiel.curiosfabric.CuriosFabricConstants;
+import dev.arakiel.gemini.network.NetworkCodec;
 
-public class SPacketSetIcons implements CustomPacketPayload {
+public class SPacketSetIcons {
 
-  public static final Type<SPacketSetIcons> TYPE =
-      new Type<>(ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "set_icons"));
-  public static final StreamCodec<RegistryFriendlyByteBuf, SPacketSetIcons> STREAM_CODEC =
-      new StreamCodec<>() {
-        @Nonnull
-        @Override
-        public SPacketSetIcons decode(@Nonnull RegistryFriendlyByteBuf buf) {
-          return new SPacketSetIcons(buf);
+  public static final NetworkCodec<SPacketSetIcons> STREAM_CODEC =
+      NetworkCodec.of((buf, packet) -> {
+        buf.writeInt(packet.entrySize);
+        for (Map.Entry<String, ResourceLocation> entry : packet.map.entrySet()) {
+          buf.writeUtf(entry.getKey());
+          buf.writeUtf(entry.getValue().toString());
         }
-
-        @Override
-        public void encode(@Nonnull RegistryFriendlyByteBuf buf, SPacketSetIcons packet) {
-          buf.writeInt(packet.entrySize);
-
-          for (Map.Entry<String, ResourceLocation> entry : packet.map.entrySet()) {
-            buf.writeUtf(entry.getKey());
-            buf.writeUtf(entry.getValue().toString());
-          }
-        }
-      };
+      }, SPacketSetIcons::new);
 
   private final int entrySize;
   public final Map<String, ResourceLocation> map;
@@ -46,15 +30,9 @@ public class SPacketSetIcons implements CustomPacketPayload {
     Map<String, ResourceLocation> map = new HashMap<>();
 
     for (int i = 0; i < entrySize; i++) {
-      map.put(buf.readUtf(), ResourceLocation.parse(buf.readUtf()));
+      map.put(buf.readUtf(), new ResourceLocation(buf.readUtf()));
     }
     this.entrySize = map.size();
     this.map = map;
-  }
-
-  @Nonnull
-  @Override
-  public Type<? extends CustomPacketPayload> type() {
-    return TYPE;
   }
 }

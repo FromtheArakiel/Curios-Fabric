@@ -5,10 +5,9 @@ import com.google.gson.JsonObject;
 
 import java.util.*;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
-import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
+import net.fabricmc.fabric.api.resource.conditions.v1.ConditionJsonProvider;
 import dev.arakiel.curiosfabric.common.util.CuriosConditions;
 import dev.arakiel.curiosfabric.api.type.data.IEntitiesData;
 
@@ -17,7 +16,7 @@ public class EntitiesData implements IEntitiesData {
   private final Set<EntityType<?>> entities = new LinkedHashSet<>();
   private final Set<String> slots = new LinkedHashSet<>();
   private Boolean replace;
-  private List<ResourceCondition> conditions;
+  private List<ConditionJsonProvider> conditions;
 
   @Override
   public EntitiesData replace(boolean replace) {
@@ -43,7 +42,7 @@ public class EntitiesData implements IEntitiesData {
   }
 
   @Override
-  public EntitiesData addCondition(ResourceCondition condition) {
+  public EntitiesData addCondition(ConditionJsonProvider condition) {
 
     if (this.conditions == null) {
       this.conditions = new ArrayList<>();
@@ -53,7 +52,7 @@ public class EntitiesData implements IEntitiesData {
   }
 
   @Override
-  public JsonObject serialize(HolderLookup.Provider provider) {
+  public JsonObject serialize() {
     JsonObject jsonObject = new JsonObject();
 
     if (this.replace != null) {

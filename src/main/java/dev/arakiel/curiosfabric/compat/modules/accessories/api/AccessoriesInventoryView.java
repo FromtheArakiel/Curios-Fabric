@@ -9,7 +9,6 @@ import io.wispforest.accessories.impl.AccessoriesContainerImpl;
 import io.wispforest.accessories.impl.ExpandedSimpleContainer;
 import java.util.Iterator;
 import java.util.List;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -100,7 +99,6 @@ final class AccessoriesInventoryView extends ExpandedSimpleContainer {
     return delegate.getSlots() == 0 ? 64 : delegate.getSlotLimit(0);
   }
 
-  @Override
   public int getMaxStackSize(ItemStack stack) {
     return Math.min(getMaxStackSize(), AccessoriesAPI.getOrDefaultAccessory(stack).maxStackSize(stack));
   }
@@ -137,27 +135,27 @@ final class AccessoriesInventoryView extends ExpandedSimpleContainer {
   }
 
   @Override
-  public ListTag createTag(HolderLookup.Provider provider) {
+  public ListTag createTag() {
     ListTag list = new ListTag();
     for (int i = 0; i < delegate.getSlots(); i++) {
       ItemStack stack = delegate.getStackInSlot(i);
       if (!stack.isEmpty()) {
         CompoundTag tag = new CompoundTag();
         tag.putInt("Slot", i);
-        list.add(stack.save(provider, tag));
+        list.add(stack.save(tag));
       }
     }
     return list;
   }
 
   @Override
-  public void fromTag(ListTag list, HolderLookup.Provider provider) {
+  public void fromTag(ListTag list) {
     clearContent();
     for (int i = 0; i < list.size(); i++) {
       CompoundTag tag = list.getCompound(i);
       int slot = tag.getInt("Slot");
       if (validIndex(slot)) {
-        ItemStack.parse(provider, tag).ifPresent(stack -> delegate.setStackInSlot(slot, stack));
+        delegate.setStackInSlot(slot, ItemStack.of(tag));
       }
     }
   }

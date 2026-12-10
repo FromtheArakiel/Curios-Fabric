@@ -18,16 +18,17 @@ import net.minecraft.world.item.Items;
 /**
  * Fabric implementation of the platform service.
  *
- * <p>The Neoforge build delegates to Neoforge's item extension hooks; Fabric has no equivalent, so
+ * <p>The Forge build delegates to Forge's item extension hooks; Fabric has no equivalent, so
  * the vanilla behaviour is reproduced from item tags and from the vanilla item checks. Mods can add
  * their items to the matching tags to opt in.</p>
  */
 public class FabricCuriosPlatform implements ICuriosPlatform {
 
   private static final TagKey<Item> PIGLIN_LOVED =
-      TagKey.create(Registries.ITEM, ResourceLocation.withDefaultNamespace("piglin_loved"));
+      TagKey.create(Registries.ITEM, new ResourceLocation("minecraft", "piglin_loved"));
   private static final TagKey<Item> FREEZE_IMMUNE_WEARABLES =
-      TagKey.create(Registries.ITEM, ResourceLocation.withDefaultNamespace("freeze_immune_wearables"));
+      TagKey.create(Registries.ITEM,
+          new ResourceLocation("minecraft", "freeze_immune_wearables"));
 
   @Override
   public Map<String, ISlotType> getItemStackSlots(ItemStack stack, @Nullable LivingEntity livingEntity) {

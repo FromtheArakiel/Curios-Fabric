@@ -19,6 +19,7 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.fabricmc.fabric.api.util.TriState;
@@ -61,7 +62,7 @@ public final class TrinketsRuntimeIntegration {
           name,
           0,
           Math.max(1, index + 1),
-          ResourceLocation.fromNamespaceAndPath(
+          new ResourceLocation(
               CuriosFabricConstants.MOD_ID, "slot/empty_curio_slot"),
           Set.of(),
           Set.of(),
@@ -243,7 +244,7 @@ public final class TrinketsRuntimeIntegration {
     }
 
     @Override
-    public Map<ResourceLocation, AttributeModifier> getModifiers() {
+    public Map<UUID, AttributeModifier> getModifiers() {
       return handler.getModifiers();
     }
 
@@ -264,7 +265,7 @@ public final class TrinketsRuntimeIntegration {
     }
 
     @Override
-    public void removeModifier(ResourceLocation id) {
+    public void removeModifier(UUID id) {
       handler.removeModifier(id);
     }
 

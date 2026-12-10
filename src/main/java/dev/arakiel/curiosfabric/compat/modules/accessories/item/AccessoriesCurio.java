@@ -18,13 +18,11 @@ import io.wispforest.accessories.api.slot.SlotReference;
 import io.wispforest.accessories.api.slot.SlotType;
 import java.util.List;
 import javax.annotation.Nullable;
-import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.item.Item;
+import java.util.UUID;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 
@@ -34,11 +32,6 @@ public final class AccessoriesCurio implements ICurioItem {
   @Override
   public boolean hasCurioCapability(ItemStack stack) {
     return AccessoriesCompat.isAccessoriesItem(stack, side(stack));
-  }
-
-  @Override
-  public int getMaxStackSize(ItemStack stack) {
-    return AccessoriesAPI.getOrDefaultAccessory(stack).maxStackSize(stack);
   }
 
   @Override
@@ -82,7 +75,7 @@ public final class AccessoriesCurio implements ICurioItem {
     SlotReference reference = reference(slotContext, stack);
     return reference != null
         && AccessoriesCompat.allowsEquipFromUse(reference)
-        && AccessoriesAPI.getOrDefaultAccessory(stack).canEquipFromUse(stack);
+        && AccessoriesAPI.getOrDefaultAccessory(stack).canEquipFromUse(stack, reference);
   }
 
   @Override
@@ -104,7 +97,7 @@ public final class AccessoriesCurio implements ICurioItem {
     return sound == null
         ? ICurioItem.super.getEquipSound(slotContext, stack)
         : new ICurio.SoundInfo(
-            sound.event().value(), sound.volume(), sound.pitch());
+            sound.event(), sound.volume(), sound.pitch());
   }
 
   @Override
@@ -133,10 +126,10 @@ public final class AccessoriesCurio implements ICurioItem {
   }
 
   @Override
-  public Multimap<Holder<Attribute>, AttributeModifier> getAttributeModifiers(
-      SlotContext slotContext, ResourceLocation id, ItemStack stack) {
+  public Multimap<Attribute, AttributeModifier> getAttributeModifiers(
+      SlotContext slotContext, UUID uuid, ItemStack stack) {
     SlotReference reference = reference(slotContext, stack);
-    Multimap<Holder<Attribute>, AttributeModifier> result = LinkedHashMultimap.create();
+    Multimap<Attribute, AttributeModifier> result = LinkedHashMultimap.create();
     if (reference == null) {
       return result;
     }
@@ -154,8 +147,7 @@ public final class AccessoriesCurio implements ICurioItem {
   }
 
   @Override
-  public List<Component> getAttributesTooltip(
-      List<Component> tooltips, Item.TooltipContext context, ItemStack stack) {
+  public List<Component> getAttributesTooltip(List<Component> tooltips, ItemStack stack) {
     SlotReference reference = referenceFromTooltip(stack);
     if (reference == null) {
       return tooltips;
@@ -164,10 +156,9 @@ public final class AccessoriesCurio implements ICurioItem {
     Accessory accessory = AccessoriesAPI.getOrDefaultAccessory(stack);
     if (type != null) {
       accessory.getAttributesTooltip(
-          stack, type, tooltips, context, TooltipFlag.Default.NORMAL);
+          stack, type, tooltips, TooltipFlag.Default.NORMAL);
     }
-    accessory.getExtraTooltip(
-        stack, tooltips, context, TooltipFlag.Default.NORMAL);
+    accessory.getExtraTooltip(stack, tooltips, TooltipFlag.Default.NORMAL);
     return tooltips;
   }
 

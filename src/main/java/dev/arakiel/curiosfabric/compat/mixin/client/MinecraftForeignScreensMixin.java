@@ -12,7 +12,7 @@ import dev.arakiel.curiosfabric.compat.shared.detection.CompatTargets;
  * Bans the accessory UI of the other implementations: this mod is the only accessory screen in the
  * installation.
  *
- * <p>Doing it at {@code Minecraft#setScreen} means the Neoforge/Neoforge Curios screen (loaded through
+ * <p>Doing it at {@code Minecraft#setScreen} means the Forge/Forge Curios screen (loaded through
  * Kilt or Connector) and Trinkets' screen can never open, no matter which key binding or button
  * tries it, and without linking against any of those mods.</p>
  */

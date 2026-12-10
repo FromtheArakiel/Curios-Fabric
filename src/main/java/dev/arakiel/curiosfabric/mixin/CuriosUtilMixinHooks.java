@@ -4,7 +4,6 @@ import java.util.Map;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -14,18 +13,17 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.core.registries.Registries;
 import java.util.Optional;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.damagesource.DamageSource;
 import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.api.SlotContext;
-import dev.arakiel.curiosfabric.api.type.inventory.IItemHandler;
-import dev.arakiel.curiosfabric.api.type.inventory.IItemHandlerModifiable;
+import dev.arakiel.curiosfabric.common.inventory.IItemHandler;
+import dev.arakiel.curiosfabric.common.inventory.IItemHandlerModifiable;
 import dev.arakiel.curiosfabric.api.type.inventory.ICurioStacksHandler;
 import dev.arakiel.curiosfabric.api.type.inventory.IDynamicStackHandler;
 
@@ -42,9 +40,6 @@ public class CuriosUtilMixinHooks {
    * @return The stack to repair, or empty when no curio can be repaired
    */
   public static Optional<ItemStack> findMendingCurio(Player player) {
-    Holder<Enchantment> mending =
-        player.level().registryAccess().lookupOrThrow(Registries.ENCHANTMENT)
-            .getOrThrow(Enchantments.MENDING);
     return CuriosApi.getCuriosInventory(player).flatMap(handler -> {
 
       for (ICurioStacksHandler stacksHandler : handler.getCurios().values()) {
@@ -56,7 +51,7 @@ public class CuriosUtilMixinHooks {
             ItemStack stack = stacks.getStackInSlot(i);
 
             if (!stack.isEmpty() && stack.isDamaged()
-                && EnchantmentHelper.getItemEnchantmentLevel(mending, stack) > 0) {
+                && EnchantmentHelper.getItemEnchantmentLevel(Enchantments.MENDING, stack) > 0) {
               return Optional.of(stack);
             }
           }
@@ -114,6 +109,11 @@ public class CuriosUtilMixinHooks {
     }).orElse(false);
   }
 
+  public static int getFortuneLevel(Player player) {
+    return CuriosApi.getCuriosInventory(player)
+        .map(handler -> handler.getFortuneLevel(null)).orElse(0);
+  }
+
   public static int getFortuneLevel(LootContext lootContext) {
     Entity entity = lootContext.getParamOrNull(LootContextParams.THIS_ENTITY);
 
@@ -125,13 +125,17 @@ public class CuriosUtilMixinHooks {
   }
 
   public static int getLootingLevel(LootContext lootContext) {
-    Entity entity = lootContext.getParamOrNull(LootContextParams.ATTACKING_ENTITY);
-
-    if (entity instanceof LivingEntity livingEntity) {
-      return CuriosApi.getCuriosInventory(livingEntity)
-          .map(handler -> handler.getLootingLevel(lootContext)).orElse(0);
+    Entity killer = lootContext.getParamOrNull(LootContextParams.KILLER_ENTITY);
+    if (!(killer instanceof LivingEntity livingEntity)) {
+      return 0;
     }
-    return 0;
+    Entity target = lootContext.getParamOrNull(LootContextParams.THIS_ENTITY);
+    DamageSource source = lootContext.getParamOrNull(LootContextParams.DAMAGE_SOURCE);
+    return CuriosApi.getCuriosInventory(livingEntity)
+        .map(handler -> handler.getLootingLevel(source,
+            target instanceof LivingEntity livingTarget ? livingTarget : null,
+            EnchantmentHelper.getMobLooting(livingEntity)))
+        .orElse(0);
   }
 
   public static boolean isFreezeImmune(LivingEntity livingEntity) {
@@ -162,7 +166,8 @@ public class CuriosUtilMixinHooks {
           if (!stack.isEmpty()) {
             CompoundTag tag = new CompoundTag();
             tag.putByte("Slot", (byte) (4444 + i));
-            list.add(stack.save(livingEntity.registryAccess(), tag));
+            stack.save(tag);
+            list.add(tag);
           }
         }
         return compoundTag;
@@ -173,7 +178,7 @@ public class CuriosUtilMixinHooks {
 
   public static boolean containsStack(Player player, ItemStack stack) {
     return CuriosApi.getCuriosInventory(player).flatMap(inv -> inv.findFirstCurio(
-            stack2 -> !stack2.isEmpty() && ItemStack.isSameItemSameComponents(stack, stack2)))
+            stack2 -> !stack2.isEmpty() && ItemStack.isSameItemSameTags(stack, stack2)))
         .isPresent();
   }
 

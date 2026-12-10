@@ -1,7 +1,6 @@
 package dev.arakiel.curiosfabric.common.slottype;
 
 import dev.arakiel.curiosfabric.api.type.ISlotType;
-import dev.arakiel.curiosfabric.api.type.SlotSource;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -57,7 +56,7 @@ public final class SlotOrdering {
 
   /**
    * The fill queue starts with Curios Fabric defaults, then continues through other Curios Fabric,
-   * NeoForge Curios and Trinkets definitions. Upstream definitions mapped to a default are skipped.
+   * Forge Curios and Trinkets definitions. Upstream definitions mapped to a default are skipped.
    */
   private static List<ISlotType> queuedSlots(Collection<ISlotType> slots) {
     List<ISlotType> defaults = new ArrayList<>();
@@ -73,10 +72,10 @@ public final class SlotOrdering {
       }
     }
     defaults.sort(java.util.Comparator
-        .comparingInt((ISlotType slot) -> slot.getOrder().orElse(Integer.MAX_VALUE))
+        .comparingInt(ISlotType::getOrder)
         .thenComparing(ISlotType::getIdentifier));
     bridgeQueue.sort(java.util.Comparator
-        .comparingInt((ISlotType slot) -> slot.getSource().queueRank())
+        .comparingInt((ISlotType slot) -> SlotMetadata.source(slot).queueRank())
         .thenComparing(ISlotType::getIdentifier));
 
     defaults.addAll(bridgeQueue);
@@ -86,31 +85,31 @@ public final class SlotOrdering {
   private static boolean usesAnchor(ISlotType slot) {
     return !isCuriosDefault(slot)
         && !isIgnoredDefaultMapping(slot)
-        && slot.getSource().usesOrderAnchors()
-        && slot.getOrder().isPresent();
+        && SlotMetadata.source(slot).usesOrderAnchors()
+        && SlotMetadata.hasExplicitOrder(slot);
   }
 
   private static List<ISlotType> deduplicateByMapping(Collection<ISlotType> slots) {
     Map<String, ISlotType> unique = new LinkedHashMap<>();
     for (ISlotType slot : slots) {
-      unique.putIfAbsent(slot.getMappingIdentifier(), slot);
+      unique.putIfAbsent(SlotMetadata.mappingIdentifier(slot), slot);
     }
     return new ArrayList<>(unique.values());
   }
 
   private static boolean isCuriosDefault(ISlotType slot) {
-    return slot.getSource() == SlotSource.CURIOSFABRIC
-        && DEFAULT_MAPPING_IDS.contains(slot.getMappingIdentifier());
+    return SlotMetadata.source(slot) == SlotSource.CURIOSFABRIC
+        && DEFAULT_MAPPING_IDS.contains(SlotMetadata.mappingIdentifier(slot));
   }
 
   private static boolean isIgnoredDefaultMapping(ISlotType slot) {
-    return slot.getSource() != SlotSource.CURIOSFABRIC
-        && DEFAULT_MAPPING_IDS.contains(slot.getMappingIdentifier());
+    return SlotMetadata.source(slot) != SlotSource.CURIOSFABRIC
+        && DEFAULT_MAPPING_IDS.contains(SlotMetadata.mappingIdentifier(slot));
   }
 
   private static long anchorPosition(ISlotType slot) {
-    int order = slot.getOrder().orElseThrow();
-    return slot.getSource() == SlotSource.CURIOSFABRIC
+    int order = slot.getOrder();
+    return SlotMetadata.source(slot) == SlotSource.CURIOSFABRIC
         ? Math.max(0L, order)
         : transformedOrder(order);
   }

@@ -1,7 +1,7 @@
 package dev.arakiel.curiosfabric.compat.modules.accessories;
 
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
-import dev.arakiel.curiosfabric.api.type.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
 import dev.arakiel.curiosfabric.compat.contribution.api.ForeignApiFacade;
 import dev.arakiel.curiosfabric.compat.contribution.entity.EntityBindingContributor;
 import dev.arakiel.curiosfabric.compat.contribution.entity.EntitySlotBinding;
@@ -229,9 +229,9 @@ public final class AccessoriesBridge implements CompatibilityBridge {
     @Override
     public List<ResourceLocation> dependencies() {
       return List.of(
-          ResourceLocation.fromNamespaceAndPath(AccessoriesCompat.MOD_ID, "slot_loader"),
-          ResourceLocation.fromNamespaceAndPath(AccessoriesCompat.MOD_ID, "entity_slot_loader"),
-          ResourceLocation.fromNamespaceAndPath(AccessoriesCompat.MOD_ID, "slot_group_loader"));
+          new ResourceLocation(AccessoriesCompat.MOD_ID, "slot_loader"),
+          new ResourceLocation(AccessoriesCompat.MOD_ID, "entity_slot_loader"),
+          new ResourceLocation(AccessoriesCompat.MOD_ID, "slot_group_loader"));
     }
   }
 }

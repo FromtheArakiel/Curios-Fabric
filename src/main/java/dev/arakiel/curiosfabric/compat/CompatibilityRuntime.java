@@ -3,7 +3,8 @@ package dev.arakiel.curiosfabric.compat;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.SlotContext;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
-import dev.arakiel.curiosfabric.api.type.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotMetadata;
 import dev.arakiel.curiosfabric.api.type.capability.ICurioItem;
 import dev.arakiel.curiosfabric.compat.contribution.render.RendererDecision;
 import dev.arakiel.curiosfabric.compat.contribution.render.RendererQuery;
@@ -100,7 +101,7 @@ public final class CompatibilityRuntime {
                                                   SlotContext context, Object[] arguments) {
     boolean client = true;
     RendererQuery query = new RendererQuery(
-        slotType == null ? SlotSource.CURIOSFABRIC : slotType.getSource(),
+        slotType == null ? SlotSource.CURIOSFABRIC : SlotMetadata.source(slotType),
         stack, context, arguments, client);
     return COORDINATOR.rendererDecision(
         query.withFallbackSlot(COORDINATOR.rendererFallbackSlot(query)));
@@ -110,7 +111,7 @@ public final class CompatibilityRuntime {
                                SlotContext context, Object[] arguments) {
     boolean client = true;
     RendererQuery query = new RendererQuery(
-        slotType == null ? SlotSource.CURIOSFABRIC : slotType.getSource(),
+        slotType == null ? SlotSource.CURIOSFABRIC : SlotMetadata.source(slotType),
         stack, context, arguments, client);
     return COORDINATOR.render(
         query.withFallbackSlot(COORDINATOR.rendererFallbackSlot(query)));

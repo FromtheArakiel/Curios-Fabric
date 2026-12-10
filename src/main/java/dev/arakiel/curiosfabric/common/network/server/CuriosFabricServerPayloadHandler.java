@@ -41,7 +41,7 @@ import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncStack;
  * Handles the client to server payloads.
  *
  * <p>Fabric invokes these handlers on the server thread, so the {@code enqueueWork} plumbing of the
- * Neoforge edition is unnecessary and has been removed; the player is passed in directly.</p>
+ * Forge edition is unnecessary and has been removed; the player is passed in directly.</p>
  */
 public class CuriosFabricServerPayloadHandler {
 
@@ -193,19 +193,19 @@ public class CuriosFabricServerPayloadHandler {
   private static void removeEquippedEffects(Player player, ICuriosItemHandler handler,
                                             SlotContext slotContext, ItemStack stack) {
     try {
-      Multimap<Holder<Attribute>, AttributeModifier> map =
-          CuriosApi.getAttributeModifiers(slotContext, CuriosApi.getSlotId(slotContext), stack);
+      Multimap<Attribute, AttributeModifier> map =
+          CuriosApi.getAttributeModifiers(slotContext, CuriosApi.getSlotUuid(slotContext), stack);
       Multimap<String, AttributeModifier> slots = HashMultimap.create();
-      Set<Holder<Attribute>> toRemove = new HashSet<>();
+      Set<Attribute> toRemove = new HashSet<>();
       AttributeMap attributeMap = player.getAttributes();
 
-      for (Holder<Attribute> attribute : map.keySet()) {
-        if (attribute.value() instanceof SlotAttribute wrapper) {
+      for (Attribute attribute : map.keySet()) {
+        if (attribute instanceof SlotAttribute wrapper) {
           slots.putAll(wrapper.getIdentifier(), map.get(attribute));
           toRemove.add(attribute);
         }
       }
-      for (Holder<Attribute> attribute : toRemove) {
+      for (Attribute attribute : toRemove) {
         map.removeAll(attribute);
       }
       map.forEach((key, value) -> {

@@ -45,6 +45,11 @@ public final class CuriosFabricConfig {
         comment = "ON keeps curios on death, OFF drops them, DEFAULT follows keepInventory.")
     public KeepCurios keepCurios = KeepCurios.DEFAULT;
 
+    @ConfigEntry(
+        value = "enable_legacy_menu",
+        comment = "Uses the legacy Curios inventory menu instead of the tabbed menu.")
+    public boolean enableLegacyMenu = false;
+
     @ConfigEntry(value = "minimum_columns")
     @Range(min = 1, max = 8)
     public int minimumColumns = 1;

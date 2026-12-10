@@ -16,8 +16,7 @@ public class PageButton extends Button {
   private final CuriosScreen parentGui;
   private final Type type;
   private static final ResourceLocation CURIO_INVENTORY =
-      ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID,
-          "textures/gui/curios/inventory.png");
+      new ResourceLocation(CuriosFabricConstants.MOD_ID, "textures/gui/curios/inventory.png");
 
   public PageButton(CuriosScreen parentGui, int xIn, int yIn, int widthIn, int heightIn,
                     Type type) {

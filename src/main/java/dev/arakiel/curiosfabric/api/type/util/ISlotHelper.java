@@ -1,145 +1,78 @@
 package dev.arakiel.curiosfabric.api.type.util;
 
-import com.google.common.collect.Multimap;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.Set;
 import java.util.SortedMap;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.ApiStatus.ScheduledForRemoval;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
 import dev.arakiel.curiosfabric.api.type.inventory.ICurioStacksHandler;
 
 @Deprecated(forRemoval = true, since = "1.20.1")
-@ApiStatus.ScheduledForRemoval(inVersion = "1.22")
+@ScheduledForRemoval(inVersion = "1.22")
 public interface ISlotHelper {
+   @Deprecated(forRemoval = true, since = "1.20.1")
+   @ScheduledForRemoval(inVersion = "1.22")
+   void addSlotType(ISlotType var1);
 
-  /**
-   * @see <a href="https://docs.illusivesoulworks.com/category/curios">Curios Documentation</a>
-   * @deprecated Use the datapack-based approach to slot registration
-   */
-  @Deprecated(forRemoval = true, since = "1.20.1")
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.22")
-  void addSlotType(ISlotType slotType);
+   @Deprecated(forRemoval = true, since = "1.20.1")
+   @ScheduledForRemoval(inVersion = "1.22")
+   void clear();
 
-  /**
-   * @deprecated Moved to internal code and removed from the API
-   */
-  @Deprecated(forRemoval = true, since = "1.20.1")
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.22")
-  void clear();
+   @Deprecated(forRemoval = true, since = "1.20.1")
+   @ScheduledForRemoval(inVersion = "1.22")
+   Optional<ISlotType> getSlotType(String var1);
 
-  /**
-   * @deprecated See {@link dev.arakiel.curiosfabric.api.CuriosApi#getSlot(String, Level)}
-   */
-  @Deprecated(forRemoval = true, since = "1.20.1")
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.22")
-  Optional<ISlotType> getSlotType(String identifier);
+   @Deprecated(forRemoval = true, since = "1.20.1")
+   @ScheduledForRemoval(inVersion = "1.22")
+   Collection<ISlotType> getSlotTypes();
 
-  /**
-   * @deprecated See {@link dev.arakiel.curiosfabric.api.CuriosApi#getSlots()}
-   */
-  @Deprecated(forRemoval = true, since = "1.20.1")
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.22")
-  Collection<ISlotType> getSlotTypes();
+   @Deprecated(forRemoval = true, since = "1.20.1")
+   @ScheduledForRemoval(inVersion = "1.22")
+   Collection<ISlotType> getSlotTypes(LivingEntity var1);
 
-  /**
-   * @deprecated See {@link dev.arakiel.curiosfabric.api.CuriosApi#getEntitySlots(LivingEntity)}
-   */
-  @Deprecated(forRemoval = true, since = "1.20.1")
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.22")
-  Collection<ISlotType> getSlotTypes(LivingEntity livingEntity);
+   @Deprecated(forRemoval = true, since = "1.20.1")
+   @ScheduledForRemoval(inVersion = "1.22")
+   Set<String> getSlotTypeIds();
 
-  /**
-   * @deprecated See {@link dev.arakiel.curiosfabric.api.CuriosApi#getSlots()}
-   */
-  @Deprecated(forRemoval = true, since = "1.20.1")
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.22")
-  Set<String> getSlotTypeIds();
+   @Deprecated(forRemoval = true, since = "1.20.1")
+   @ScheduledForRemoval(inVersion = "1.22")
+   int getSlotsForType(LivingEntity var1, String var2);
 
-  /**
-   * @deprecated See {@link dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler#getCurios()}
-   */
-  @Deprecated(forRemoval = true, since = "1.20.1")
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.22")
-  int getSlotsForType(LivingEntity livingEntity, String id);
+   @Deprecated(forRemoval = true, since = "1.20.1")
+   @ScheduledForRemoval(inVersion = "1.22")
+   void setSlotsForType(String var1, LivingEntity var2, int var3);
 
-  /**
-   * @deprecated See {@link dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler#addTransientSlotModifiers(Multimap)}
-   * and {@link dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler#addPermanentSlotModifiers(Multimap)}
-   */
-  @Deprecated(forRemoval = true, since = "1.20.1")
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.22")
-  void setSlotsForType(String id, LivingEntity livingEntity, int amount);
+   @Deprecated(forRemoval = true)
+   @ScheduledForRemoval(inVersion = "1.21")
+   SortedMap<ISlotType, ICurioStacksHandler> createSlots(LivingEntity var1);
 
-  /**
-   * @deprecated See {@link dev.arakiel.curiosfabric.api.CuriosApi#getEntitySlots(LivingEntity)}
-   */
-  @Deprecated(forRemoval = true)
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.21")
-  SortedMap<ISlotType, ICurioStacksHandler> createSlots(LivingEntity livingEntity);
+   @Deprecated(forRemoval = true)
+   @ScheduledForRemoval(inVersion = "1.21")
+   SortedMap<ISlotType, ICurioStacksHandler> createSlots();
 
-  /**
-   * @deprecated See {@link dev.arakiel.curiosfabric.api.CuriosApi#getSlots()}
-   */
-  @Deprecated(forRemoval = true)
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.21")
-  SortedMap<ISlotType, ICurioStacksHandler> createSlots();
+   @Deprecated(forRemoval = true)
+   @ScheduledForRemoval(inVersion = "1.21")
+   void growSlotType(String var1, LivingEntity var2);
 
-  /**
-   * @deprecated See {@link dev.arakiel.curiosfabric.api.CuriosApi#addSlotModifier(Multimap, String, ResourceLocation, double, AttributeModifier.Operation)}
-   * and {@link dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler#addPermanentSlotModifiers(Multimap)}
-   * and {@link dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler#addTransientSlotModifiers(Multimap)}
-   */
-  @Deprecated(forRemoval = true)
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.21")
-  void growSlotType(String id, LivingEntity livingEntity);
+   @Deprecated(forRemoval = true)
+   @ScheduledForRemoval(inVersion = "1.21")
+   void growSlotType(String var1, int var2, LivingEntity var3);
 
-  /**
-   * @deprecated See {@link dev.arakiel.curiosfabric.api.CuriosApi#addSlotModifier(Multimap, String, ResourceLocation, double, AttributeModifier.Operation)}
-   * and {@link dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler#addPermanentSlotModifiers(Multimap)}
-   * and {@link dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler#addTransientSlotModifiers(Multimap)}
-   */
-  @Deprecated(forRemoval = true)
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.21")
-  void growSlotType(String id, int amount, LivingEntity livingEntity);
+   @Deprecated(forRemoval = true)
+   @ScheduledForRemoval(inVersion = "1.21")
+   void shrinkSlotType(String var1, LivingEntity var2);
 
-  /**
-   * @deprecated See {@link dev.arakiel.curiosfabric.api.CuriosApi#addSlotModifier(Multimap, String, ResourceLocation, double, AttributeModifier.Operation)}
-   * and {@link dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler#addPermanentSlotModifiers(Multimap)}
-   * and {@link dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler#addTransientSlotModifiers(Multimap)}
-   */
-  @Deprecated(forRemoval = true)
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.21")
-  void shrinkSlotType(String id, LivingEntity livingEntity);
+   @Deprecated(forRemoval = true)
+   @ScheduledForRemoval(inVersion = "1.21")
+   void shrinkSlotType(String var1, int var2, LivingEntity var3);
 
-  /**
-   * @deprecated See {@link dev.arakiel.curiosfabric.api.CuriosApi#addSlotModifier(Multimap, String, ResourceLocation, double, AttributeModifier.Operation)}
-   * and {@link dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler#addPermanentSlotModifiers(Multimap)}
-   * and {@link dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler#addTransientSlotModifiers(Multimap)}
-   */
-  @Deprecated(forRemoval = true)
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.21")
-  void shrinkSlotType(String id, int amount, LivingEntity livingEntity);
+   @Deprecated(forRemoval = true)
+   @ScheduledForRemoval(inVersion = "1.21")
+   void unlockSlotType(String var1, LivingEntity var2);
 
-  /**
-   * @deprecated See {@link dev.arakiel.curiosfabric.api.CuriosApi#addSlotModifier(Multimap, String, ResourceLocation, double, AttributeModifier.Operation)}
-   * and {@link dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler#addPermanentSlotModifiers(Multimap)}
-   * and {@link dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler#addTransientSlotModifiers(Multimap)}
-   */
-  @Deprecated(forRemoval = true)
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.21")
-  void unlockSlotType(String id, LivingEntity livingEntity);
-
-  /**
-   * @deprecated See {@link dev.arakiel.curiosfabric.api.CuriosApi#addSlotModifier(Multimap, String, ResourceLocation, double, AttributeModifier.Operation)}
-   * and {@link dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler#addPermanentSlotModifiers(Multimap)}
-   * and {@link dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler#addTransientSlotModifiers(Multimap)}
-   */
-  @Deprecated(forRemoval = true)
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.21")
-  void lockSlotType(String id, final LivingEntity livingEntity);
+   @Deprecated(forRemoval = true)
+   @ScheduledForRemoval(inVersion = "1.21")
+   void lockSlotType(String var1, LivingEntity var2);
 }

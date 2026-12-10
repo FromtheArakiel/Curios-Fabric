@@ -1,6 +1,6 @@
 package dev.arakiel.curiosfabric.compat.engine.algorithm;
 
-import dev.arakiel.curiosfabric.api.type.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
 import dev.arakiel.curiosfabric.compat.contribution.render.RendererDecision;
 import dev.arakiel.curiosfabric.compat.contribution.render.RendererQuery;
 import dev.arakiel.curiosfabric.compat.core.contract.CompatibilityBridge;
@@ -68,7 +68,7 @@ public final class RendererArbiter {
         .filter(bridge -> bridge.descriptor().source() != SlotSource.ACCESSORIES)
         .filter(bridge -> bridge.descriptor().source() != query.slotSource())
         .filter(bridge -> bridge.descriptor().source() == SlotSource.TRINKETS
-            || bridge.descriptor().source() == SlotSource.NEOFORGE_CURIOS)
+            || bridge.descriptor().source() == SlotSource.FORGE_CURIOS)
         .toList();
   }
 
@@ -110,7 +110,7 @@ public final class RendererArbiter {
     }
     if (evaluation.matches().size() == 1) {
       return RendererDecision.unique(
-          evaluation.matches().getFirst().descriptor().source(),
+          evaluation.matches().get(0).descriptor().source(),
           String.join(" ", trace));
     }
     return RendererDecision.ambiguous(

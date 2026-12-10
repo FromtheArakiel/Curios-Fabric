@@ -4,7 +4,6 @@ import javax.annotation.Nonnull;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.ImageButton;
-import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -20,17 +19,20 @@ import dev.arakiel.curiosfabric.common.network.client.CPacketOpenVanilla;
 
 public class CuriosButton extends ImageButton {
 
-  public static final WidgetSprites BIG =
-      new WidgetSprites(ResourceLocation.fromNamespaceAndPath(CuriosApi.MODID, "button"),
-          ResourceLocation.fromNamespaceAndPath(CuriosApi.MODID, "button_highlighted"));
-  public static final WidgetSprites SMALL =
-      new WidgetSprites(ResourceLocation.fromNamespaceAndPath(CuriosApi.MODID, "button_small"),
-          ResourceLocation.fromNamespaceAndPath(CuriosApi.MODID, "button_small_highlighted"));
+  public static final TextureSet BIG =
+      new TextureSet(new ResourceLocation(CuriosApi.MODID,
+          "textures/gui/curios/button.png"), new ResourceLocation(CuriosApi.MODID,
+          "textures/gui/curios/button_highlighted.png"));
+  public static final TextureSet SMALL =
+      new TextureSet(new ResourceLocation(CuriosApi.MODID,
+          "textures/gui/curios/button_small.png"), new ResourceLocation(CuriosApi.MODID,
+          "textures/gui/curios/button_small_highlighted.png"));
   private final AbstractContainerScreen<?> parentGui;
+  private final TextureSet textures;
 
   CuriosButton(AbstractContainerScreen<?> parentGui, int xIn, int yIn, int widthIn, int heightIn,
-               WidgetSprites sprites) {
-    super(xIn, yIn, widthIn, heightIn, sprites,
+               TextureSet textures) {
+    super(xIn, yIn, widthIn, heightIn, 0, 0, 0, textures.normal(), 256, 256,
         (button) -> {
           Minecraft mc = Minecraft.getInstance();
 
@@ -57,6 +59,7 @@ public class CuriosButton extends ImageButton {
           }
         });
     this.parentGui = parentGui;
+    this.textures = textures;
   }
 
   @Override
@@ -76,6 +79,12 @@ public class CuriosButton extends ImageButton {
         return;
       }
     }
-    super.renderWidget(guiGraphics, mouseX, mouseY, partialTicks);
+    ResourceLocation texture =
+        this.isHoveredOrFocused() ? this.textures.highlighted() : this.textures.normal();
+    guiGraphics.blit(texture, this.getX(), this.getY(), 0.0F, 0.0F, this.width, this.height,
+        this.width, this.height);
+  }
+
+  public record TextureSet(ResourceLocation normal, ResourceLocation highlighted) {
   }
 }

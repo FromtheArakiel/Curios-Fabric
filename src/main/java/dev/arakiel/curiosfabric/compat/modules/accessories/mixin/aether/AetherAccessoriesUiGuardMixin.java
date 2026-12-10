@@ -23,9 +23,4 @@ public abstract class AetherAccessoriesUiGuardMixin {
     callback.cancel();
   }
 
-  @Inject(method = "closeContainerMenu", at = @At("HEAD"), cancellable = true)
-  private static void curiosfabric$blockAccessoryCloseKey(
-      int key, int action, CallbackInfo callback) {
-    callback.cancel();
-  }
 }

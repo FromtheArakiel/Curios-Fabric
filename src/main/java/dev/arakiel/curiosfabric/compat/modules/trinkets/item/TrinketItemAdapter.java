@@ -4,10 +4,9 @@ import java.lang.reflect.Field;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.UUID;
 import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
-import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -23,8 +22,6 @@ import dev.arakiel.curiosfabric.compat.modules.trinkets.TrinketsCompat;
 import dev.arakiel.curiosfabric.compat.modules.trinkets.asm.TrinketsAsm;
 import dev.arakiel.curiosfabric.compat.modules.trinkets.api.TrinketsApiFacade;
 import dev.arakiel.curiosfabric.compat.shared.detection.CompatTargets;
-import dev.emi.trinkets.api.TrinketsAttributeModifiersComponent;
-import net.minecraft.sounds.SoundEvent;
 
 /**
  * Runs a Trinkets item's code hooks through this mod.
@@ -112,13 +109,11 @@ public class TrinketItemAdapter implements ICurioItem {
   @Override
   public void onEquip(SlotContext slotContext, ItemStack prevStack, ItemStack stack) {
     call("onEquip", stack, reference(slotContext, stack), slotContext.entity());
-    TrinketLifecycleCallbacks.onEquip(slotContext, stack);
   }
 
   @Override
   public void onUnequip(SlotContext slotContext, ItemStack newStack, ItemStack stack) {
     call("onUnequip", stack, reference(slotContext, stack), slotContext.entity());
-    TrinketLifecycleCallbacks.onUnequip(slotContext, stack);
   }
 
   @Override
@@ -135,21 +130,7 @@ public class TrinketItemAdapter implements ICurioItem {
 
   @Override
   public boolean canEquipFromUse(SlotContext slotContext, ItemStack stack) {
-    if (equipFromUse) {
-      return true;
-    }
-    Object result = call("canEquipFromUse", stack, slotContext.entity());
-    return !(result instanceof Boolean value) || value;
-  }
-
-  @Override
-  public ICurio.SoundInfo getEquipSound(SlotContext slotContext, ItemStack stack) {
-    Object result = call("getEquipSound", stack, reference(slotContext, stack),
-        slotContext.entity());
-    if (result instanceof Holder<?> holder && holder.value() instanceof SoundEvent sound) {
-      return new ICurio.SoundInfo(sound, 1.0F, 1.0F);
-    }
-    return ICurioItem.super.getEquipSound(slotContext, stack);
+    return equipFromUse;
   }
 
   @Override
@@ -167,59 +148,42 @@ public class TrinketItemAdapter implements ICurioItem {
   }
 
   @Override
-  public Multimap<Holder<Attribute>, AttributeModifier> getAttributeModifiers(
-      SlotContext slotContext, ResourceLocation id, ItemStack stack) {
+  public Multimap<Attribute, AttributeModifier> getAttributeModifiers(
+      SlotContext slotContext, UUID uuid, ItemStack stack) {
     Object result = call("getModifiers", stack, reference(slotContext, stack),
-        slotContext.entity(), id);
+        slotContext.entity(), uuid);
     boolean client = slotContext.entity() != null && slotContext.entity().level() != null
         && slotContext.entity().level().isClientSide();
-    Multimap<Holder<Attribute>, AttributeModifier> modifiers = convertModifiers(result, client);
-    modifiers.putAll(componentModifiers(stack, client));
-    return modifiers;
-  }
-
-  static Multimap<Holder<Attribute>, AttributeModifier> componentModifiers(
-      ItemStack stack, boolean client) {
-    Multimap<Holder<Attribute>, AttributeModifier> result = LinkedHashMultimap.create();
-    TrinketsAttributeModifiersComponent component =
-        stack.get(TrinketsAttributeModifiersComponent.TYPE);
-    if (component != null) {
-      for (TrinketsAttributeModifiersComponent.Entry entry : component.modifiers()) {
-        addModifier(result, entry.attribute(), entry.modifier(), client);
-      }
-    }
-    return result;
+    return convertModifiers(result, client);
   }
 
   @SuppressWarnings("unchecked")
-  private static Multimap<Holder<Attribute>, AttributeModifier> convertModifiers(
+  private static Multimap<Attribute, AttributeModifier> convertModifiers(
       Object raw, boolean client) {
-    Multimap<Holder<Attribute>, AttributeModifier> result = LinkedHashMultimap.create();
+    Multimap<Attribute, AttributeModifier> result = LinkedHashMultimap.create();
     if (!(raw instanceof Multimap<?, ?> multimap)) {
       return result;
     }
 
     for (Map.Entry<?, ?> entry : multimap.entries()) {
-      if (!(entry.getKey() instanceof Holder<?> holder)
+      if (!(entry.getKey() instanceof Attribute attribute)
           || !(entry.getValue() instanceof AttributeModifier modifier)) {
         continue;
       }
-      addModifier(result, holder, modifier, client);
+      addModifier(result, attribute, modifier, client);
     }
     return result;
   }
 
   @SuppressWarnings("unchecked")
   private static void addModifier(
-      Multimap<Holder<Attribute>, AttributeModifier> result,
-      Holder<?> holder,
+      Multimap<Attribute, AttributeModifier> result,
+      Attribute attribute,
       AttributeModifier modifier,
       boolean client) {
-    String trinketsSlot = slotAttribute(holder.value());
+    String trinketsSlot = slotAttribute(attribute);
     if (trinketsSlot == null) {
-      if (holder.value() instanceof Attribute attribute) {
-        result.put((Holder<Attribute>) holder, modifier);
-      }
+      result.put(attribute, modifier);
       return;
     }
 

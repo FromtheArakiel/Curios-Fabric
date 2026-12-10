@@ -1,12 +1,12 @@
 package dev.arakiel.curiosfabric.compat.modules.trinkets.item;
 
 import com.google.common.collect.Multimap;
+import com.google.common.collect.LinkedHashMultimap;
+import java.util.UUID;
 import dev.arakiel.curiosfabric.api.SlotContext;
 import dev.arakiel.curiosfabric.api.type.capability.ICurio;
 import dev.arakiel.curiosfabric.api.type.capability.ICurioItem;
 import dev.arakiel.curiosfabric.compat.modules.trinkets.TrinketsCompat;
-import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -33,16 +33,6 @@ public enum TrinketCurio implements ICurioItem {
   }
 
   @Override
-  public void onEquip(SlotContext slotContext, ItemStack prevStack, ItemStack stack) {
-    TrinketLifecycleCallbacks.onEquip(slotContext, stack);
-  }
-
-  @Override
-  public void onUnequip(SlotContext slotContext, ItemStack newStack, ItemStack stack) {
-    TrinketLifecycleCallbacks.onUnequip(slotContext, stack);
-  }
-
-  @Override
   public ICurio.DropRule getDropRule(SlotContext slotContext, DamageSource source,
                                      int lootingLevel, boolean recentlyHit, ItemStack stack) {
     return TrinketLifecycleCallbacks.applyDropCallback(
@@ -50,9 +40,9 @@ public enum TrinketCurio implements ICurioItem {
   }
 
   @Override
-  public Multimap<Holder<Attribute>, AttributeModifier> getAttributeModifiers(
-      SlotContext slotContext, ResourceLocation id, ItemStack stack) {
-    return TrinketItemAdapter.componentModifiers(stack, side(slotContext));
+  public Multimap<Attribute, AttributeModifier> getAttributeModifiers(
+      SlotContext slotContext, UUID uuid, ItemStack stack) {
+    return LinkedHashMultimap.create();
   }
 
   /** {@code true} when the stack is registered for the given Curios slot through Trinkets' tags. */

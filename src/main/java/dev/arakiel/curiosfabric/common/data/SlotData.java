@@ -5,10 +5,9 @@ import com.google.gson.JsonObject;
 
 import java.util.*;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
+import net.fabricmc.fabric.api.resource.conditions.v1.ConditionJsonProvider;
 import dev.arakiel.curiosfabric.common.util.CuriosConditions;
 import dev.arakiel.curiosfabric.api.type.capability.ICurio;
 import dev.arakiel.curiosfabric.api.type.data.ISlotData;
@@ -24,7 +23,7 @@ public class SlotData implements ISlotData {
   private ICurio.DropRule dropRule;
   private Boolean renderToggle;
   private Boolean replace;
-  private List<ResourceCondition> conditions;
+  private List<ConditionJsonProvider> conditions;
   private Set<ResourceLocation> validators;
 
   @Override
@@ -53,7 +52,7 @@ public class SlotData implements ISlotData {
 
   @Override
   public SlotData operation(AttributeModifier.Operation operation) {
-    this.operation = operation == AttributeModifier.Operation.ADD_VALUE ? "ADD" : "SET";
+    this.operation = operation == AttributeModifier.Operation.ADDITION ? "ADD" : "SET";
     return this;
   }
 
@@ -88,7 +87,7 @@ public class SlotData implements ISlotData {
   }
 
   @Override
-  public SlotData addCondition(ResourceCondition condition) {
+  public SlotData addCondition(ConditionJsonProvider condition) {
 
     if (this.conditions == null) {
       this.conditions = new ArrayList<>();
@@ -108,7 +107,7 @@ public class SlotData implements ISlotData {
   }
 
   @Override
-  public JsonObject serialize(HolderLookup.Provider provider) {
+  public JsonObject serialize() {
     JsonObject jsonObject = new JsonObject();
 
     if (this.replace != null) {

@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import dev.arakiel.curiosfabric.common.event.CuriosFabricEventHandler;
 
 /**
- * Mirrors Neoforge's {@code EnderManAngerEvent}: a worn curio can act as an ender mask and stop the
+ * Mirrors Forge's {@code EnderManAngerEvent}: a worn curio can act as an ender mask and stop the
  * enderman from getting angry.
  */
 @Mixin(EnderMan.class)

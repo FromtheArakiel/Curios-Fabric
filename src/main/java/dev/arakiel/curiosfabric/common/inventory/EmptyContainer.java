@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
  * A {@link Container} that holds nothing.
  *
  * <p>{@code Slot} requires a container in its constructor, but {@link SlotItemHandler} never
- * delegates to it. This is the Fabric equivalent of Neoforge's private {@code emptyInventory}
+ * delegates to it. This is the Fabric equivalent of Forge's private {@code emptyInventory}
  * instance.</p>
  */
 public final class EmptyContainer implements Container {

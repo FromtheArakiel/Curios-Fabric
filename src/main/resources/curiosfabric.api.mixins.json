@@ -1,7 +1,7 @@
 {
   "required": true,
   "package": "dev.arakiel.curiosfabric.mixin.core",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_17",
   "mixins": [
     "AccessorEntity",
     "MixinCuriosTriggers",

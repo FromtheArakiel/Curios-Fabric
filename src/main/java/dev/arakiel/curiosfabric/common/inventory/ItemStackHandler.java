@@ -1,20 +1,12 @@
 package dev.arakiel.curiosfabric.common.inventory;
 
-import dev.arakiel.curiosfabric.api.type.inventory.IItemHandlerModifiable;
 import javax.annotation.Nonnull;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * A simple fixed size {@link IItemHandlerModifiable} backed by a {@link NonNullList}.
- *
- * <p>This is the Fabric replacement for Neoforge's {@code ItemStackHandler}, including the same
- * {@code Items}/{@code Size} NBT layout that Curios has always written.</p>
- */
 public class ItemStackHandler implements IItemHandlerModifiable {
 
   protected NonNullList<ItemStack> stacks;
@@ -35,7 +27,6 @@ public class ItemStackHandler implements IItemHandlerModifiable {
     this.stacks = NonNullList.withSize(size, ItemStack.EMPTY);
   }
 
-  /** The backing list, for serialization purposes. */
   public NonNullList<ItemStack> getStacks() {
     return this.stacks;
   }
@@ -55,60 +46,46 @@ public class ItemStackHandler implements IItemHandlerModifiable {
   @Nonnull
   @Override
   public ItemStack insertItem(int slot, @Nonnull ItemStack stack, boolean simulate) {
-
-    if (stack.isEmpty()) {
-      return ItemStack.EMPTY;
-    }
-
-    if (!this.isItemValid(slot, stack)) {
+    if (stack.isEmpty() || !this.isItemValid(slot, stack)) {
       return stack;
     }
     this.validateSlotIndex(slot);
     ItemStack existing = this.stacks.get(slot);
     int limit = this.getStackLimit(slot, stack);
-
     if (!existing.isEmpty()) {
-
-      if (!ItemStack.isSameItemSameComponents(stack, existing)) {
+      if (!ItemStack.isSameItemSameTags(stack, existing)) {
         return stack;
       }
       limit -= existing.getCount();
     }
-
     if (limit <= 0) {
       return stack;
     }
     boolean reachedLimit = stack.getCount() > limit;
-
     if (!simulate) {
-
       if (existing.isEmpty()) {
-        this.stacks.set(slot, reachedLimit ? stack.copyWithCount(limit) : stack);
+        this.stacks.set(slot, reachedLimit ? copyWithCount(stack, limit) : stack);
       } else {
         existing.grow(reachedLimit ? limit : stack.getCount());
       }
       this.onContentsChanged(slot);
     }
-    return reachedLimit ? stack.copyWithCount(stack.getCount() - limit) : ItemStack.EMPTY;
+    return reachedLimit ? copyWithCount(stack, stack.getCount() - limit) : ItemStack.EMPTY;
   }
 
   @Nonnull
   @Override
   public ItemStack extractItem(int slot, int amount, boolean simulate) {
-
     if (amount == 0) {
       return ItemStack.EMPTY;
     }
     this.validateSlotIndex(slot);
     ItemStack existing = this.stacks.get(slot);
-
     if (existing.isEmpty()) {
       return ItemStack.EMPTY;
     }
     int toExtract = Math.min(amount, existing.getMaxStackSize());
-
     if (existing.getCount() <= toExtract) {
-
       if (!simulate) {
         this.stacks.set(slot, ItemStack.EMPTY);
         this.onContentsChanged(slot);
@@ -116,12 +93,11 @@ public class ItemStackHandler implements IItemHandlerModifiable {
       }
       return existing.copy();
     }
-
     if (!simulate) {
-      this.stacks.set(slot, existing.copyWithCount(existing.getCount() - toExtract));
+      this.stacks.set(slot, copyWithCount(existing, existing.getCount() - toExtract));
       this.onContentsChanged(slot);
     }
-    return existing.copyWithCount(toExtract);
+    return copyWithCount(existing, toExtract);
   }
 
   @Override
@@ -141,7 +117,6 @@ public class ItemStackHandler implements IItemHandlerModifiable {
   @Override
   public void setStackInSlot(int slot, @Nonnull ItemStack stack) {
     this.validateSlotIndex(slot);
-
     if (ItemStack.matches(this.stacks.get(slot), stack)) {
       return;
     }
@@ -150,52 +125,48 @@ public class ItemStackHandler implements IItemHandlerModifiable {
   }
 
   protected void validateSlotIndex(int slot) {
-
     if (slot < 0 || slot >= this.stacks.size()) {
       throw new RuntimeException(
           "Slot " + slot + " not in valid range - [0," + this.stacks.size() + ")");
     }
   }
 
-  /** Called whenever the contents of a slot change. */
   protected void onContentsChanged(int slot) {
   }
 
-  /** Called after the handler has been deserialized. */
   protected void onLoad() {
   }
 
-  public CompoundTag serializeNBT(HolderLookup.Provider provider) {
-    ListTag nbtTagList = new ListTag();
-
-    for (int i = 0; i < this.stacks.size(); i++) {
-
-      if (!this.stacks.get(i).isEmpty()) {
-        CompoundTag itemTag = new CompoundTag();
-        itemTag.putInt("Slot", i);
-        // 1.21 encodes an ItemStack through its codec. The two argument overload takes the tag as
-        // the prefix to merge into and returns the resulting tag, so the return value is the one
-        // that actually carries the item data. Adding the prefix again would persist a bare
-        // {"Slot":n}, which is unreadable and made every equipped curio disappear on load.
-        nbtTagList.add(this.stacks.get(i).save(provider, itemTag));
-      }
-    }
-    CompoundTag nbt = new CompoundTag();
-    nbt.put("Items", nbtTagList);
-    nbt.putInt("Size", this.stacks.size());
-    return nbt;
+  private static ItemStack copyWithCount(ItemStack stack, int count) {
+    ItemStack copy = stack.copy();
+    copy.setCount(count);
+    return copy;
   }
 
-  public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
+  public CompoundTag serializeNBT() {
+    ListTag items = new ListTag();
+    for (int index = 0; index < this.stacks.size(); index++) {
+      if (!this.stacks.get(index).isEmpty()) {
+        CompoundTag itemTag = new CompoundTag();
+        itemTag.putInt("Slot", index);
+        this.stacks.get(index).save(itemTag);
+        items.add(itemTag);
+      }
+    }
+    CompoundTag result = new CompoundTag();
+    result.put("Items", items);
+    result.putInt("Size", this.stacks.size());
+    return result;
+  }
+
+  public void deserializeNBT(CompoundTag nbt) {
     this.setSize(nbt.contains("Size", Tag.TAG_INT) ? nbt.getInt("Size") : this.stacks.size());
-    ListTag tagList = nbt.getList("Items", Tag.TAG_COMPOUND);
-
-    for (int i = 0; i < tagList.size(); i++) {
-      CompoundTag itemTags = tagList.getCompound(i);
-      int slot = itemTags.getInt("Slot");
-
+    ListTag items = nbt.getList("Items", Tag.TAG_COMPOUND);
+    for (int index = 0; index < items.size(); index++) {
+      CompoundTag itemTag = items.getCompound(index);
+      int slot = itemTag.getInt("Slot");
       if (slot >= 0 && slot < this.stacks.size()) {
-        ItemStack.parse(provider, itemTags).ifPresent(stack -> this.stacks.set(slot, stack));
+        this.stacks.set(slot, ItemStack.of(itemTag));
       }
     }
     this.onLoad();

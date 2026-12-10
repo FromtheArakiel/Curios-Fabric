@@ -13,7 +13,6 @@ import io.wispforest.accessories.api.Accessory;
 import io.wispforest.accessories.api.EquipAction;
 import io.wispforest.accessories.api.EquipCheck;
 import io.wispforest.accessories.api.EquipmentChecking;
-import io.wispforest.accessories.api.caching.ItemStackBasedPredicate;
 import io.wispforest.accessories.api.slot.SlotEntryReference;
 import io.wispforest.accessories.api.slot.SlotReference;
 import io.wispforest.accessories.api.slot.SlotType;
@@ -30,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
@@ -161,7 +161,7 @@ public final class AccessoriesCapabilityFacade implements AccessoriesCapability 
   @Nullable
   @Override
   public SlotEntryReference getFirstEquipped(
-      ItemStackBasedPredicate predicate, EquipmentChecking checking) {
+      Predicate<ItemStack> predicate, EquipmentChecking checking) {
     ICuriosItemHandler inventory = CuriosApi.getCuriosInventory(entity).orElse(null);
     if (inventory == null) {
       return null;
@@ -186,7 +186,7 @@ public final class AccessoriesCapabilityFacade implements AccessoriesCapability 
         if (stack.isEmpty()) {
           continue;
         }
-        SlotReference reference = SlotReference.of(entity, aliases.getFirst(), i);
+        SlotReference reference = SlotReference.of(entity, aliases.get(0), i);
         SlotEntryReference found = AccessoryNestUtils.recursiveStackHandling(
             stack, reference,
             (innerStack, innerReference) -> predicate.test(innerStack)
@@ -200,7 +200,7 @@ public final class AccessoriesCapabilityFacade implements AccessoriesCapability 
   }
 
   @Override
-  public List<SlotEntryReference> getEquipped(ItemStackBasedPredicate predicate) {
+  public List<SlotEntryReference> getEquipped(Predicate<ItemStack> predicate) {
     List<SlotEntryReference> result = new ArrayList<>();
     for (SlotEntryReference reference : getAllEquipped(true)) {
       if (predicate.test(reference.stack())) {
@@ -228,7 +228,7 @@ public final class AccessoriesCapabilityFacade implements AccessoriesCapability 
       if (aliases.isEmpty()) {
         continue;
       }
-      String upstream = aliases.getFirst();
+      String upstream = aliases.get(0);
       var stacks = entry.getValue().getStacks();
       for (int i = 0; i < stacks.getSlots(); i++) {
         ItemStack stack = stacks.getStackInSlot(i);
@@ -263,7 +263,7 @@ public final class AccessoriesCapabilityFacade implements AccessoriesCapability 
   public void removeSlotModifiers(Multimap<String, AttributeModifier> modifiers) {
     for (Map.Entry<String, Collection<AttributeModifier>> entry : modifiers.asMap().entrySet()) {
       getContainer(entry.getKey()).ifPresent(container ->
-          entry.getValue().forEach(modifier -> container.removeModifier(modifier.id())));
+          entry.getValue().forEach(modifier -> container.removeModifier(modifier.getId())));
     }
   }
 

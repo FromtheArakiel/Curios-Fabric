@@ -194,7 +194,7 @@ public final class TrinketsApiFacade implements ForeignApiFacade {
         continue;
       }
       SlotGroup.Builder builder = builders.computeIfAbsent(
-          group, ignored -> new SlotGroup.Builder(group, builders.size(), slot.getOrder().orElse(0)));
+          group, ignored -> new SlotGroup.Builder(group, builders.size(), slot.getOrder()));
       builder.addSlot(name, trinketSlot);
     }
 

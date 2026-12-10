@@ -1,6 +1,6 @@
 package dev.arakiel.curiosfabric.compat.contribution.render;
 
-import dev.arakiel.curiosfabric.api.type.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
 import java.util.Optional;
 
 /** Result of selecting the exactly-owned renderer for a slot source. */

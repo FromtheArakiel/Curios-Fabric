@@ -48,7 +48,7 @@ public final class AccessoriesSlotIdentity {
     if (path.isBlank()) {
       return fallback;
     }
-    return ResourceLocation.fromNamespaceAndPath(icon.getNamespace(), path);
+    return new ResourceLocation(icon.getNamespace(), path);
   }
 
   private static String hashSuffix(String value) {

@@ -14,7 +14,6 @@ import dev.arakiel.curiosfabric.common.network.server.SPacketGrabbedItem;
 import dev.arakiel.curiosfabric.common.network.server.SPacketPage;
 import dev.arakiel.curiosfabric.common.network.server.SPacketQuickMove;
 import dev.arakiel.curiosfabric.common.network.server.SPacketSetIcons;
-import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncActiveState;
 import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncCurios;
 import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncData;
 import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncModifiers;
@@ -66,8 +65,6 @@ public final class NetworkHandler {
         client::handle);
     channel.registerClientbound(SPacketSyncRender.class, SPacketSyncRender.STREAM_CODEC,
         client::handle);
-    channel.registerClientbound(SPacketSyncActiveState.class,
-        SPacketSyncActiveState.STREAM_CODEC, client::handle);
     channel.registerClientbound(SPacketBreak.class, SPacketBreak.STREAM_CODEC, client::handle);
     channel.registerClientbound(SPacketPage.class, SPacketPage.STREAM_CODEC, client::handle);
     channel.registerClientbound(SPacketQuickMove.class, SPacketQuickMove.STREAM_CODEC,
@@ -107,7 +104,7 @@ public final class NetworkHandler {
 
   public static boolean sendBundle(ServerPlayer player, List<?> payloads) {
     if (channel == null || payloads.isEmpty()
-        || !channel.canSendTo(player, payloads.getFirst().getClass())) {
+        || !channel.canSendTo(player, payloads.get(0).getClass())) {
       return false;
     }
     channel.sendBundle(player, payloads);

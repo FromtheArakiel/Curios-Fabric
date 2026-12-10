@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import dev.arakiel.curiosfabric.common.event.CuriosFabricEventHandler;
 
 /**
- * Mirrors Neoforge's {@code LivingEquipmentChangeEvent}.
+ * Mirrors Forge's {@code LivingEquipmentChangeEvent}.
  *
  * <p>Fabric only exposes the equipment change event on the server and only for players, while Curios
  * needs it for every living entity on both sides (armour can carry curio slot modifiers). Therefore

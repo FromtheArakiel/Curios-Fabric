@@ -58,7 +58,6 @@ public class CuriosTabMenu extends AbstractContainerMenu {
           CuriosTabLayout.SLOT_START_X + column * CuriosTabLayout.SLOT_SPACING,
           CuriosTabLayout.SLOT_START_Y + row * CuriosTabLayout.SLOT_SPACING,
           entry.stacksHandler().getRenders(),
-          entry.stacksHandler().getActiveStates(),
           entry.stacksHandler().canToggleRendering(),
           false,
           false));

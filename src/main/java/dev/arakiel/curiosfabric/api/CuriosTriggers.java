@@ -1,42 +1,41 @@
 package dev.arakiel.curiosfabric.api;
 
 import javax.annotation.Nonnull;
-import net.minecraft.advancements.Criterion;
 import net.minecraft.advancements.CriterionTriggerInstance;
+import net.minecraft.advancements.critereon.AbstractCriterionTriggerInstance;
+import net.minecraft.advancements.critereon.ContextAwarePredicate;
 import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.advancements.critereon.LocationPredicate;
+import net.minecraft.resources.ResourceLocation;
 
-public class CuriosTriggers {
+public final class CuriosTriggers {
 
-  /**
-   * Builds a new {@link EquipBuilder} for data generation using the trigger that fires when a
-   * curio item is equipped
-   *
-   * @return A new builder instance
-   */
+  private CuriosTriggers() {
+  }
+
   @Nonnull
   public static EquipBuilder equip() {
     return new EquipBuilder();
   }
 
-  /**
-   * @deprecated Use {@link CuriosTriggers#equip()} to build the needed parameters
-   */
   @Deprecated
   @Nonnull
-  public static Criterion<? extends CriterionTriggerInstance> equip(
-      ItemPredicate.Builder itemPredicate) {
-    return new Criterion<>(null, null);
+  public static CriterionTriggerInstance equip(ItemPredicate.Builder itemPredicate) {
+    return new EmptyInstance();
   }
 
-  /**
-   * @deprecated Use {@link CuriosTriggers#equip()} to build the needed parameters
-   */
   @Deprecated
   @Nonnull
-  public static Criterion<? extends CriterionTriggerInstance> equipAtLocation(
+  public static CriterionTriggerInstance equipAtLocation(
       ItemPredicate.Builder itemPredicate, LocationPredicate.Builder locationPredicate) {
-    return new Criterion<>(null, null);
+    return new EmptyInstance();
+  }
+
+  private static final class EmptyInstance extends AbstractCriterionTriggerInstance {
+
+    private EmptyInstance() {
+      super(new ResourceLocation(CuriosApi.MODID, "empty"), ContextAwarePredicate.ANY);
+    }
   }
 
   public static final class EquipBuilder {
@@ -63,8 +62,8 @@ public class CuriosTriggers {
       return this;
     }
 
-    public Criterion<? extends CriterionTriggerInstance> build() {
-      return new Criterion<>(null, null);
+    public CriterionTriggerInstance build() {
+      return new EmptyInstance();
     }
   }
 }

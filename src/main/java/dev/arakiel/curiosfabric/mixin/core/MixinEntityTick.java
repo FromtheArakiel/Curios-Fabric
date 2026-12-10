@@ -11,7 +11,7 @@ import dev.arakiel.curiosfabric.common.event.CuriosFabricEventHandler;
 /**
  * Runs the curio tick logic at the end of every entity tick.
  *
- * <p>This replaces Neoforge's {@code EntityTickEvent.Post}. Fabric has no per entity tick event, and
+ * <p>This replaces Forge's {@code EntityTickEvent.Post}. Fabric has no per entity tick event, and
  * the curio logic has to run for every living entity on both sides, so a mixin is the closest
  * equivalent.</p>
  */

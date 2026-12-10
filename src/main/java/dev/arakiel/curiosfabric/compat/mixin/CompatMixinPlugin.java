@@ -13,8 +13,8 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
  */
 public class CompatMixinPlugin implements IMixinConfigPlugin {
 
-  private static final String NEOFORGE_CURIOS_PACKAGE =
-      "dev.arakiel.curiosfabric.compat.modules.neoforgecurios.mixin.";
+  private static final String FORGE_CURIOS_PACKAGE =
+      "dev.arakiel.curiosfabric.compat.modules.forgecurios.mixin.";
   private static final String TRINKETS_PACKAGE =
       "dev.arakiel.curiosfabric.compat.modules.trinkets.mixin.";
   private static final String ACCESSORIES_PACKAGE =
@@ -23,9 +23,6 @@ public class CompatMixinPlugin implements IMixinConfigPlugin {
       "dev.arakiel.curiosfabric.compat.modules.accessories.mixin.aether.";
   private static final String CLIENT_PACKAGE =
       "dev.arakiel.curiosfabric.compat.mixin.client.";
-  private static final String NEOFORGE_EFFECT_MIXIN =
-      "dev.arakiel.curiosfabric.compat.modules.neoforgecurios.mixin."
-          + "NeoforgeEffectApplicableMixin";
 
   @Override
   public void onLoad(String mixinPackage) {
@@ -39,12 +36,8 @@ public class CompatMixinPlugin implements IMixinConfigPlugin {
   @Override
   public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
 
-    if (mixinClassName.equals(NEOFORGE_EFFECT_MIXIN)) {
-      return apply(CompatTargets.isNeoforgeLoaded(), mixinClassName, targetClassName);
-    }
-
-    if (mixinClassName.startsWith(NEOFORGE_CURIOS_PACKAGE)) {
-      return apply(CompatTargets.isNeoforgeCuriosLoaded(), mixinClassName, targetClassName);
+    if (mixinClassName.startsWith(FORGE_CURIOS_PACKAGE)) {
+      return apply(CompatTargets.isForgeCuriosLoaded(), mixinClassName, targetClassName);
     }
 
     if (mixinClassName.startsWith(TRINKETS_PACKAGE)) {
@@ -61,7 +54,7 @@ public class CompatMixinPlugin implements IMixinConfigPlugin {
 
     // The screen gate only matters when another accessory UI exists at all.
     if (mixinClassName.startsWith(CLIENT_PACKAGE)) {
-      return apply(CompatTargets.isNeoforgeCuriosLoaded()
+      return apply(CompatTargets.isForgeCuriosLoaded()
               || CompatTargets.isTrinketsLoaded()
               || CompatTargets.isAccessoriesLoaded(),
           mixinClassName, targetClassName);

@@ -17,7 +17,7 @@ public class CuriosJeiPlugin implements IModPlugin {
   @Override
   @Nonnull
   public ResourceLocation getPluginUid() {
-    return ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "jei");
+    return new ResourceLocation(CuriosFabricConstants.MOD_ID, "jei");
   }
 
   @Override

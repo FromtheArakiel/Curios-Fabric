@@ -5,7 +5,6 @@ import dev.arakiel.curiosfabric.common.network.server.SPacketGrabbedItem;
 import dev.arakiel.curiosfabric.common.network.server.SPacketPage;
 import dev.arakiel.curiosfabric.common.network.server.SPacketQuickMove;
 import dev.arakiel.curiosfabric.common.network.server.SPacketSetIcons;
-import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncActiveState;
 import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncCurios;
 import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncData;
 import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncModifiers;
@@ -16,7 +15,7 @@ import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncStack;
  * Handles the server to client payloads.
  *
  * <p>Fabric invokes these handlers on the client thread, so the {@code enqueueWork} plumbing of the
- * Neoforge edition is unnecessary and has been removed.</p>
+ * Forge edition is unnecessary and has been removed.</p>
  */
 public class CuriosFabricClientPayloadHandler {
 
@@ -66,7 +65,4 @@ public class CuriosFabricClientPayloadHandler {
     CuriosFabricClientPackets.handle(data);
   }
 
-  public void handle(final SPacketSyncActiveState data) {
-    CuriosFabricClientPackets.handle(data);
-  }
 }

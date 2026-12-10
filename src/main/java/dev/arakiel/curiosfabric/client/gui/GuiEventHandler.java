@@ -19,8 +19,8 @@ import dev.arakiel.curiosfabric.common.network.client.CPacketDestroy;
 /**
  * Adds the Curios button and the shift-destroy shortcut to the vanilla inventory screens.
  *
- * <p>Neoforge's {@code ScreenEvent} family is replaced by Fabric's screen events. The events are
- * global in Neoforge, so the Fabric counterparts are registered per screen once it is initialized,
+ * <p>Forge's {@code ScreenEvent} family is replaced by Fabric's screen events. The events are
+ * global in Forge, so the Fabric counterparts are registered per screen once it is initialized,
  * which also keeps the listener count low.</p>
  */
 public class GuiEventHandler {

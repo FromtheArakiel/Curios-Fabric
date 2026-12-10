@@ -1,6 +1,5 @@
 package dev.arakiel.curiosfabric.common.inventory;
 
-import java.util.List;
 import javax.annotation.Nonnull;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.NonNullList;
@@ -9,7 +8,6 @@ import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.api.SlotContext;
-import dev.arakiel.curiosfabric.api.extensions.ICurioSlotExtension;
 import dev.arakiel.curiosfabric.api.type.inventory.IDynamicStackHandler;
 import dev.arakiel.curiosfabric.client.SlotLanguage;
 import dev.arakiel.curiosfabric.mixin.core.AccessorEntity;
@@ -19,22 +17,11 @@ public class CurioSlot extends SlotItemHandler {
   private final String identifier;
   private final Player player;
   private final SlotContext slotContext;
-  private final ICurioSlotExtension extension;
 
   private final NonNullList<Boolean> renderStatuses;
   private final boolean canToggleRender;
-  private List<Boolean> activeStatuses;
   private boolean showCosmeticToggle;
   private boolean isCosmetic;
-
-  public CurioSlot(Player player, IDynamicStackHandler handler, int index, String identifier,
-                   int xPosition, int yPosition, NonNullList<Boolean> renders,
-                   List<Boolean> actives,
-                   boolean canToggleRender, boolean showCosmeticToggle, boolean isCosmetic) {
-    this(player, handler, index, identifier, xPosition, yPosition, renders, canToggleRender,
-         showCosmeticToggle, isCosmetic);
-    this.activeStatuses = actives;
-  }
 
   public CurioSlot(Player player, IDynamicStackHandler handler, int index, String identifier,
                    int xPosition, int yPosition, NonNullList<Boolean> renders,
@@ -67,9 +54,6 @@ public class CurioSlot extends SlotItemHandler {
             this instanceof CosmeticCurioSlot || renders.get(index));
     CuriosApi.getSlot(identifier, player.level())
         .ifPresent(slotType -> this.setBackground(InventoryMenu.BLOCK_ATLAS, slotType.getIcon()));
-    String mappingId = CuriosApi.getSlot(identifier, player.level())
-        .map(type -> type.getMappingIdentifier()).orElse(identifier);
-    this.extension = ICurioSlotExtension.from(mappingId);
   }
 
   public String getIdentifier() {
@@ -80,21 +64,12 @@ public class CurioSlot extends SlotItemHandler {
     return this.canToggleRender;
   }
 
-  public boolean isActiveState() {
-    return this.activeStatuses.size() > this.getSlotIndex() && this.activeStatuses.get(
-        this.getSlotIndex());
-  }
-
   public boolean isCosmetic() {
     return this.isCosmetic;
   }
 
   public boolean showCosmeticToggle() {
     return this.showCosmeticToggle;
-  }
-
-  public ICurioSlotExtension getSlotExtension() {
-    return this.extension;
   }
 
   public SlotContext getSlotContext() {
@@ -127,8 +102,7 @@ public class CurioSlot extends SlotItemHandler {
 
     if (!flag
         && !ItemStack.matches(current, stack)
-        && !((AccessorEntity) this.player).getFirstTick()
-        && this.isActiveState()) {
+        && !((AccessorEntity) this.player).getFirstTick()) {
       CuriosApi.getCurio(stack).ifPresent(curio -> curio.onEquipFromUse(this.slotContext));
     }
   }

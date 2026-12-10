@@ -37,7 +37,7 @@ public final class AccessoriesTagRelations implements TagRelationContributor {
       }
       relations.add(new TagRelation(
           tag,
-          ResourceLocation.fromNamespaceAndPath(
+          new ResourceLocation(
               CuriosFabricConstants.MOD_ID, mappingId),
           TagRelationDirection.ONE_WAY,
           "accessories_slot_mapping"));
@@ -49,8 +49,8 @@ public final class AccessoriesTagRelations implements TagRelationContributor {
   public Set<ResourceLocation> semanticTags(SlotCandidate candidate) {
     String upstreamName = candidate.key().upstreamPath();
     ResourceLocation tag = upstreamName.contains(":")
-        ? ResourceLocation.parse(upstreamName)
-        : ResourceLocation.fromNamespaceAndPath(
+        ? new ResourceLocation(upstreamName)
+        : new ResourceLocation(
             AccessoriesCompat.MOD_ID, upstreamName);
     return Set.of(tag);
   }

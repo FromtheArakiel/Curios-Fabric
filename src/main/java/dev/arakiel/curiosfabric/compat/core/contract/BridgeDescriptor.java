@@ -1,6 +1,6 @@
 package dev.arakiel.curiosfabric.compat.core.contract;
 
-import dev.arakiel.curiosfabric.api.type.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
 import java.util.Optional;
 
 /** Stable identity and ordering metadata for a compatibility bridge. */

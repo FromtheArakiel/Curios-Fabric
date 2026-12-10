@@ -1,39 +1,62 @@
 package dev.arakiel.curiosfabric.api;
 
 import com.google.common.collect.ImmutableSet;
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
+import com.google.gson.JsonObject;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
+import javax.annotation.Nullable;
 import net.minecraft.advancements.critereon.MinMaxBounds;
+import net.minecraft.util.GsonHelper;
 
-/**
- * Matches a filter of slots and indices to a particular {@link SlotContext}
- *
- * @param slots The list of slots to match against
- * @param index The list of indices in matching slots to match against
- */
-public record SlotPredicate(List<String> slots, MinMaxBounds.Ints index) {
+public class SlotPredicate {
 
-  public static final Codec<SlotPredicate> CODEC = RecordCodecBuilder.create(
-      slotPredicateInstance -> slotPredicateInstance.group(
-              Codec.STRING.listOf().optionalFieldOf("slots", List.of())
-                  .forGetter(SlotPredicate::slots),
-              MinMaxBounds.Ints.CODEC.optionalFieldOf("index", MinMaxBounds.Ints.ANY)
-                  .forGetter(SlotPredicate::index)
-          )
-          .apply(slotPredicateInstance, SlotPredicate::new)
-  );
+  public static final SlotPredicate ANY = new SlotPredicate();
+  private final Set<String> identifiers;
+  private final MinMaxBounds.Ints indices;
+
+  public SlotPredicate() {
+    this.identifiers = new HashSet<>();
+    this.indices = MinMaxBounds.Ints.ANY;
+  }
+
+  public SlotPredicate(Set<String> identifiers, MinMaxBounds.Ints indices) {
+    this.identifiers = identifiers;
+    this.indices = indices;
+  }
 
   public boolean matches(SlotContext slotContext) {
+    return this == ANY || this.identifiers.contains(slotContext.identifier())
+        && this.indices.matches(slotContext.index());
+  }
 
-    if (!this.slots.contains(slotContext.identifier())) {
-      return false;
-    } else {
-      return this.index.matches(slotContext.index());
+  public static SlotPredicate fromJson(@Nullable JsonElement json) {
+    if (json == null || json.isJsonNull()) {
+      return ANY;
     }
+    JsonObject object = GsonHelper.convertToJsonObject(json, "curios:slot");
+    MinMaxBounds.Ints indices = MinMaxBounds.Ints.fromJson(object.get("index"));
+    JsonArray slots = GsonHelper.getAsJsonArray(object, "slots", new JsonArray());
+    ImmutableSet.Builder<String> identifiers = ImmutableSet.builder();
+    for (JsonElement slot : slots) {
+      identifiers.add(slot.getAsString());
+    }
+    return new SlotPredicate(identifiers.build(), indices);
+  }
+
+  public JsonElement serializeToJson() {
+    if (this == ANY) {
+      return JsonNull.INSTANCE;
+    }
+    JsonObject object = new JsonObject();
+    JsonArray slots = new JsonArray();
+    this.identifiers.forEach(slots::add);
+    object.add("slots", slots);
+    object.add("index", this.indices.serializeToJson());
+    return object;
   }
 
   public static class Builder {
@@ -59,7 +82,7 @@ public record SlotPredicate(List<String> slots, MinMaxBounds.Ints index) {
     }
 
     public SlotPredicate build() {
-      return new SlotPredicate(this.identifiers.stream().toList(), this.indices);
+      return new SlotPredicate(this.identifiers, this.indices);
     }
   }
 }

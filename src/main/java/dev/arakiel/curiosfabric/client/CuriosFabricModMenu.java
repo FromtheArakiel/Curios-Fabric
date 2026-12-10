@@ -21,7 +21,7 @@ public final class CuriosFabricModMenu implements ModMenuApi {
         .filter(handle -> "curiosfabric".equals(handle.id().getNamespace()))
         .toList();
     return configs.size() == 1
-        ? GeminiConfigClient.createScreen(parent, configs.getFirst())
+        ? GeminiConfigClient.createScreen(parent, configs.get(0))
         : GeminiConfigClient.createHubScreen(parent, configs);
   }
 }

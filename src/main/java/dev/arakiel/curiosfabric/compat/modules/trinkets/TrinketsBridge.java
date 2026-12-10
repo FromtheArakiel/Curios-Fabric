@@ -2,7 +2,7 @@ package dev.arakiel.curiosfabric.compat.modules.trinkets;
 
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
-import dev.arakiel.curiosfabric.api.type.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
 import dev.arakiel.curiosfabric.api.type.capability.ICurioItem;
 import dev.arakiel.curiosfabric.compat.contribution.api.ForeignApiFacade;
 import dev.arakiel.curiosfabric.compat.contribution.entity.EntityBindingContributor;
@@ -119,7 +119,8 @@ public final class TrinketsBridge implements CompatibilityBridge {
         ISlotType slotType = TrinketsCompat.createSlotType(slot);
         result.add(new SlotCandidate(
             new SlotCandidateKey(SlotSource.TRINKETS, slot.path()),
-            slot.curiosId(), slot.mappingId(), slotType.getSource(),
+            slot.curiosId(), slot.mappingId(),
+            dev.arakiel.curiosfabric.common.slottype.SlotMetadata.source(slotType),
             slot.nativeSlot(), slotType));
       }
       return List.copyOf(result);

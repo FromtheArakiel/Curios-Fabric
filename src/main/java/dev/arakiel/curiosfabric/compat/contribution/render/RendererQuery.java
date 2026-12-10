@@ -1,7 +1,7 @@
 package dev.arakiel.curiosfabric.compat.contribution.render;
 
 import dev.arakiel.curiosfabric.api.SlotContext;
-import dev.arakiel.curiosfabric.api.type.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
 import javax.annotation.Nullable;
 import net.minecraft.world.item.ItemStack;
 

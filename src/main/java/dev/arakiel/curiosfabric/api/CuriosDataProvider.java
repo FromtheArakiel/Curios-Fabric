@@ -17,15 +17,8 @@ import dev.arakiel.curiosfabric.api.type.data.ISlotData;
 import dev.arakiel.curiosfabric.common.data.EntitiesData;
 import dev.arakiel.curiosfabric.common.data.SlotData;
 
-/**
- * Basic data generator for curios slots and entities.
- *
- * <p>The Neoforge edition took an {@code ExistingFileHelper} from Neoforge's data generator API.
- * Fabric's data generation is built on vanilla's {@link PackOutput} only, so the helper parameter
- * was dropped. {@code FabricDataOutput} extends {@link PackOutput}, so this provider can be used
- * from a Fabric data generator unchanged.</p>
- */
 public abstract class CuriosDataProvider implements DataProvider {
+
   private final PackOutput.PathProvider entitiesPathProvider;
   private final PackOutput.PathProvider slotsPathProvider;
   private final CompletableFuture<HolderLookup.Provider> registries;
@@ -46,52 +39,47 @@ public abstract class CuriosDataProvider implements DataProvider {
   public abstract void generate(HolderLookup.Provider registries);
 
   @Nonnull
-  public CompletableFuture<?> run(@Nonnull CachedOutput pOutput) {
-    return this.registries.thenCompose((registryProvider) -> {
-      List<CompletableFuture<?>> list = new ArrayList<>();
-      this.generate(registryProvider);
-      this.slotBuilders.forEach((slot, slotBuilder) -> {
-        Path path =
-            this.slotsPathProvider.json(ResourceLocation.fromNamespaceAndPath(this.modId, slot));
-        list.add(DataProvider.saveStable(pOutput, slotBuilder.serialize(registryProvider), path));
+  @Override
+  public CompletableFuture<?> run(@Nonnull CachedOutput output) {
+    return this.registries.thenCompose(provider -> {
+      List<CompletableFuture<?>> futures = new ArrayList<>();
+      this.generate(provider);
+      this.slotBuilders.forEach((slot, builder) -> {
+        Path path = this.slotsPathProvider.json(
+            new ResourceLocation(this.modId, slot));
+        futures.add(DataProvider.saveStable(output, builder.serialize(), path));
       });
-      this.entitiesBuilders.forEach((entities, entitiesBuilder) -> {
+      this.entitiesBuilders.forEach((entities, builder) -> {
         Path path = this.entitiesPathProvider.json(
-            ResourceLocation.fromNamespaceAndPath(this.modId, entities));
-        list.add(
-            DataProvider.saveStable(pOutput, entitiesBuilder.serialize(registryProvider), path));
+            new ResourceLocation(this.modId, entities));
+        futures.add(DataProvider.saveStable(output, builder.serialize(), path));
       });
-      return CompletableFuture.allOf(list.toArray(CompletableFuture[]::new));
+      return CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new));
     });
   }
 
   public final ISlotData createSlot(String id) {
-    return this.slotBuilders.computeIfAbsent(id, (k) -> createSlotData());
+    return this.slotBuilders.computeIfAbsent(id, key -> createSlotData());
   }
 
   public final ISlotData copySlot(String id, String copyId) {
-
-    if (id.equals(copyId)) {
-      return createSlot(id);
-    }
-    return this.slotBuilders.computeIfAbsent(id,
-        (k) -> this.slotBuilders.getOrDefault(copyId, createSlotData()));
+    return id.equals(copyId) ? this.createSlot(id)
+        : this.slotBuilders.computeIfAbsent(id,
+            key -> this.slotBuilders.getOrDefault(copyId, createSlotData()));
   }
 
   public final IEntitiesData createEntities(String id) {
-    return this.entitiesBuilders.computeIfAbsent(id, (k) -> createEntitiesData());
+    return this.entitiesBuilders.computeIfAbsent(id, key -> createEntitiesData());
   }
 
   public final IEntitiesData copyEntities(String id, String copyId) {
-
-    if (id.equals(copyId)) {
-      return createEntities(id);
-    }
-    return this.entitiesBuilders.computeIfAbsent(id,
-        (k) -> this.entitiesBuilders.getOrDefault(copyId, createEntitiesData()));
+    return id.equals(copyId) ? this.createEntities(id)
+        : this.entitiesBuilders.computeIfAbsent(id,
+            key -> this.entitiesBuilders.getOrDefault(copyId, createEntitiesData()));
   }
 
   @Nonnull
+  @Override
   public final String getName() {
     return "Curios for " + this.modId;
   }

@@ -1,28 +1,15 @@
 package dev.arakiel.curiosfabric.common.network.server.sync;
 
-import javax.annotation.Nonnull;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import dev.arakiel.curiosfabric.CuriosFabricConstants;
+import dev.arakiel.gemini.network.NetworkCodec;
 
-public record SPacketSyncRender(int entityId, String curioId, int slotId, boolean value) implements
-    CustomPacketPayload {
+public record SPacketSyncRender(int entityId, String curioId, int slotId, boolean value) {
 
-  public static final Type<SPacketSyncRender> TYPE =
-      new Type<>(ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "sync_render"));
-
-  public static final StreamCodec<RegistryFriendlyByteBuf, SPacketSyncRender> STREAM_CODEC =
-      StreamCodec.composite(ByteBufCodecs.INT, SPacketSyncRender::entityId,
-          ByteBufCodecs.STRING_UTF8, SPacketSyncRender::curioId, ByteBufCodecs.INT,
-          SPacketSyncRender::slotId, ByteBufCodecs.BOOL, SPacketSyncRender::value,
-          SPacketSyncRender::new);
-
-  @Nonnull
-  @Override
-  public Type<? extends CustomPacketPayload> type() {
-    return TYPE;
-  }
+  public static final NetworkCodec<SPacketSyncRender> STREAM_CODEC =
+      NetworkCodec.of((buffer, packet) -> {
+        buffer.writeInt(packet.entityId());
+        buffer.writeUtf(packet.curioId());
+        buffer.writeInt(packet.slotId());
+        buffer.writeBoolean(packet.value());
+      }, buffer -> new SPacketSyncRender(
+          buffer.readInt(), buffer.readUtf(), buffer.readInt(), buffer.readBoolean()));
 }

@@ -14,7 +14,7 @@ public class CosmeticCurioSlot extends CurioSlot {
                            String identifier, int xPosition, int yPosition) {
     super(player, handler, index, identifier, xPosition, yPosition, NonNullList.create(), true);
     this.setBackground(InventoryMenu.BLOCK_ATLAS,
-        ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "slot/empty_cosmetic_slot"));
+        new ResourceLocation(CuriosFabricConstants.MOD_ID, "slot/empty_cosmetic_slot"));
   }
 
   @Override

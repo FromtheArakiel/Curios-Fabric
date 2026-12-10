@@ -1,15 +1,20 @@
 package dev.arakiel.curiosfabric.common;
 
+import com.google.common.collect.Multimap;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import javax.annotation.Nonnull;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.apache.commons.lang3.tuple.ImmutableTriple;
@@ -17,14 +22,15 @@ import org.apache.logging.log4j.util.TriConsumer;
 import org.jetbrains.annotations.NotNull;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.CuriosApi;
+import dev.arakiel.curiosfabric.api.SlotAttribute;
 import dev.arakiel.curiosfabric.api.SlotContext;
 import dev.arakiel.curiosfabric.api.SlotResult;
 import dev.arakiel.curiosfabric.api.type.capability.ICurio;
 import dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler;
-import dev.arakiel.curiosfabric.api.type.inventory.IItemHandlerModifiable;
 import dev.arakiel.curiosfabric.api.type.inventory.ICurioStacksHandler;
 import dev.arakiel.curiosfabric.api.type.inventory.IDynamicStackHandler;
 import dev.arakiel.curiosfabric.api.type.util.ICuriosHelper;
+import dev.arakiel.curiosfabric.common.inventory.IItemHandlerModifiable;
 
 public class CuriosHelper implements ICuriosHelper {
 
@@ -115,13 +121,8 @@ public class CuriosHelper implements ICuriosHelper {
           for (String id : curios.keySet()) {
             ICurioStacksHandler stacksHandler = curios.get(id);
             IDynamicStackHandler stackHandler = stacksHandler.getStacks();
-            NonNullList<Boolean> activeStates = stacksHandler.getActiveStates();
-
             for (int i = 0; i < stackHandler.getSlots(); i++) {
 
-              if (activeStates.size() > i && !activeStates.get(i)) {
-                continue;
-              }
               ItemStack stack = stackHandler.getStackInSlot(i);
 
               if (!stack.isEmpty() && filter.test(stack)) {
@@ -133,6 +134,39 @@ public class CuriosHelper implements ICuriosHelper {
         }).orElse(new ImmutableTriple<>("", 0, ItemStack.EMPTY));
 
     return result.getLeft().isEmpty() ? Optional.empty() : Optional.of(result);
+  }
+
+  @Override
+  public Multimap<Attribute, AttributeModifier> getAttributeModifiers(String identifier,
+                                                                       ItemStack stack) {
+    return this.getAttributeModifiers(new SlotContext(identifier, null, 0, false, true),
+        UUID.randomUUID(), stack);
+  }
+
+  @Override
+  public Multimap<Attribute, AttributeModifier> getAttributeModifiers(SlotContext slotContext,
+                                                                       UUID uuid,
+                                                                       ItemStack stack) {
+    return CuriosApi.getAttributeModifiers(slotContext, uuid, stack);
+  }
+
+  @Override
+  public void addSlotModifier(Multimap<Attribute, AttributeModifier> map, String identifier,
+                              UUID uuid, double amount, Operation operation) {
+    CuriosApi.addSlotModifier(map, identifier, uuid, amount, operation);
+  }
+
+  @Override
+  public void addSlotModifier(ItemStack stack, String identifier, String name, UUID uuid,
+                              double amount, Operation operation, String slot) {
+    this.addModifier(stack, SlotAttribute.getOrCreate(identifier), name, uuid, amount, operation,
+        slot);
+  }
+
+  @Override
+  public void addModifier(ItemStack stack, Attribute attribute, String name, UUID uuid,
+                          double amount, Operation operation, String slot) {
+    CuriosApi.addModifier(stack, attribute, name, uuid, amount, operation, slot);
   }
 
   @Override
@@ -156,5 +190,21 @@ public class CuriosHelper implements ICuriosHelper {
 
   @Override
   public void setBrokenCurioConsumer(TriConsumer<String, Integer, LivingEntity> consumer) {
+  }
+
+  @Deprecated(forRemoval = true)
+  public static SlotAttributeWrapper getOrCreateSlotAttribute(String identifier) {
+    return (SlotAttributeWrapper) SlotAttribute.getOrCreate(identifier);
+  }
+
+  @Deprecated(forRemoval = true)
+  public static class SlotAttributeWrapper extends SlotAttribute {
+
+    public final String identifier;
+
+    public SlotAttributeWrapper(String identifier) {
+      super(identifier);
+      this.identifier = identifier;
+    }
   }
 }

@@ -1,26 +1,27 @@
 package dev.arakiel.curiosfabric.common.slottype;
 
+import com.mojang.logging.LogUtils;
 import java.util.HashSet;
 import java.util.Objects;
-import java.util.OptionalInt;
 import java.util.Set;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
-import org.apache.commons.lang3.EnumUtils;
+import org.slf4j.Logger;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
-import dev.arakiel.curiosfabric.api.type.SlotSource;
 import dev.arakiel.curiosfabric.api.type.capability.ICurio;
 
 public final class SlotType implements ISlotType {
 
+  private static final Logger LOGGER = LogUtils.getLogger();
   private final String identifier;
   private final String mappingIdentifier;
   private final SlotSource source;
-  private final Integer order;
+  private final int order;
+  private final boolean explicitOrder;
   private final int size;
   private final boolean useNativeGui;
   private final boolean hasCosmetic;
@@ -34,20 +35,19 @@ public final class SlotType implements ISlotType {
     builder.mappingIdentifier(tag.contains("MappingIdentifier", Tag.TAG_STRING)
         ? tag.getString("MappingIdentifier") : tag.getString("Identifier"));
     builder.source(SlotSource.fromId(tag.getString("Source")));
-    builder.icon(ResourceLocation.parse(tag.getString("Icon")));
-    if (tag.contains("Order", Tag.TAG_INT)) {
-      builder.order(tag.getInt("Order"), true);
-    }
+    builder.icon(new ResourceLocation(tag.getString("Icon")));
+    int order = tag.getInt("Order");
+    boolean explicitOrder = tag.contains("ExplicitOrder", Tag.TAG_BYTE)
+        ? tag.getBoolean("ExplicitOrder") : order != 1000;
+    builder.order(order, false, explicitOrder);
     builder.size(tag.getInt("Size"));
     builder.useNativeGui(tag.getBoolean("UseNativeGui"));
     builder.hasCosmetic(tag.getBoolean("HasCosmetic"));
     builder.renderToggle(tag.getBoolean("ToggleRender"));
     builder.dropRule(ICurio.DropRule.values()[tag.getInt("DropRule")]);
-    ListTag list = tag.getList("Validators", Tag.TAG_STRING);
-    for (Tag tag1 : list) {
-
-      if (tag1 instanceof StringTag stringTag) {
-        builder.validator(ResourceLocation.parse(stringTag.getAsString()));
+    for (Tag validator : tag.getList("Validators", Tag.TAG_STRING)) {
+      if (validator instanceof StringTag stringTag) {
+        builder.validator(new ResourceLocation(stringTag.getAsString()));
       }
     }
     return builder.build();
@@ -58,6 +58,7 @@ public final class SlotType implements ISlotType {
     this.mappingIdentifier = builder.mappingIdentifier;
     this.source = builder.source;
     this.order = builder.order;
+    this.explicitOrder = builder.explicitOrder;
     this.size = builder.size;
     this.useNativeGui = builder.useNativeGui;
     this.hasCosmetic = builder.hasCosmetic;
@@ -72,12 +73,10 @@ public final class SlotType implements ISlotType {
     return this.identifier;
   }
 
-  @Override
   public String getMappingIdentifier() {
     return this.mappingIdentifier;
   }
 
-  @Override
   public SlotSource getSource() {
     return this.source;
   }
@@ -88,8 +87,12 @@ public final class SlotType implements ISlotType {
   }
 
   @Override
-  public OptionalInt getOrder() {
-    return this.order == null ? OptionalInt.empty() : OptionalInt.of(this.order);
+  public int getOrder() {
+    return this.order;
+  }
+
+  public boolean hasExplicitOrder() {
+    return this.explicitOrder;
   }
 
   @Override
@@ -123,15 +126,9 @@ public final class SlotType implements ISlotType {
   }
 
   @Override
-  public boolean equals(Object o) {
-    if (this == o) {
-      return true;
-    }
-    if (o == null || getClass() != o.getClass()) {
-      return false;
-    }
-    SlotType that = (SlotType) o;
-    return this.identifier.equals(that.identifier);
+  public boolean equals(Object other) {
+    return this == other || other != null && this.getClass() == other.getClass()
+        && this.identifier.equals(((SlotType) other).identifier);
   }
 
   @Override
@@ -140,30 +137,18 @@ public final class SlotType implements ISlotType {
   }
 
   @Override
-  public int compareTo(ISlotType otherType) {
-
-    if (this.identifier.equals(otherType.getIdentifier())) {
+  public int compareTo(ISlotType other) {
+    if (this.identifier.equals(other.getIdentifier())) {
       return 0;
     }
-    int sourceTier = sourceTier(this.source);
-    int otherSourceTier = sourceTier(otherType.getSource());
-
-    if (sourceTier != otherSourceTier) {
-      return Integer.compare(sourceTier, otherSourceTier);
+    int sourceTier = this.source == SlotSource.CURIOSFABRIC ? 0 : 1;
+    int otherTier = other instanceof SlotType slotType
+        && slotType.source != SlotSource.CURIOSFABRIC ? 1 : 0;
+    if (sourceTier != otherTier) {
+      return Integer.compare(sourceTier, otherTier);
     }
-    OptionalInt otherOrder = otherType.getOrder();
-    if (this.order != null && otherOrder.isPresent()) {
-      int comparison = Integer.compare(this.order, otherOrder.getAsInt());
-      return comparison != 0 ? comparison : this.identifier.compareTo(otherType.getIdentifier());
-    }
-    if (this.order != null) {
-      return -1;
-    }
-    return otherOrder.isPresent() ? 1 : this.identifier.compareTo(otherType.getIdentifier());
-  }
-
-  private static int sourceTier(SlotSource source) {
-    return source == SlotSource.CURIOSFABRIC ? 0 : 1;
+    int comparison = Integer.compare(this.order, other.getOrder());
+    return comparison != 0 ? comparison : this.identifier.compareTo(other.getIdentifier());
   }
 
   @Override
@@ -173,18 +158,16 @@ public final class SlotType implements ISlotType {
     tag.putString("MappingIdentifier", this.mappingIdentifier);
     tag.putString("Source", this.source.id());
     tag.putString("Icon", this.icon.toString());
-    if (this.order != null) {
-      tag.putInt("Order", this.order);
-    }
+    tag.putInt("Order", this.order);
+    tag.putBoolean("ExplicitOrder", this.explicitOrder);
     tag.putInt("Size", this.size);
     tag.putBoolean("UseNativeGui", this.useNativeGui);
     tag.putBoolean("HasCosmetic", this.hasCosmetic);
     tag.putBoolean("ToggleRender", this.renderToggle);
     tag.putInt("DropRule", this.dropRule.ordinal());
     ListTag list = new ListTag();
-
-    for (ResourceLocation slotResultPredicate : this.validators) {
-      list.add(StringTag.valueOf(slotResultPredicate.toString()));
+    for (ResourceLocation validator : this.validators) {
+      list.add(StringTag.valueOf(validator.toString()));
     }
     tag.put("Validators", list);
     return tag;
@@ -194,17 +177,18 @@ public final class SlotType implements ISlotType {
 
     private final String identifier;
     private String mappingIdentifier;
-    private SlotSource source = null;
-    private Integer order = null;
-    private Integer size = null;
-    private int sizeMod = 0;
-    private Boolean useNativeGui = null;
-    private Boolean hasCosmetic = null;
-    private Boolean renderToggle = null;
-    private ResourceLocation icon =
-        ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "slot/empty_curio_slot");
+    private SlotSource source;
+    private Integer order;
+    private boolean explicitOrder;
+    private Integer size;
+    private int sizeMod;
+    private Boolean useNativeGui;
+    private Boolean hasCosmetic;
+    private Boolean renderToggle;
+    private ResourceLocation icon = new ResourceLocation(CuriosFabricConstants.MOD_ID,
+        "slot/empty_curio_slot");
     private ICurio.DropRule dropRule = ICurio.DropRule.DEFAULT;
-    private Set<ResourceLocation> validators = null;
+    private Set<ResourceLocation> validators;
 
     public Builder(String identifier) {
       this.identifier = identifier;
@@ -212,49 +196,37 @@ public final class SlotType implements ISlotType {
     }
 
     public void apply(Builder builder) {
-
       if (!builder.identifier.equals(this.identifier)) {
-        CuriosFabricConstants.LOG.error("Mismatched slot builders {} and {}", builder.identifier,
-            this.identifier);
+        LOGGER.error("Mismatched slot builders {} and {}", builder.identifier, this.identifier);
         return;
       }
-
       if (builder.source != null) {
-        sourceIfAbsent(builder.source);
+        this.sourceIfAbsent(builder.source);
       }
-
       if (builder.mappingIdentifier != null) {
         this.mappingIdentifier = builder.mappingIdentifier;
       }
-
       if (builder.order != null) {
-        this.order(builder.order);
+        this.order(builder.order, false, builder.explicitOrder);
       }
-
       if (builder.size != null) {
         this.size(builder.size);
       }
-
       if (builder.useNativeGui != null) {
         this.useNativeGui(builder.useNativeGui);
       }
-
       if (builder.hasCosmetic != null) {
         this.hasCosmetic(builder.hasCosmetic);
       }
-
       if (builder.renderToggle != null) {
         this.renderToggle(builder.renderToggle);
       }
-
       if (builder.icon != null) {
         this.icon(builder.icon);
       }
-
       if (builder.dropRule != null) {
         this.dropRule(builder.dropRule);
       }
-
       if (builder.validators != null) {
         this.validators = Set.copyOf(builder.validators);
       }
@@ -265,13 +237,13 @@ public final class SlotType implements ISlotType {
       return this;
     }
 
-    public Builder source(SlotSource source) {
-      this.source = source;
+    public Builder mappingIdentifier(String mappingIdentifier) {
+      this.mappingIdentifier = mappingIdentifier;
       return this;
     }
 
-    public Builder mappingIdentifier(String mappingIdentifier) {
-      this.mappingIdentifier = mappingIdentifier;
+    public Builder source(SlotSource source) {
+      this.source = source;
       return this;
     }
 
@@ -283,69 +255,73 @@ public final class SlotType implements ISlotType {
     }
 
     public Builder order(int order) {
-      return order(order, false);
+      return this.order(order, false);
     }
 
     public Builder order(int order, boolean replace) {
-      this.order = replace || this.order == null ? order : Math.min(this.order, order);
+      return this.order(order, replace, true);
+    }
+
+    public Builder order(int order, boolean replace, boolean explicit) {
+      this.order = !replace && this.order != null ? Math.min(this.order, order) : order;
+      this.explicitOrder |= explicit;
       return this;
     }
 
     public Builder size(int size) {
-      return size(size, false);
+      return this.size(size, false);
     }
 
     public Builder size(int size, String operation) {
-      return size(size, operation, false);
+      return this.size(size, operation, false);
     }
 
     public Builder size(int size, boolean replace) {
-      return size(size, "SET", replace);
+      return this.size(size, "SET", replace);
     }
 
     public Builder size(int size, String operation, boolean replace) {
-
       switch (operation) {
         case "SET" -> {
-          this.size = replace || this.size == null ? size : Math.max(this.size, size);
-
+          this.size = !replace && this.size != null ? Math.max(this.size, size) : size;
           if (replace) {
             this.sizeMod = 0;
           }
         }
         case "ADD" -> this.sizeMod = replace ? size : this.sizeMod + size;
         case "REMOVE" -> this.sizeMod = replace ? -size : this.sizeMod - size;
+        default -> LOGGER.error("Unknown slot size operation: {}", operation);
       }
       return this;
     }
 
-    public Builder useNativeGui(boolean useNativeGui) {
-      return useNativeGui(useNativeGui, false);
+    public Builder useNativeGui(boolean value) {
+      return this.useNativeGui(value, false);
     }
 
-    public Builder useNativeGui(boolean useNativeGui, boolean replace) {
-      this.useNativeGui =
-          replace || this.useNativeGui == null ? useNativeGui : this.useNativeGui && useNativeGui;
+    public Builder useNativeGui(boolean value, boolean replace) {
+      this.useNativeGui = !replace && this.useNativeGui != null
+          ? this.useNativeGui && value : value;
       return this;
     }
 
-    public Builder renderToggle(boolean renderToggle) {
-      return renderToggle(renderToggle, false);
+    public Builder renderToggle(boolean value) {
+      return this.renderToggle(value, false);
     }
 
-    public Builder renderToggle(boolean renderToggle, boolean replace) {
-      this.renderToggle =
-          replace || this.renderToggle == null ? renderToggle : this.renderToggle && renderToggle;
+    public Builder renderToggle(boolean value, boolean replace) {
+      this.renderToggle = !replace && this.renderToggle != null
+          ? this.renderToggle && value : value;
       return this;
     }
 
-    public Builder hasCosmetic(boolean hasCosmetic) {
-      return hasCosmetic(hasCosmetic, false);
+    public Builder hasCosmetic(boolean value) {
+      return this.hasCosmetic(value, false);
     }
 
-    public Builder hasCosmetic(boolean hasCosmetic, boolean replace) {
-      this.hasCosmetic =
-          replace || this.hasCosmetic == null ? hasCosmetic : this.hasCosmetic || hasCosmetic;
+    public Builder hasCosmetic(boolean value, boolean replace) {
+      this.hasCosmetic = !replace && this.hasCosmetic != null
+          ? this.hasCosmetic || value : value;
       return this;
     }
 
@@ -355,48 +331,42 @@ public final class SlotType implements ISlotType {
     }
 
     public Builder dropRule(String dropRule) {
-      ICurio.DropRule newRule = EnumUtils.getEnum(ICurio.DropRule.class, dropRule);
-
-      if (newRule == null) {
-        CuriosFabricConstants.LOG.error(dropRule + " is not a valid drop rule!");
-      } else {
-        this.dropRule = newRule;
+      try {
+        this.dropRule = ICurio.DropRule.valueOf(dropRule);
+      } catch (IllegalArgumentException exception) {
+        LOGGER.error("{} is not a valid drop rule!", dropRule);
       }
       return this;
     }
 
-    public Builder validator(ResourceLocation slotResultPredicate) {
-
+    public Builder validator(ResourceLocation predicate) {
       if (this.validators == null) {
         this.validators = new HashSet<>();
       }
-      this.validators.add(slotResultPredicate);
+      this.validators.add(predicate);
       return this;
     }
 
     public SlotType build() {
-
+      if (this.order == null) {
+        this.order = 1000;
+      }
       if (this.size == null) {
         this.size = 1;
       }
-      this.size += this.sizeMod;
-      this.size = Math.max(this.size, 0);
-
+      this.size = Math.max(this.size + this.sizeMod, 0);
       if (this.useNativeGui == null) {
         this.useNativeGui = true;
       }
-
       if (this.hasCosmetic == null) {
         this.hasCosmetic = false;
       }
-
       if (this.renderToggle == null) {
         this.renderToggle = true;
       }
-
       if (this.validators == null) {
         this.validators =
-            Set.of(ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "tag"));
+            Set.of(new ResourceLocation(CuriosFabricConstants.MOD_ID, "tag"));
       }
       if (this.source == null) {
         this.source = SlotSource.CURIOSFABRIC;

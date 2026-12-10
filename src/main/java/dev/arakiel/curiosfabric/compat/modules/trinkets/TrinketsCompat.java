@@ -3,7 +3,8 @@ package dev.arakiel.curiosfabric.compat.modules.trinkets;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
-import dev.arakiel.curiosfabric.api.type.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotMetadata;
 import dev.arakiel.curiosfabric.api.type.capability.ICurio;
 import dev.arakiel.curiosfabric.api.type.capability.ICurioItem;
 import dev.arakiel.curiosfabric.common.slottype.SlotType;
@@ -50,12 +51,11 @@ public final class TrinketsCompat {
   private static final String API = "dev.emi.trinkets.api.";
   private static final String ENTITY_SLOT_LOADER = "dev.emi.trinkets.data.EntitySlotLoader";
   private static final ResourceLocation FALLBACK_ICON =
-      ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID,
-          "slot/empty_curio_slot");
+      new ResourceLocation(CuriosFabricConstants.MOD_ID, "slot/empty_curio_slot");
   private static final Set<ResourceLocation> DEFAULT_VALIDATORS =
-      Set.of(ResourceLocation.fromNamespaceAndPath(MOD_ID, "tag"));
+      Set.of(new ResourceLocation(MOD_ID, "tag"));
   private static final Set<ResourceLocation> DEFAULT_QUICK_MOVE_PREDICATES =
-      Set.of(ResourceLocation.fromNamespaceAndPath(MOD_ID, "all"));
+      Set.of(new ResourceLocation(MOD_ID, "all"));
   private static final Map<String, TagKey<Item>> TAG_CACHE = new ConcurrentHashMap<>();
 
   private static final State CLIENT_STATE = new State(true);
@@ -177,7 +177,7 @@ public final class TrinketsCompat {
     }
     if (client) {
       for (ISlotType slot : CuriosApi.getSlots(true).values()) {
-        String mappingId = slot.getMappingIdentifier();
+        String mappingId = SlotMetadata.mappingIdentifier(slot);
         if (stack.is(curiosTagFor(mappingId))) {
           result.add(mappingId);
         }
@@ -582,7 +582,7 @@ public final class TrinketsCompat {
   static ResourceLocation normalizeIcon(ResourceLocation icon) {
     String path = icon.getPath();
     if (path.startsWith("textures/") && path.endsWith(".png")) {
-      return ResourceLocation.fromNamespaceAndPath(icon.getNamespace(),
+      return new ResourceLocation(icon.getNamespace(),
           path.substring("textures/".length(), path.length() - ".png".length()));
     }
     return icon;
@@ -633,12 +633,12 @@ public final class TrinketsCompat {
 
   private static TagKey<Item> tagFor(String trinketsPath) {
     return TAG_CACHE.computeIfAbsent(trinketsPath, path -> TagKey.create(Registries.ITEM,
-        ResourceLocation.fromNamespaceAndPath(MOD_ID, path)));
+        new ResourceLocation(MOD_ID, path)));
   }
 
   private static TagKey<Item> curiosTagFor(String slotId) {
     return TagKey.create(Registries.ITEM,
-        ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, slotId));
+        new ResourceLocation(CuriosFabricConstants.MOD_ID, slotId));
   }
 
   private static State state(boolean client) {

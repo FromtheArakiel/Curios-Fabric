@@ -1,8 +1,7 @@
 package dev.arakiel.curiosfabric.mixin.core;
 
-import java.util.Optional;
-import net.minecraft.advancements.Criterion;
 import net.minecraft.advancements.CriterionTriggerInstance;
+import net.minecraft.advancements.critereon.ContextAwarePredicate;
 import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.advancements.critereon.LocationPredicate;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,11 +24,8 @@ public class MixinCuriosTriggersEquip {
   private SlotPredicate.Builder slotPredicate;
 
   @Inject(at = @At("HEAD"), method = "build", cancellable = true)
-  private void curios$equipAtLocation(
-      CallbackInfoReturnable<Criterion<? extends CriterionTriggerInstance>> cir) {
-    cir.setReturnValue(EquipCurioTrigger.INSTANCE.createCriterion(
-        new EquipCurioTrigger.TriggerInstance(Optional.empty(),
-            Optional.of(this.itemPredicate.build()), Optional.of(this.locationPredicate.build()),
-            Optional.of(this.slotPredicate.build()))));
+  private void curios$build(CallbackInfoReturnable<CriterionTriggerInstance> cir) {
+    cir.setReturnValue(new EquipCurioTrigger.Instance(ContextAwarePredicate.ANY,
+        this.itemPredicate.build(), this.locationPredicate.build(), this.slotPredicate.build()));
   }
 }

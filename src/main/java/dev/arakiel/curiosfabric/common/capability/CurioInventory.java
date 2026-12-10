@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import javax.annotation.Nonnull;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -164,13 +164,6 @@ public class CurioInventory implements RespawnableComponent<CurioInventory> {
                 newStacksHandler.getRenders().set(j, prevStacksHandler.getRenders().get(j));
               }
 
-              for (int j = 0;
-                   j < newStacksHandler.getActiveStates().size()
-                       && j < prevStacksHandler.getActiveStates().size();
-                   j++) {
-                newStacksHandler.getActiveStates()
-                    .set(j, prevStacksHandler.getActiveStates().get(j));
-              }
             });
 
         if (optionalType.isEmpty()) {
@@ -208,7 +201,7 @@ public class CurioInventory implements RespawnableComponent<CurioInventory> {
     this.curios.putAll(curios);
   }
 
-  public CompoundTag serializeNBT(@Nonnull HolderLookup.Provider provider) {
+  public CompoundTag serializeNBT(@Nonnull RegistryAccess registryAccess) {
 
     if (!this.deserialized.isEmpty()) {
       return this.deserialized;
@@ -227,18 +220,18 @@ public class CurioInventory implements RespawnableComponent<CurioInventory> {
     return compound;
   }
 
-  public void deserializeNBT(@Nonnull HolderLookup.Provider provider, @Nonnull CompoundTag nbt) {
+  public void deserializeNBT(@Nonnull RegistryAccess registryAccess, @Nonnull CompoundTag nbt) {
     this.deserialized = nbt;
     this.markDeserialized = true;
   }
 
   @Override
-  public void readFromNbt(CompoundTag tag, HolderLookup.Provider provider) {
-    this.deserializeNBT(provider, tag);
+  public void readFromNbt(CompoundTag tag, RegistryAccess registryAccess) {
+    this.deserializeNBT(registryAccess, tag);
   }
 
   @Override
-  public void writeToNbt(CompoundTag tag, HolderLookup.Provider provider) {
-    tag.merge(this.serializeNBT(provider));
+  public void writeToNbt(CompoundTag tag, RegistryAccess registryAccess) {
+    tag.merge(this.serializeNBT(registryAccess));
   }
 }

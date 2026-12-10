@@ -1,25 +1,12 @@
 package dev.arakiel.curiosfabric.common.network.client;
 
-import javax.annotation.Nonnull;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import dev.arakiel.curiosfabric.CuriosFabricConstants;
+import dev.arakiel.gemini.network.NetworkCodec;
 
-public record CPacketPage(int windowId, boolean next) implements CustomPacketPayload {
+public record CPacketPage(int windowId, boolean next) {
 
-  public static final Type<CPacketPage> TYPE =
-      new Type<>(ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "client_page"));
-
-  public static final StreamCodec<RegistryFriendlyByteBuf, CPacketPage> STREAM_CODEC =
-      StreamCodec.composite(ByteBufCodecs.INT, CPacketPage::windowId, ByteBufCodecs.BOOL,
-          CPacketPage::next, CPacketPage::new);
-
-  @Nonnull
-  @Override
-  public Type<? extends CustomPacketPayload> type() {
-    return TYPE;
-  }
+  public static final NetworkCodec<CPacketPage> STREAM_CODEC =
+      NetworkCodec.of((buffer, packet) -> {
+        buffer.writeInt(packet.windowId());
+        buffer.writeBoolean(packet.next());
+      }, buffer -> new CPacketPage(buffer.readInt(), buffer.readBoolean()));
 }

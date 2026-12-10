@@ -5,15 +5,14 @@ import javax.annotation.Nonnull;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import dev.arakiel.curiosfabric.api.TriState;
 import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.api.SlotContext;
-import dev.arakiel.curiosfabric.api.event.CurioCanEquipEvent;
-import dev.arakiel.curiosfabric.api.event.CurioCanUnequipEvent;
-import dev.arakiel.curiosfabric.api.event.CuriosEventBus;
+import dev.arakiel.curiosfabric.api.event.CurioEquipEvent;
+import dev.arakiel.curiosfabric.api.event.CurioUnequipEvent;
 import dev.arakiel.curiosfabric.api.type.inventory.IDynamicStackHandler;
+import dev.arakiel.curiosfabric.common.event.CuriosEventBus;
+import dev.arakiel.curiosfabric.common.event.EventResult;
 
 public class DynamicStackHandler extends ItemStackHandler implements IDynamicStackHandler {
 
@@ -42,64 +41,58 @@ public class DynamicStackHandler extends ItemStackHandler implements IDynamicSta
 
   @Override
   public boolean isItemValid(int slot, @Nonnull ItemStack stack) {
-    SlotContext ctx = ctxBuilder.apply(slot);
-    boolean canEquip = (CuriosApi.isStackValid(ctx, stack) &&
-        CuriosApi.getCurio(stack).map(curio -> curio.canEquip(ctx)).orElse(true) &&
-        super.isItemValid(slot, stack));
-    CurioCanEquipEvent event =
-        new CurioCanEquipEvent(stack, ctx, canEquip ? TriState.TRUE : TriState.FALSE);
+    SlotContext context = this.ctxBuilder.apply(slot);
+    CurioEquipEvent event = new CurioEquipEvent(stack, context);
     CuriosEventBus.post(event);
-    return event.getEquipResult() != TriState.FALSE;
+    EventResult result = event.getResult();
+    if (result == EventResult.DENY) {
+      return false;
+    }
+    return result == EventResult.ALLOW
+        || CuriosApi.isStackValid(context, stack)
+        && CuriosApi.getCurio(stack).map(curio -> curio.canEquip(context)).orElse(true)
+        && super.isItemValid(slot, stack);
   }
 
+  @Nonnull
   @Override
-  protected int getStackLimit(int slot, @Nonnull ItemStack stack) {
-    int behaviorLimit = CuriosApi.getCurio(stack)
-        .map(curio -> curio.getMaxStackSize())
-        .orElse(stack.getMaxStackSize());
-    return Math.min(super.getStackLimit(slot, stack), behaviorLimit);
-  }
-
-  @Override
-  public @Nonnull ItemStack extractItem(int slot, int amount, boolean simulate) {
+  public ItemStack extractItem(int slot, int amount, boolean simulate) {
     ItemStack existing = this.stacks.get(slot);
-    SlotContext ctx = ctxBuilder.apply(slot);
-    CurioCanUnequipEvent unequipEvent = new CurioCanUnequipEvent(existing, ctx);
-    CuriosEventBus.post(unequipEvent);
-    TriState result = unequipEvent.getUnequipResult();
-
-    if (result == TriState.FALSE) {
+    SlotContext context = this.ctxBuilder.apply(slot);
+    CurioUnequipEvent event = new CurioUnequipEvent(existing, context);
+    CuriosEventBus.post(event);
+    EventResult result = event.getResult();
+    if (result == EventResult.DENY) {
       return ItemStack.EMPTY;
     }
-    boolean isCreative = ctx.entity() instanceof Player player && player.isCreative();
-
-    if (result == TriState.TRUE ||
-        ((existing.isEmpty() || isCreative ||
-            !EnchantmentHelper.has(existing, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE)) &&
-            CuriosApi.getCurio(existing).map(curio -> curio.canUnequip(ctx)).orElse(true))) {
-      return super.extractItem(slot, amount, simulate);
+    boolean creative = context.entity() instanceof Player player && player.isCreative();
+    if (result != EventResult.ALLOW
+        && (!existing.isEmpty() && !creative && EnchantmentHelper.hasBindingCurse(existing)
+            || !CuriosApi.getCurio(existing)
+                .map(curio -> curio.canUnequip(context)).orElse(true))) {
+      return ItemStack.EMPTY;
     }
-    return ItemStack.EMPTY;
+    return super.extractItem(slot, amount, simulate);
   }
 
   @Override
   public void grow(int amount) {
-    this.stacks = getResizedList(this.stacks.size() + amount, this.stacks);
-    this.previousStacks = getResizedList(this.previousStacks.size() + amount, this.previousStacks);
+    this.stacks = resize(this.stacks.size() + amount, this.stacks);
+    this.previousStacks = resize(this.previousStacks.size() + amount, this.previousStacks);
   }
 
   @Override
   public void shrink(int amount) {
-    this.stacks = getResizedList(this.stacks.size() - amount, this.stacks);
-    this.previousStacks = getResizedList(this.previousStacks.size() - amount, this.previousStacks);
+    this.stacks = resize(this.stacks.size() - amount, this.stacks);
+    this.previousStacks = resize(this.previousStacks.size() - amount, this.previousStacks);
   }
 
-  private static NonNullList<ItemStack> getResizedList(int size, NonNullList<ItemStack> stacks) {
-    NonNullList<ItemStack> newList = NonNullList.withSize(Math.max(0, size), ItemStack.EMPTY);
-
-    for (int i = 0; i < newList.size() && i < stacks.size(); i++) {
-      newList.set(i, stacks.get(i));
+  private static NonNullList<ItemStack> resize(int size, NonNullList<ItemStack> stacks) {
+    NonNullList<ItemStack> result =
+        NonNullList.withSize(Math.max(0, size), ItemStack.EMPTY);
+    for (int index = 0; index < result.size() && index < stacks.size(); index++) {
+      result.set(index, stacks.get(index));
     }
-    return newList;
+    return result;
   }
 }

@@ -7,8 +7,6 @@ import dev.arakiel.curiosfabric.compat.modules.trinkets.api.TrinketsApiFacade;
 import dev.emi.trinkets.api.SlotReference;
 import dev.emi.trinkets.api.TrinketEnums;
 import dev.emi.trinkets.api.event.TrinketDropCallback;
-import dev.emi.trinkets.api.event.TrinketEquipCallback;
-import dev.emi.trinkets.api.event.TrinketUnequipCallback;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
@@ -23,34 +21,6 @@ import net.minecraft.world.item.ItemStack;
 final class TrinketLifecycleCallbacks {
 
   private TrinketLifecycleCallbacks() {
-  }
-
-  static void onEquip(SlotContext slotContext, ItemStack stack) {
-    SlotReference reference = reference(slotContext, stack);
-    if (reference == null) {
-      return;
-    }
-    try {
-      TrinketEquipCallback.EVENT.invoker()
-          .onEquip(stack, reference, slotContext.entity());
-    } catch (Throwable throwable) {
-      CuriosFabricConstants.LOG.debug(
-          "Bridged Trinkets equip callback failed for {}", stack.getItem(), throwable);
-    }
-  }
-
-  static void onUnequip(SlotContext slotContext, ItemStack stack) {
-    SlotReference reference = reference(slotContext, stack);
-    if (reference == null) {
-      return;
-    }
-    try {
-      TrinketUnequipCallback.EVENT.invoker()
-          .onUnequip(stack, reference, slotContext.entity());
-    } catch (Throwable throwable) {
-      CuriosFabricConstants.LOG.debug(
-          "Bridged Trinkets unequip callback failed for {}", stack.getItem(), throwable);
-    }
   }
 
   static ICurio.DropRule applyDropCallback(

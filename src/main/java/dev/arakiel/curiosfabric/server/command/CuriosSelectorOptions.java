@@ -23,7 +23,7 @@ public class CuriosSelectorOptions {
   public static void register() {
     EntitySelectorOptions.register("curios", CuriosSelectorOptions::curioArgument,
         entitySelectorParser -> true,
-        Component.translatable("argument.entity.options.curios.description"));
+        Component.translatable("argument.entity.options.curiosfabric.description"));
   }
 
   private static void curioArgument(EntitySelectorParser parser) throws CommandSyntaxException {
@@ -56,7 +56,7 @@ public class CuriosSelectorOptions {
   private static boolean matches(Entity entity, Set<String> slots, int min, int max,
                                  CompoundTag inputStack, boolean invert, boolean exclusive) {
     if (entity instanceof LivingEntity livingEntity) {
-      ItemStack stack = ItemStack.parseOptional(livingEntity.registryAccess(), inputStack);
+      ItemStack stack = ItemStack.of(inputStack);
 
       if (!stack.isEmpty()) {
         stack.setCount(Math.max(1, stack.getCount()));

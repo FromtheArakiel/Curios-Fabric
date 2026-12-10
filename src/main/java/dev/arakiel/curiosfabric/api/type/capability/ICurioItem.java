@@ -1,375 +1,223 @@
 package dev.arakiel.curiosfabric.api.type.capability;
 
 import com.google.common.collect.Multimap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
-import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
-import org.jetbrains.annotations.ApiStatus;
 import dev.arakiel.curiosfabric.api.SlotContext;
-import dev.arakiel.curiosfabric.api.type.capability.ICurio.DropRule;
 import dev.arakiel.curiosfabric.platform.Services;
-
-/**
- * Designed to be directly implemented on {@link Item} objects.<br/><br/>
- * Curios will automatically create and attach {@link ICurio} capability to any ItemStacks that contain items
- * implementing this interface, redirecting all calls made on such capability to respective methods here.
- *
- * @author Extegral
- */
 
 public interface ICurioItem {
 
-  /**
-   * Default instance of {@link ICurio}, where all calls are redirected by default methods
-   * of this interface to avoid needlessly copying over code from there.
-   */
-
   ICurio defaultInstance = () -> ItemStack.EMPTY;
-
-  /**
-   * Called during automatic capability attachment to any ItemStack containing this {@link ICurioItem} instance.
-   *
-   * @param stack ItemStack in question
-   * @return true to attach {@link ICurio} capability to this ItemStack
-   */
 
   default boolean hasCurioCapability(ItemStack stack) {
     return true;
   }
 
-  /** Maximum stack count accepted while this item is equipped in a curio slot. */
-  default int getMaxStackSize(ItemStack stack) {
-    return stack.getMaxStackSize();
-  }
-
-  /**
-   * Called every tick on both client and server while the ItemStack is equipped.
-   *
-   * @param slotContext The context for the slot that the ItemStack is in
-   * @param stack       The ItemStack in question
-   */
   default void curioTick(SlotContext slotContext, ItemStack stack) {
-    defaultInstance.curioTick(slotContext);
+    this.curioTick(slotContext.identifier(), slotContext.index(), slotContext.entity(), stack);
   }
 
-  /**
-   * Called when the ItemStack is equipped into a slot or its data changes.
-   *
-   * @param slotContext Context about the slot that the ItemStack was just unequipped from
-   * @param prevStack   The previous ItemStack in the slot
-   * @param stack       The ItemStack in question
-   */
   default void onEquip(SlotContext slotContext, ItemStack prevStack, ItemStack stack) {
-    defaultInstance.onEquip(slotContext, prevStack);
+    this.onEquip(slotContext.identifier(), slotContext.index(), slotContext.entity(), stack);
   }
 
-  /**
-   * Called when the ItemStack is unequipped from a slot or its data changes.
-   *
-   * @param slotContext Context about the slot that the ItemStack was just unequipped from
-   * @param newStack    The new ItemStack in the slot
-   * @param stack       The ItemStack in question
-   */
   default void onUnequip(SlotContext slotContext, ItemStack newStack, ItemStack stack) {
-    defaultInstance.onUnequip(slotContext, newStack);
+    this.onUnequip(slotContext.identifier(), slotContext.index(), slotContext.entity(), stack);
   }
 
-  /**
-   * Determines if the ItemStack can be equipped into a slot.
-   *
-   * @param slotContext Context about the slot that the ItemStack is attempting to equip into
-   * @param stack       The ItemStack in question
-   * @return True if the ItemStack can be equipped/put in, false if not
-   */
   default boolean canEquip(SlotContext slotContext, ItemStack stack) {
-    return defaultInstance.canEquip(slotContext);
+    return this.canEquip(slotContext.identifier(), slotContext.entity(), stack);
   }
 
-  /**
-   * Determines if the ItemStack can be unequipped from a slot.
-   *
-   * @param slotContext Context about the slot that the ItemStack is attempting to unequip from
-   * @param stack       The ItemStack in question
-   * @return True if the ItemStack can be unequipped/taken out, false if not
-   */
   default boolean canUnequip(SlotContext slotContext, ItemStack stack) {
-    return defaultInstance.canUnequip(slotContext);
+    return this.canUnequip(slotContext.identifier(), slotContext.entity(), stack);
   }
 
-  /**
-   * Retrieves a list of tooltips when displaying curio slot information. By default, this will be a
-   * list of each slot identifier, translated and in gold text, associated with the curio.
-   * <br>
-   * If overriding, make sure the user has some indication which slots are associated with the
-   * curio.
-   *
-   * @param tooltips A list of {@link Component} with every slot valid for this curio
-   * @param stack    The ItemStack in question
-   * @return A list of ITextComponent to display as curio slot information
-   */
-  default List<Component> getSlotsTooltip(List<Component> tooltips, Item.TooltipContext context,
-                                          ItemStack stack) {
-    return defaultInstance.getSlotsTooltip(tooltips, context);
-  }
-
-  @Deprecated(forRemoval = true, since = "1.22")
   default List<Component> getSlotsTooltip(List<Component> tooltips, ItemStack stack) {
-    return defaultInstance.getSlotsTooltip(tooltips, Item.TooltipContext.EMPTY);
+    return this.getTagsTooltip(tooltips, stack);
   }
 
-  /**
-   * Retrieves a map of attribute modifiers for the curio.
-   * <br>
-   * Note that only the identifier is guaranteed to be present in the slot context. For instances
-   * where the ItemStack may not be in a curio slot, such as when retrieving item tooltips, the
-   * index is -1 and the wearer may be null.
-   *
-   * @param slotContext Context about the slot that the ItemStack is in
-   * @param id          Slot-unique id
-   * @return A map of attribute modifiers to apply
-   */
-  default Multimap<Holder<Attribute>, AttributeModifier> getAttributeModifiers(
-      SlotContext slotContext, ResourceLocation id, ItemStack stack) {
-    return defaultInstance.getAttributeModifiers(slotContext, id);
+  default Multimap<Attribute, AttributeModifier> getAttributeModifiers(SlotContext slotContext,
+                                                                       UUID uuid,
+                                                                       ItemStack stack) {
+    return this.getAttributeModifiers(slotContext.identifier(), stack);
   }
 
-  /**
-   * Retrieves a map of attribute modifiers for the curio.
-   * <br>
-   * Note that only the identifier is guaranteed to be present in the slot context. For instances
-   * where the ItemStack may not be in a curio slot, such as when retrieving item tooltips, the
-   * index is -1 and the wearer may be null.
-   *
-   * @param slotContext Context about the slot that the ItemStack is in
-   * @param uuid        Slot-unique UUID
-   * @return A map of attribute modifiers to apply
-   */
-  @Deprecated(forRemoval = true, since = "1.21")
-  default Multimap<Holder<Attribute>, AttributeModifier> getAttributeModifiers(
-      SlotContext slotContext, UUID uuid, ItemStack stack) {
-    return defaultInstance.getAttributeModifiers(slotContext,
-        ResourceLocation.withDefaultNamespace("empty"));
-  }
-
-  /**
-   * Called server-side when the ItemStack is equipped by using it (i.e. from the hotbar), after
-   * calling {@link ICurioItem#canEquipFromUse(SlotContext, ItemStack)}.
-   * <br>
-   * Default implementation plays the equip sound from {@link ICurioItem#getEquipSound(SlotContext, ItemStack)}.
-   * This can be overridden to avoid that, but it is advised to always play something as an auditory
-   * feedback for players.
-   *
-   * @param slotContext Context about the slot that the ItemStack was just equipped into
-   * @param stack       The ItemStack in question
-   */
   default void onEquipFromUse(SlotContext slotContext, ItemStack stack) {
-    defaultInstance.onEquipFromUse(slotContext);
+    this.playRightClickEquipSound(slotContext.entity(), stack);
   }
 
-  /**
-   * Retrieves the equip sound information for the given slot context.
-   *
-   * @param slotContext Context about the slot that the ItemStack was just equipped into
-   * @return {@link ICurio.SoundInfo} containing
-   * information about the sound event, volume, and pitch
-   */
   @Nonnull
   default ICurio.SoundInfo getEquipSound(SlotContext slotContext, ItemStack stack) {
-    return defaultInstance.getEquipSound(slotContext);
+    return new ICurio.SoundInfo(SoundEvents.ARMOR_EQUIP_GENERIC, 1.0F, 1.0F);
   }
 
-  /**
-   * Determines if the ItemStack can be automatically equipped into the first available slot when
-   * used.
-   *
-   * @param slotContext Context about the slot that the ItemStack
-   * @param stack       The ItemStack in question
-   * @return True to enable auto-equipping when the item is used, false to disable
-   */
   default boolean canEquipFromUse(SlotContext slotContext, ItemStack stack) {
-    return defaultInstance.canEquipFromUse(slotContext);
+    return this.canRightClickEquip(stack);
   }
 
-  /**
-   * Called when rendering break animations and sounds client-side when a worn curio item is
-   * broken.
-   *
-   * @param slotContext Context about the slot that the ItemStack broke in
-   * @param stack       The ItemStack in question
-   */
   default void curioBreak(SlotContext slotContext, ItemStack stack) {
-    defaultInstance.curioBreak(slotContext);
+    this.curioBreak(stack, slotContext.entity());
   }
 
-  /**
-   * Compares the current ItemStack and the previous ItemStack in the slot to detect any changes and
-   * returns true if the change should be synced to all tracking clients. Note that this check
-   * occurs every tick so implementations need to code their own timers for other intervals.
-   *
-   * @param slotContext Context about the slot that the ItemStack is in
-   * @param stack       The ItemStack in question
-   * @return True to sync the ItemStack change to all tracking clients, false to do nothing
-   */
   default boolean canSync(SlotContext slotContext, ItemStack stack) {
-    return defaultInstance.canSync(slotContext);
+    return this.canSync(slotContext.identifier(), slotContext.index(), slotContext.entity(), stack);
   }
 
-  /**
-   * Gets a tag that is used to sync extra curio data from the server to the client. Only used when
-   * {@link ICurioItem#canSync(SlotContext, ItemStack)} returns true.
-   *
-   * @param slotContext Context about the slot that the ItemStack is in
-   * @param stack       The ItemStack in question
-   * @return Data to be sent to the client
-   */
   @Nonnull
   default CompoundTag writeSyncData(SlotContext slotContext, ItemStack stack) {
-    return defaultInstance.writeSyncData(slotContext);
+    return this.writeSyncData(stack);
   }
 
-  /**
-   * Used client-side to read data tags created by {@link ICurioItem#writeSyncData(SlotContext, ItemStack)}
-   * received from the server.
-   *
-   * @param slotContext Context about the slot that the ItemStack is in
-   * @param compound    Data received from the server
-   * @param stack       The ItemStack in question
-   */
   default void readSyncData(SlotContext slotContext, CompoundTag compound, ItemStack stack) {
-    defaultInstance.readSyncData(slotContext, compound);
+    this.readSyncData(compound, stack);
   }
 
-  /**
-   * Determines if the ItemStack should drop on death and persist through respawn. This will persist
-   * the ItemStack in the curio slot to the respawned player if applicable.
-   *
-   * @param slotContext Context about the slot that the ItemStack is attempting to equip into
-   * @param source      The damage source that killed the wearer and triggered the drop
-   * @param recentlyHit Whether the wearer was recently hit
-   * @param stack       The ItemStack in question
-   * @return The {@link DropRule} that applies to this curio
-   */
   @Nonnull
-  default DropRule getDropRule(SlotContext slotContext, DamageSource source, boolean recentlyHit,
-                               ItemStack stack) {
-    return getDropRule(slotContext, source, 0, recentlyHit, stack);
+  default ICurio.DropRule getDropRule(SlotContext slotContext, DamageSource source,
+                                      int lootingLevel, boolean recentlyHit, ItemStack stack) {
+    return this.getDropRule(slotContext.entity(), stack);
   }
 
-  /**
-   * @param slotContext  Context about the slot that the ItemStack is attempting to equip into
-   * @param source       The damage source that killed the wearer and triggered the drop
-   * @param lootingLevel The level of looting that triggered the drop
-   * @param recentlyHit  Whether the wearer was recently hit
-   * @param stack        The ItemStack in question
-   * @return The {@link DropRule} that applies to this curio
-   * @deprecated See {@link ICurioItem#getDropRule(SlotContext, DamageSource, boolean, ItemStack)},
-   * Determines if the ItemStack should drop on death and persist through respawn. This will persist
-   * the ItemStack in the curio slot to the respawned player if applicable.
-   */
-  @Deprecated(forRemoval = true, since = "1.21.1")
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.22")
-  @Nonnull
-  default DropRule getDropRule(SlotContext slotContext, DamageSource source, int lootingLevel,
-                               boolean recentlyHit, ItemStack stack) {
-    return defaultInstance.getDropRule(slotContext, source, recentlyHit);
-  }
-
-  /**
-   * Retrieves a list of tooltips when displaying curio attribute modifier information returned by
-   * {@link ICurio#getAttributeModifiers(SlotContext, ResourceLocation)}. By default, this will display a list
-   * similar to the vanilla attribute modifier tooltips.
-   *
-   * @param tooltips A list of {@link Component} with the attribute modifier information
-   * @param context  A context for retrieving tooltip data
-   * @param stack    The ItemStack in question
-   * @return A list of ITextComponent to display as curio attribute modifier information
-   */
-  default List<Component> getAttributesTooltip(List<Component> tooltips,
-                                               Item.TooltipContext context, ItemStack stack) {
-    return defaultInstance.getAttributesTooltip(tooltips, context);
-  }
-
-  @Deprecated(forRemoval = true, since = "1.22")
   default List<Component> getAttributesTooltip(List<Component> tooltips, ItemStack stack) {
-    return defaultInstance.getAttributesTooltip(tooltips, Item.TooltipContext.EMPTY);
+    return this.showAttributesTooltip("", stack) ? tooltips : new ArrayList<>();
   }
 
-  /**
-   * Allows to set the amount of bonus Fortune levels that are provided by curio.
-   * Default implementation returns level of Fortune enchantment on ItemStack.
-   *
-   * @param slotContext Context about the slot that the ItemStack is in
-   * @param lootContext Context for the loot drops
-   * @param stack       The ItemStack in question
-   * @return Amount of additional Fortune levels that will be applied when mining
-   */
   default int getFortuneLevel(SlotContext slotContext, LootContext lootContext, ItemStack stack) {
-    return defaultInstance.getFortuneLevel(slotContext, lootContext);
+    return this.getFortuneBonus(slotContext.identifier(), slotContext.entity(), stack,
+        slotContext.index());
   }
 
-  /**
-   * Allows to set the amount of bonus Looting levels that are provided by curio.
-   * Default implementation returns level of Looting enchantment on ItemStack.
-   *
-   * @param slotContext Context about the slot that the ItemStack is in
-   * @param lootContext Context for the loot drops
-   * @param stack       The ItemStack in question
-   * @return Amount of additional Looting levels that will be applied in LootingLevelEvent
-   */
-  default int getLootingLevel(SlotContext slotContext, @Nullable LootContext lootContext,
-                              ItemStack stack) {
-    return defaultInstance.getLootingLevel(slotContext, lootContext);
+  default int getLootingLevel(SlotContext slotContext, DamageSource source, LivingEntity target,
+                              int baseLooting, ItemStack stack) {
+    return this.getLootingBonus(slotContext.identifier(), slotContext.entity(), stack,
+        slotContext.index());
   }
 
-  /**
-   * Determines whether wearing the curio makes nearby piglins neutral, in the same manner as
-   * wearing gold armor in vanilla.
-   *
-   * @param slotContext Context about the slot that the ItemStack is in
-   * @return True if nearby piglins are neutral, false otherwise
-   */
   default boolean makesPiglinsNeutral(SlotContext slotContext, ItemStack stack) {
     return Services.CURIOS.makesPiglinsNeutral(stack, slotContext.entity());
   }
 
-  /**
-   * Determines whether wearing the curio will allow the user to walk on powder snow, in the same manner as
-   * wearing leather boots in vanilla.
-   *
-   * @param slotContext Context about the slot that the ItemStack is in
-   * @return True if the user can walk on powder snow, false otherwise
-   */
   default boolean canWalkOnPowderedSnow(SlotContext slotContext, ItemStack stack) {
     return Services.CURIOS.canWalkOnPowderedSnow(stack, slotContext.entity());
   }
 
-  /**
-   * Determines whether wearing the curio masks the user's eyes against Enderman, in the same manner
-   * as wearing a pumpkin in vanilla.
-   *
-   * @param slotContext Context about the slot that the ItemStack is in
-   * @param enderMan    The Enderman entity that the user is looking at
-   * @return True if it can mask the user from Enderman, false otherwise
-   */
   default boolean isEnderMask(SlotContext slotContext, EnderMan enderMan, ItemStack stack) {
+    return slotContext.entity() instanceof Player player
+        && Services.CURIOS.isEnderMask(stack, player, enderMan);
+  }
 
-    if (slotContext.entity() instanceof Player player) {
-      return Services.CURIOS.isEnderMask(stack, player, enderMan);
-    } else {
-      return false;
-    }
+  @Deprecated(forRemoval = true)
+  default void curioTick(String identifier, int index, LivingEntity livingEntity, ItemStack stack) {
+    defaultInstance.curioTick(identifier, index, livingEntity);
+  }
+
+  @Deprecated(forRemoval = true)
+  default void curioAnimate(String identifier, int index, LivingEntity livingEntity,
+                            ItemStack stack) {
+    defaultInstance.curioAnimate(identifier, index, livingEntity);
+  }
+
+  @Deprecated(forRemoval = true)
+  default void onEquip(String identifier, int index, LivingEntity livingEntity, ItemStack stack) {
+    defaultInstance.onEquip(identifier, index, livingEntity);
+  }
+
+  @Deprecated(forRemoval = true)
+  default void onUnequip(String identifier, int index, LivingEntity livingEntity, ItemStack stack) {
+    defaultInstance.onUnequip(identifier, index, livingEntity);
+  }
+
+  @Deprecated(forRemoval = true)
+  default boolean canEquip(String identifier, LivingEntity livingEntity, ItemStack stack) {
+    return defaultInstance.canEquip(identifier, livingEntity);
+  }
+
+  @Deprecated(forRemoval = true)
+  default boolean canUnequip(String identifier, LivingEntity livingEntity, ItemStack stack) {
+    return defaultInstance.canUnequip(identifier, livingEntity);
+  }
+
+  @Deprecated(forRemoval = true)
+  default List<Component> getTagsTooltip(List<Component> tooltips, ItemStack stack) {
+    return defaultInstance.getTagsTooltip(tooltips);
+  }
+
+  @Deprecated(forRemoval = true)
+  default void playRightClickEquipSound(LivingEntity livingEntity, ItemStack stack) {
+    ICurio.SoundInfo sound =
+        this.getEquipSound(new SlotContext("", livingEntity, 0, false, true), stack);
+    livingEntity.level().playSound(null, livingEntity.blockPosition(), sound.soundEvent(),
+        livingEntity.getSoundSource(), sound.volume(), sound.pitch());
+  }
+
+  @Deprecated(forRemoval = true)
+  default boolean canRightClickEquip(ItemStack stack) {
+    return defaultInstance.canRightClickEquip();
+  }
+
+  @Deprecated(forRemoval = true)
+  default Multimap<Attribute, AttributeModifier> getAttributeModifiers(String identifier,
+                                                                        ItemStack stack) {
+    return defaultInstance.getAttributeModifiers(identifier);
+  }
+
+  @Deprecated(forRemoval = true)
+  default void curioBreak(ItemStack stack, LivingEntity livingEntity) {
+    defaultInstance.curioBreak(stack, livingEntity);
+  }
+
+  @Deprecated(forRemoval = true)
+  default boolean canSync(String identifier, int index, LivingEntity livingEntity,
+                          ItemStack stack) {
+    return defaultInstance.canSync(identifier, index, livingEntity);
+  }
+
+  @Nonnull
+  @Deprecated(forRemoval = true)
+  default CompoundTag writeSyncData(ItemStack stack) {
+    return defaultInstance.writeSyncData();
+  }
+
+  @Deprecated(forRemoval = true)
+  default void readSyncData(CompoundTag compound, ItemStack stack) {
+    defaultInstance.readSyncData(compound);
+  }
+
+  @Nonnull
+  @Deprecated(forRemoval = true)
+  default ICurio.DropRule getDropRule(LivingEntity livingEntity, ItemStack stack) {
+    return defaultInstance.getDropRule(livingEntity);
+  }
+
+  @Deprecated(forRemoval = true)
+  default boolean showAttributesTooltip(String identifier, ItemStack stack) {
+    return defaultInstance.showAttributesTooltip(identifier);
+  }
+
+  @Deprecated(forRemoval = true)
+  default int getFortuneBonus(String identifier, LivingEntity livingEntity, ItemStack curio,
+                              int index) {
+    return defaultInstance.getFortuneBonus(identifier, livingEntity, curio, index);
+  }
+
+  @Deprecated(forRemoval = true)
+  default int getLootingBonus(String identifier, LivingEntity livingEntity, ItemStack curio,
+                              int index) {
+    return defaultInstance.getLootingBonus(identifier, livingEntity, curio, index);
   }
 }

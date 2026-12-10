@@ -53,12 +53,12 @@ public final class ItemBehaviorArbiter {
       CuriosFabricConstants.LOG.warn(
           "Multiple compatibility bridges claim item behavior for {}: {}; using {}",
           stack, matches.stream().map(match -> match.bridge().descriptor().id()).toList(),
-          matches.getFirst().bridge().descriptor().id());
+          matches.get(0).bridge().descriptor().id());
     }
     Resolution selected = matches.stream()
         .filter(match -> match.resolution().codeBacked())
         .findFirst()
-        .orElse(matches.getFirst());
+        .orElse(matches.get(0));
     return Optional.of(selected.resolution().behavior());
   }
 

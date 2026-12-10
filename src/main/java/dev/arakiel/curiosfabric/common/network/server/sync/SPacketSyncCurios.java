@@ -2,39 +2,22 @@ package dev.arakiel.curiosfabric.common.network.server.sync;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import javax.annotation.Nonnull;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.type.inventory.ICurioStacksHandler;
+import dev.arakiel.gemini.network.NetworkCodec;
 
-public class SPacketSyncCurios implements CustomPacketPayload {
+public class SPacketSyncCurios {
 
-  public static final Type<SPacketSyncCurios> TYPE =
-      new Type<>(ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "sync_curios"));
-  public static final StreamCodec<RegistryFriendlyByteBuf, SPacketSyncCurios> STREAM_CODEC =
-      new StreamCodec<>() {
-        @Nonnull
-        @Override
-        public SPacketSyncCurios decode(@Nonnull RegistryFriendlyByteBuf buf) {
-          return new SPacketSyncCurios(buf);
+  public static final NetworkCodec<SPacketSyncCurios> STREAM_CODEC =
+      NetworkCodec.of((buf, packet) -> {
+        buf.writeInt(packet.entityId);
+        buf.writeInt(packet.entrySize);
+        for (Map.Entry<String, CompoundTag> entry : packet.map.entrySet()) {
+          buf.writeUtf(entry.getKey());
+          buf.writeNbt(entry.getValue());
         }
-
-        @Override
-        public void encode(@Nonnull RegistryFriendlyByteBuf buf, SPacketSyncCurios packet) {
-          buf.writeInt(packet.entityId);
-          buf.writeInt(packet.entrySize);
-
-          for (Map.Entry<String, CompoundTag> entry : packet.map.entrySet()) {
-            buf.writeUtf(entry.getKey());
-            buf.writeNbt(entry.getValue());
-          }
-        }
-      };
+      }, SPacketSyncCurios::new);
 
   public final int entityId;
   public final int entrySize;
@@ -63,11 +46,5 @@ public class SPacketSyncCurios implements CustomPacketPayload {
     this.entityId = entityId;
     this.entrySize = map.size();
     this.map = map;
-  }
-
-  @Nonnull
-  @Override
-  public Type<? extends CustomPacketPayload> type() {
-    return TYPE;
   }
 }

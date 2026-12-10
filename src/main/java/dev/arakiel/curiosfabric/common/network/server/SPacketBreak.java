@@ -1,26 +1,13 @@
 package dev.arakiel.curiosfabric.common.network.server;
 
-import javax.annotation.Nonnull;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
-import dev.arakiel.curiosfabric.CuriosFabricConstants;
+import dev.arakiel.gemini.network.NetworkCodec;
 
-public record SPacketBreak(int entityId, String curioId, int slotId) implements
-    CustomPacketPayload {
+public record SPacketBreak(int entityId, String curioId, int slotId) {
 
-  public static final Type<SPacketBreak> TYPE =
-      new Type<>(ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "break"));
-
-  public static final StreamCodec<RegistryFriendlyByteBuf, SPacketBreak> STREAM_CODEC =
-      StreamCodec.composite(ByteBufCodecs.INT, SPacketBreak::entityId, ByteBufCodecs.STRING_UTF8,
-          SPacketBreak::curioId, ByteBufCodecs.INT, SPacketBreak::slotId, SPacketBreak::new);
-
-  @Nonnull
-  @Override
-  public Type<? extends CustomPacketPayload> type() {
-    return TYPE;
-  }
+  public static final NetworkCodec<SPacketBreak> STREAM_CODEC =
+      NetworkCodec.of((buffer, packet) -> {
+        buffer.writeInt(packet.entityId());
+        buffer.writeUtf(packet.curioId());
+        buffer.writeInt(packet.slotId());
+      }, buffer -> new SPacketBreak(buffer.readInt(), buffer.readUtf(), buffer.readInt()));
 }

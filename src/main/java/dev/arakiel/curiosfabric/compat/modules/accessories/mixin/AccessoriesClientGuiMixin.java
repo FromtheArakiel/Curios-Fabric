@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(AccessoriesClient.class)
 public abstract class AccessoriesClientGuiMixin {
 
-  @Inject(method = "initLayer", at = @At("HEAD"), cancellable = true)
+  @Inject(method = "init", at = @At("HEAD"), cancellable = true)
   private static void curiosfabric$skipInventoryButton(CallbackInfo callback) {
     callback.cancel();
   }

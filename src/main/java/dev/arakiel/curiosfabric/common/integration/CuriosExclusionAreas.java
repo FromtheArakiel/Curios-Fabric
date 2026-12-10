@@ -22,7 +22,7 @@ public class CuriosExclusionAreas {
       int height = 0;
 
       if (!list.isEmpty()) {
-        height = list.getFirst() * 18 + 14;
+        height = list.get(0) * 18 + 14;
 
         if (screen.getMenu().hasCosmetics) {
           areas.add(new Rect2i(screen.leftPos - 30, top - 34, 28, 34));

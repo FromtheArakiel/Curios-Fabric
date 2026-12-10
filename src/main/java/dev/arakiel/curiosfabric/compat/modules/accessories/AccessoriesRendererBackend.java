@@ -29,7 +29,7 @@ final class AccessoriesRendererBackend {
     if (reference == null) {
       return false;
     }
-    AccessoryRenderer renderer = AccessoriesRendererRegistry.getRenderer(query.stack());
+    AccessoryRenderer renderer = AccessoriesRendererRegistry.getRender(query.stack());
     if (!renderer.shouldRender(query.slotContext().visible())) {
       return true;
     }

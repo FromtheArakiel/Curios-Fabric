@@ -23,46 +23,36 @@ public abstract class MixinInventory implements Container {
   @Final
   public Player player;
 
-  @Inject(
-      at = @At("TAIL"),
+  @Inject(at = @At("TAIL"),
       method = "contains(Lnet/minecraft/world/item/ItemStack;)Z",
-      cancellable = true
-  )
+      cancellable = true)
   private void curios$containsStack(ItemStack stack, CallbackInfoReturnable<Boolean> cir) {
-
     if (CuriosUtilMixinHooks.containsStack(this.player, stack)) {
       cir.setReturnValue(true);
     }
   }
 
-  @Inject(
-      at = @At("TAIL"),
+  @Inject(at = @At("TAIL"),
       method = "contains(Lnet/minecraft/tags/TagKey;)Z",
-      cancellable = true
-  )
+      cancellable = true)
   private void curios$containsTag(TagKey<Item> tagKey, CallbackInfoReturnable<Boolean> cir) {
-
     if (CuriosUtilMixinHooks.containsTag(this.player, tagKey)) {
-      cir.setReturnValue(true);
-    }
-  }
-
-  @Inject(
-      at = @At("TAIL"),
-      method = "contains(Ljava/util/function/Predicate;)Z",
-      cancellable = true
-  )
-  private void curios$contains(Predicate<ItemStack> predicate,
-                               CallbackInfoReturnable<Boolean> cir) {
-
-    if (CuriosUtilMixinHooks.contains(this.player, predicate)) {
       cir.setReturnValue(true);
     }
   }
 
   @Override
   public boolean hasAnyMatching(@Nonnull Predicate<ItemStack> predicate) {
-    return Container.super.hasAnyMatching(predicate)
-        || CuriosUtilMixinHooks.contains(this.player, predicate);
+    return Container.super.hasAnyMatching(predicate);
+  }
+
+  @Inject(at = @At("TAIL"),
+      method = "hasAnyMatching(Ljava/util/function/Predicate;)Z",
+      cancellable = true)
+  private void curios$hasAnyMatching(Predicate<ItemStack> predicate,
+                                     CallbackInfoReturnable<Boolean> cir) {
+    if (!cir.getReturnValue() && CuriosUtilMixinHooks.contains(this.player, predicate)) {
+      cir.setReturnValue(true);
+    }
   }
 }

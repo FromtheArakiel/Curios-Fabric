@@ -12,7 +12,7 @@ import net.minecraft.world.entity.player.Player;
 /**
  * Flattens the visible Curios slots in the same queue order used by the normal Curios menu.
  *
- * <p>This is intentionally source-agnostic. Native Curios, NeoForge Curios, Trinkets and
+ * <p>This is intentionally source-agnostic. Native Curios, Forge Curios, Trinkets and
  * Accessories slots have already been merged before this point.</p>
  */
 public final class CuriosVisibleSlots {

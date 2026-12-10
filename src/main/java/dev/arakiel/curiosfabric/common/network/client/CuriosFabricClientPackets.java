@@ -20,7 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.api.SlotContext;
 import dev.arakiel.curiosfabric.api.event.SlotModifiersUpdatedEvent;
-import dev.arakiel.curiosfabric.api.event.CuriosEventBus;
+import dev.arakiel.curiosfabric.common.event.CuriosEventBus;
 import dev.arakiel.curiosfabric.api.type.ICuriosMenu;
 import dev.arakiel.curiosfabric.api.type.capability.ICurio;
 import dev.arakiel.curiosfabric.api.type.inventory.ICurioStacksHandler;
@@ -34,7 +34,6 @@ import dev.arakiel.curiosfabric.common.network.server.SPacketGrabbedItem;
 import dev.arakiel.curiosfabric.common.network.server.SPacketPage;
 import dev.arakiel.curiosfabric.common.network.server.SPacketQuickMove;
 import dev.arakiel.curiosfabric.common.network.server.SPacketSetIcons;
-import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncActiveState;
 import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncCurios;
 import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncData;
 import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncModifiers;
@@ -274,25 +273,4 @@ public class CuriosFabricClientPackets {
     }
   }
 
-  public static void handle(SPacketSyncActiveState data) {
-    ClientLevel world = Minecraft.getInstance().level;
-
-    if (world != null) {
-      Entity entity = world.getEntity(data.entityId());
-
-      if (entity instanceof LivingEntity) {
-        CuriosApi.getCuriosInventory((LivingEntity) entity)
-            .flatMap(handler -> handler.getStacksHandler(data.curioId()))
-            .ifPresent(
-                stacksHandler -> {
-                  int index = data.slotId();
-                  NonNullList<Boolean> functionStatuses = stacksHandler.getActiveStates();
-
-                  if (functionStatuses.size() > index) {
-                    functionStatuses.set(index, data.value());
-                  }
-                });
-      }
-    }
-  }
 }

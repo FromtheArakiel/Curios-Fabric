@@ -1,13 +1,11 @@
 package dev.arakiel.curiosfabric.api.type.data;
 
 import com.google.gson.JsonObject;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
+import net.fabricmc.fabric.api.resource.conditions.v1.ConditionJsonProvider;
 import dev.arakiel.curiosfabric.api.type.capability.ICurio;
 
-/** Used in data generation to represent the slot data */
 public interface ISlotData {
 
   ISlotData replace(boolean replace);
@@ -17,14 +15,8 @@ public interface ISlotData {
   ISlotData size(int size);
 
   default ISlotData operation(String operation) {
-    return this.operation(AttributeModifier.Operation.ADD_VALUE);
+    return this.operation(AttributeModifier.Operation.ADDITION);
   }
-
-  /**
-   * @see #operation(String)
-   */
-  @Deprecated(forRemoval = true)
-  ISlotData operation(AttributeModifier.Operation operation);
 
   ISlotData useNativeGui(boolean useNativeGui);
 
@@ -36,9 +28,12 @@ public interface ISlotData {
 
   ISlotData dropRule(ICurio.DropRule dropRule);
 
-  ISlotData addCondition(ResourceCondition condition);
+  ISlotData addCondition(ConditionJsonProvider condition);
 
   ISlotData addValidator(ResourceLocation resourceLocation);
 
-  JsonObject serialize(HolderLookup.Provider provider);
+  JsonObject serialize();
+
+  @Deprecated(forRemoval = true)
+  ISlotData operation(AttributeModifier.Operation operation);
 }

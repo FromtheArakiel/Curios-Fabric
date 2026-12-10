@@ -3,7 +3,7 @@ package dev.arakiel.curiosfabric.common.util;
 import java.util.function.Supplier;
 
 /**
- * A minimal stand-in for Neoforge's {@code DeferredHolder}/{@code RegistryObject}.
+ * A minimal stand-in for Forge's {@code DeferredHolder}/{@code RegistryObject}.
  *
  * <p>It keeps the familiar {@code registry.CURIO_MENU.get()} call sites working while the value is
  * assigned during mod initialization.</p>

@@ -2,7 +2,7 @@ package dev.arakiel.curiosfabric.compat.engine;
 
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
-import dev.arakiel.curiosfabric.api.type.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
 import dev.arakiel.curiosfabric.api.type.capability.ICurioItem;
 import dev.arakiel.curiosfabric.common.data.CuriosEntityManager;
 import dev.arakiel.curiosfabric.common.data.CuriosSlotManager;
@@ -414,7 +414,7 @@ public final class CompatibilityCoordinator {
     Map<String, Set<ResourceLocation>> tagsByMapping = new LinkedHashMap<>();
     for (SlotCandidate candidate : slots) {
       Set<ResourceLocation> tags = new LinkedHashSet<>();
-      tags.add(ResourceLocation.fromNamespaceAndPath(
+      tags.add(new ResourceLocation(
           CuriosFabricConstants.MOD_ID, candidate.mappingId()));
       CompatibilityBridge bridge = registry.all().stream()
           .filter(value -> value.descriptor().source() == candidate.key().source())
@@ -435,7 +435,7 @@ public final class CompatibilityCoordinator {
     Set<TagRelation> relations = new LinkedHashSet<>();
     tagsByMapping.values().forEach(tags -> {
       List<ResourceLocation> values = List.copyOf(tags);
-      ResourceLocation semantic = values.getFirst();
+      ResourceLocation semantic = values.get(0);
       for (int index = 1; index < values.size(); index++) {
         relations.add(new TagRelation(
             values.get(index), semantic, TagRelationDirection.ONE_WAY,
@@ -469,7 +469,7 @@ public final class CompatibilityCoordinator {
       }
       semanticTags.forEach((path, semanticTag) -> {
         ResourceLocation upstream =
-            ResourceLocation.fromNamespaceAndPath(namespace, path);
+            new ResourceLocation(namespace, path);
         result.add(new TagRelation(
             upstream,
             semanticTag,
@@ -496,7 +496,7 @@ public final class CompatibilityCoordinator {
           continue;
         }
         result.add(new TagRelation(
-            ResourceLocation.fromNamespaceAndPath(namespace, tag.getPath()),
+            new ResourceLocation(namespace, tag.getPath()),
             tag,
             TagRelationDirection.ONE_WAY,
             "direct_namespace_alias"));

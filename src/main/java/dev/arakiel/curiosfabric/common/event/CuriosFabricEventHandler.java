@@ -26,7 +26,9 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Tuple;
@@ -44,7 +46,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
@@ -54,7 +55,8 @@ import dev.arakiel.curiosfabric.api.SlotAttribute;
 import dev.arakiel.curiosfabric.api.SlotContext;
 import dev.arakiel.curiosfabric.api.event.CurioChangeEvent;
 import dev.arakiel.curiosfabric.api.event.CurioDropsEvent;
-import dev.arakiel.curiosfabric.api.event.CuriosEventBus;
+import dev.arakiel.curiosfabric.api.event.CurioUnequipEvent;
+import dev.arakiel.curiosfabric.common.event.CuriosEventBus;
 import dev.arakiel.curiosfabric.api.event.DropRulesEvent;
 import dev.arakiel.curiosfabric.api.type.ICuriosMenu;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
@@ -86,7 +88,7 @@ import dev.arakiel.gemini.event.server.ServerTickEvent;
 /**
  * Server side game logic of Curios.
  *
- * <p>Every Neoforge event that the Neoforge edition subscribed to is replaced here by the matching
+ * <p>Every Forge event that the Forge edition subscribed to is replaced here by the matching
  * Fabric event, and where Fabric has no event the logic moved into a mixin (entity ticking,
  * experience orbs, ender masks, equipment changes and block experience). Experience orb pickup
  * uses Gemini's event bridge.</p>
@@ -120,6 +122,7 @@ public class CuriosFabricEventHandler {
       if (success && server != null) {
 
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+          reloadPlayerInventory(player);
           queueSync(player);
         }
       }
@@ -185,7 +188,7 @@ public class CuriosFabricEventHandler {
         }
 
         ItemEntity dropped = null;
-        if (!EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP)
+        if (!EnchantmentHelper.hasVanishingCurse(stack)
             && dropRule != DropRule.DESTROY) {
           dropped = getDroppedItem(stack.copy(), livingEntity);
           drops.add(dropped);
@@ -210,6 +213,13 @@ public class CuriosFabricEventHandler {
   private static void queueSync(ServerPlayer player) {
     PENDING_SYNC.putIfAbsent(player.getUUID(), 0);
     syncPlayer(player);
+  }
+
+  private static void reloadPlayerInventory(ServerPlayer player) {
+    CuriosApi.getCuriosInventory(player).ifPresent(handler -> {
+      Tag tag = handler.writeTag();
+      handler.readTag(tag);
+    });
   }
 
   /** Sends the slot/entity data, the equipped curios and the icons to a player. */
@@ -469,14 +479,8 @@ public class CuriosFabricEventHandler {
 
               for (Map.Entry<String, ICurioStacksHandler> entry : curios.entrySet()) {
                 IDynamicStackHandler stackHandler = entry.getValue().getStacks();
-                NonNullList<Boolean> activeStates = entry.getValue().getActiveStates();
 
                 for (int i = 0; i < stackHandler.getSlots(); i++) {
-                  boolean active = activeStates.size() > i && activeStates.get(i);
-
-                  if (!active) {
-                    continue;
-                  }
                   String id = entry.getKey();
                   NonNullList<Boolean> renderStates = entry.getValue().getRenders();
                   SlotContext slotContext =
@@ -501,6 +505,12 @@ public class CuriosFabricEventHandler {
                       }
                       return InteractionResultHolder.success(stack);
                     } else if (firstSlot == null) {
+                      CurioUnequipEvent unequipEvent =
+                          new CurioUnequipEvent(present, slotContext);
+                      CuriosEventBus.post(unequipEvent);
+                      if (unequipEvent.getResult() == EventResult.DENY) {
+                        continue;
+                      }
 
                       if (stackHandler
                           .extractItem(i, stack.getMaxStackSize(), true)
@@ -528,13 +538,9 @@ public class CuriosFabricEventHandler {
         .orElse(InteractionResultHolder.pass(stack));
   }
 
-  /** Computes the extra experience a broken block yields because of curio fortune bonuses. */
-  public static int getFortuneExperience(LivingEntity entity, Level level, ItemStack tool) {
-
-    if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
-      return 0;
-    }
-    AtomicInteger experience = new AtomicInteger(0);
+  /** Returns the total fortune bonus contributed by equipped curios. */
+  public static int getFortuneBonus(LivingEntity entity) {
+    AtomicInteger fortune = new AtomicInteger();
     CuriosApi.getCuriosInventory(entity)
         .ifPresent(
             handler -> {
@@ -550,18 +556,15 @@ public class CuriosFabricEventHandler {
                           i,
                           false,
                           renderStates.size() > i && renderStates.get(i));
-                  int fortune = CuriosApi.getCurio(stacks.getStackInSlot(i))
+                  int bonus = CuriosApi.getCurio(stacks.getStackInSlot(i))
                       .map(curio -> curio.getFortuneLevel(context, null))
                       .orElse(0);
 
-                  if (fortune != 0) {
-                    experience.addAndGet(
-                        EnchantmentHelper.processBlockExperience(serverLevel, tool, fortune));
-                  }
+                  fortune.addAndGet(bonus);
                 }
               }
             });
-    return experience.get();
+    return fortune.get();
   }
 
   static Map<UUID, Pair<Long, Boolean>> enderManMaskCache = new HashMap<>();
@@ -641,26 +644,29 @@ public class CuriosFabricEventHandler {
                 NonNullList<Boolean> renderStates = stacksHandler.getRenders();
 
                 for (int i = 0; i < stacksHandler.getSlots(); i++) {
-                  stacksHandler.updateActiveState(i);
-                  NonNullList<Boolean> activeStates = stacksHandler.getActiveStates();
-                  boolean functional = activeStates.size() > i && activeStates.get(i);
+                  int index = i;
                   SlotContext slotContext =
                       new SlotContext(
                           identifier,
                           livingEntity,
-                          i,
+                          index,
                           false,
-                          renderStates.size() > i && renderStates.get(i));
-                  ItemStack stack = stackHandler.getStackInSlot(i);
+                          renderStates.size() > index && renderStates.get(index));
+                  ItemStack stack = stackHandler.getStackInSlot(index);
                   Optional<ICurio> currentCurio = CuriosApi.getCurio(stack);
 
-                  if (functional && !stack.isEmpty()) {
+                  if (!stack.isEmpty()) {
                     stack.inventoryTick(livingEntity.level(), livingEntity, -1, false);
                     currentCurio.ifPresent(curio -> curio.curioTick(slotContext));
+
+                    if (livingEntity.level().isClientSide) {
+                      currentCurio.ifPresent(curio ->
+                          curio.curioAnimate(identifier, index, livingEntity));
+                    }
                   }
 
                   if (!livingEntity.level().isClientSide) {
-                    ItemStack prevStack = stackHandler.getPreviousStackInSlot(i);
+                    ItemStack prevStack = stackHandler.getPreviousStackInSlot(index);
 
                     if (!ItemStack.matches(stack, prevStack)) {
                       Optional<ICurio> prevCurio = CuriosApi.getCurio(prevStack);
@@ -670,32 +676,31 @@ public class CuriosFabricEventHandler {
                           currentCurio,
                           prevCurio,
                           identifier,
-                          i,
+                          index,
                           false,
-                          renderStates.size() > i && renderStates.get(i),
+                          renderStates.size() > index && renderStates.get(index),
                           HandlerType.EQUIPMENT);
 
-                      if (functional) {
-                        CuriosEventBus.post(
-                            new CurioChangeEvent(livingEntity, identifier, i, prevStack, stack));
-                        ResourceLocation id = CuriosApi.getSlotId(slotContext);
-                        AttributeMap attributeMap = livingEntity.getAttributes();
+                      CuriosEventBus.post(
+                          new CurioChangeEvent(livingEntity, identifier, index, prevStack, stack));
+                      UUID uuid = CuriosApi.getSlotUuid(slotContext);
+                      AttributeMap attributeMap = livingEntity.getAttributes();
 
-                        if (!prevStack.isEmpty()) {
-                          Multimap<Holder<Attribute>, AttributeModifier> map =
-                              CuriosApi.getAttributeModifiers(slotContext, id, prevStack);
+                      if (!prevStack.isEmpty()) {
+                          Multimap<Attribute, AttributeModifier> map =
+                              CuriosApi.getAttributeModifiers(slotContext, uuid, prevStack);
                           Multimap<String, AttributeModifier> slots = HashMultimap.create();
-                          Set<Holder<Attribute>> toRemove = new HashSet<>();
+                          Set<Attribute> toRemove = new HashSet<>();
 
-                          for (Holder<Attribute> attribute : map.keySet()) {
+                          for (Attribute attribute : map.keySet()) {
 
-                            if (attribute.value() instanceof SlotAttribute wrapper) {
+                            if (attribute instanceof SlotAttribute wrapper) {
                               slots.putAll(wrapper.getIdentifier(), map.get(attribute));
                               toRemove.add(attribute);
                             }
                           }
 
-                          for (Holder<Attribute> attribute : toRemove) {
+                          for (Attribute attribute : toRemove) {
                             map.removeAll(attribute);
                           }
                           map.forEach(
@@ -708,23 +713,23 @@ public class CuriosFabricEventHandler {
                               });
                           handler.removeSlotModifiers(slots);
                           prevCurio.ifPresent(curio -> curio.onUnequip(slotContext, stack));
-                        }
+                      }
 
-                        if (!stack.isEmpty()) {
-                          Multimap<Holder<Attribute>, AttributeModifier> map =
-                              CuriosApi.getAttributeModifiers(slotContext, id, stack);
+                      if (!stack.isEmpty()) {
+                          Multimap<Attribute, AttributeModifier> map =
+                              CuriosApi.getAttributeModifiers(slotContext, uuid, stack);
                           Multimap<String, AttributeModifier> slots = HashMultimap.create();
-                          Set<Holder<Attribute>> toRemove = new HashSet<>();
+                          Set<Attribute> toRemove = new HashSet<>();
 
-                          for (Holder<Attribute> attribute : map.keySet()) {
+                          for (Attribute attribute : map.keySet()) {
 
-                            if (attribute.value() instanceof SlotAttribute wrapper) {
+                            if (attribute instanceof SlotAttribute wrapper) {
                               slots.putAll(wrapper.getIdentifier(), map.get(attribute));
                               toRemove.add(attribute);
                             }
                           }
 
-                          for (Holder<Attribute> attribute : toRemove) {
+                          for (Attribute attribute : toRemove) {
                             map.removeAll(attribute);
                           }
                           map.forEach(
@@ -732,7 +737,7 @@ public class CuriosFabricEventHandler {
                                 AttributeInstance attInst = attributeMap.getInstance(key);
 
                                 if (attInst != null) {
-                                  attInst.addOrUpdateTransientModifier(value);
+                                  attInst.addTransientModifier(value);
                                 }
                               });
                           handler.addTransientSlotModifiers(slots);
@@ -741,14 +746,16 @@ public class CuriosFabricEventHandler {
                           if (livingEntity instanceof ServerPlayer serverPlayer) {
                             CuriosFabricRegistry.EQUIP_TRIGGER
                                 .get()
-                                .trigger(slotContext, serverPlayer, stack);
+                                .trigger(slotContext, serverPlayer, stack,
+                                    (ServerLevel) serverPlayer.level(), serverPlayer.getX(),
+                                    serverPlayer.getY(), serverPlayer.getZ());
                           }
-                        }
                       }
-                      stackHandler.setPreviousStackInSlot(i, stack.copy());
+                      stackHandler.setPreviousStackInSlot(index, stack.copy());
                     }
-                    ItemStack cosmeticStack = cosmeticStackHandler.getStackInSlot(i);
-                    ItemStack prevCosmeticStack = cosmeticStackHandler.getPreviousStackInSlot(i);
+                    ItemStack cosmeticStack = cosmeticStackHandler.getStackInSlot(index);
+                    ItemStack prevCosmeticStack =
+                        cosmeticStackHandler.getPreviousStackInSlot(index);
 
                     if (!ItemStack.matches(cosmeticStack, prevCosmeticStack)) {
                       syncCurios(
@@ -757,11 +764,11 @@ public class CuriosFabricEventHandler {
                           CuriosApi.getCurio(cosmeticStack),
                           CuriosApi.getCurio(prevCosmeticStack),
                           identifier,
-                          i,
+                          index,
                           true,
                           true,
                           HandlerType.COSMETIC);
-                      cosmeticStackHandler.setPreviousStackInSlot(i, cosmeticStack.copy());
+                      cosmeticStackHandler.setPreviousStackInSlot(index, cosmeticStack.copy());
                     }
                   }
                 }
@@ -788,11 +795,10 @@ public class CuriosFabricEventHandler {
 
               if (!from.isEmpty()) {
                 Multimap<String, AttributeModifier> slots = HashMultimap.create();
-                from.forEachModifier(
-                    slot,
+                from.getAttributeModifiers(slot).forEach(
                     (att, modifier) -> {
 
-                      if (att.value() instanceof SlotAttribute wrapper) {
+                      if (att instanceof SlotAttribute wrapper) {
                         slots.putAll(wrapper.getIdentifier(), Collections.singleton(modifier));
                       }
                     });
@@ -801,11 +807,10 @@ public class CuriosFabricEventHandler {
 
               if (!to.isEmpty()) {
                 Multimap<String, AttributeModifier> slots = HashMultimap.create();
-                to.forEachModifier(
-                    slot,
+                to.getAttributeModifiers(slot).forEach(
                     (att, modifier) -> {
 
-                      if (att.value() instanceof SlotAttribute wrapper) {
+                      if (att instanceof SlotAttribute wrapper) {
                         slots.putAll(wrapper.getIdentifier(), Collections.singleton(modifier));
                       }
                     });
@@ -828,10 +833,14 @@ public class CuriosFabricEventHandler {
     boolean syncable =
         currentCurio.map(curio -> curio.canSync(slotContext)).orElse(false)
             || prevCurio.map(curio -> curio.canSync(slotContext)).orElse(false);
-    CompoundTag syncTag =
-        syncable
-            ? currentCurio.map(curio -> curio.writeSyncData(slotContext)).orElse(new CompoundTag())
-            : new CompoundTag();
+    CompoundTag syncTag = new CompoundTag();
+    if (syncable) {
+      CompoundTag written = currentCurio.map(curio -> curio.writeSyncData(slotContext))
+          .orElse(null);
+      if (written != null) {
+        syncTag = written;
+      }
+    }
     NetworkHandler.sendToTrackingAndSelf(
         livingEntity,
         new SPacketSyncStack(

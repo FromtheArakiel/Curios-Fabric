@@ -3,8 +3,6 @@ package dev.arakiel.curiosfabric.compat.mixin.common;
 import dev.arakiel.curiosfabric.compat.CompatibilityRuntime;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.tags.TagLoader;
@@ -27,7 +25,7 @@ public abstract class TagLoaderMixin {
   private void curiosfabric$mirrorCompatibilityTags(
       ResourceManager resourceManager,
       CallbackInfoReturnable<Map<ResourceLocation, List<TagLoader.EntryWithSource>>> cir) {
-    if (Registries.tagsDirPath(BuiltInRegistries.ITEM.key()).equals(this.directory)) {
+    if ("tags/items".equals(this.directory)) {
       CompatibilityRuntime.mirrorTags(
           cir.getReturnValue(), dev.arakiel.curiosfabric.CuriosFabricConstants.IS_CLIENT);
     }

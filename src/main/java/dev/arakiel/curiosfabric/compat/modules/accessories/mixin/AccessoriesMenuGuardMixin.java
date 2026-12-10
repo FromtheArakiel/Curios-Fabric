@@ -2,7 +2,6 @@ package dev.arakiel.curiosfabric.compat.modules.accessories.mixin;
 
 import io.wispforest.accessories.Accessories;
 import io.wispforest.accessories.fabric.AccessoriesInternalsImpl;
-import io.wispforest.accessories.menu.AccessoriesMenuVariant;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -18,14 +17,12 @@ public abstract class AccessoriesMenuGuardMixin {
 
   @Inject(
       method = "openAccessoriesMenu(Lnet/minecraft/world/entity/player/Player;"
-          + "Lio/wispforest/accessories/menu/AccessoriesMenuVariant;"
           + "Lnet/minecraft/world/entity/LivingEntity;"
           + "Lnet/minecraft/world/item/ItemStack;)V",
       at = @At("HEAD"),
       cancellable = true)
   private static void curiosfabric$blockAccessoriesMenu(
       Player player,
-      AccessoriesMenuVariant variant,
       @Nullable LivingEntity targetEntity,
       @Nullable ItemStack carriedStack,
       CallbackInfo callback) {
