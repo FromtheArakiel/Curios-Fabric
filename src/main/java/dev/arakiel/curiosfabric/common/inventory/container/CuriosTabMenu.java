@@ -2,6 +2,7 @@ package dev.arakiel.curiosfabric.common.inventory.container;
 
 import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.common.CuriosFabricRegistry;
+import dev.arakiel.curiosfabric.common.inventory.CurioEquipTargeting;
 import dev.arakiel.curiosfabric.common.inventory.CurioSlot;
 import dev.arakiel.curiosfabric.common.inventory.CuriosVisibleSlots;
 import java.util.List;
@@ -16,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 public class CuriosTabMenu extends AbstractContainerMenu {
 
   private final Player player;
+  private final List<CuriosVisibleSlots.Entry> allSlots;
   private final int currentPage;
   private final int totalPages;
   private final int rows;
@@ -24,7 +26,7 @@ public class CuriosTabMenu extends AbstractContainerMenu {
     super(CuriosFabricRegistry.CURIO_TAB_MENU.get(), containerId);
     this.player = playerInventory.player;
 
-    List<CuriosVisibleSlots.Entry> allSlots = CuriosVisibleSlots.collect(this.player);
+    this.allSlots = CuriosVisibleSlots.collect(this.player);
     this.totalPages = CuriosTabLayout.pageCount(allSlots.size());
     this.currentPage = Math.max(0, Math.min(requestedPage, totalPages - 1));
     List<CuriosVisibleSlots.Entry> pageEntries =
@@ -90,8 +92,7 @@ public class CuriosTabMenu extends AbstractContainerMenu {
     ItemStack stack = slot.getItem();
     ItemStack original = stack.copy();
     if (index < CuriosTabLayout.PLAYER_INVENTORY_SLOTS) {
-      if (!moveItemStackTo(
-          stack, CuriosTabLayout.PLAYER_INVENTORY_SLOTS, slots.size(), false)) {
+      if (!moveToCurioSlots(stack)) {
         return ItemStack.EMPTY;
       }
     } else if (!moveItemStackTo(
@@ -109,6 +110,38 @@ public class CuriosTabMenu extends AbstractContainerMenu {
     }
     slot.onTake(player, stack);
     return original;
+  }
+
+  private boolean moveToCurioSlots(ItemStack stack) {
+    var selected = CurioEquipTargeting.selectQuickMoveTarget(
+        this.allSlots,
+        CuriosVisibleSlots.Entry::identifier,
+        entry -> this.canMergeInto(entry, stack),
+        entry -> entry.stacks().getStackInSlot(entry.index()).isEmpty()
+            && entry.stacks().isItemValid(entry.index(), stack));
+    if (selected.isEmpty()) {
+      return false;
+    }
+
+    CuriosVisibleSlots.Entry target = selected.get();
+    ItemStack remainder = target.stacks().insertItem(target.index(), stack.copy(), false);
+    int moved = stack.getCount() - remainder.getCount();
+    if (moved <= 0) {
+      return false;
+    }
+    stack.setCount(remainder.getCount());
+    return true;
+  }
+
+  private boolean canMergeInto(CuriosVisibleSlots.Entry entry, ItemStack stack) {
+    ItemStack existing = entry.stacks().getStackInSlot(entry.index());
+    if (existing.isEmpty() || !ItemStack.isSameItemSameTags(stack, existing)
+        || !entry.stacks().isItemValid(entry.index(), stack)) {
+      return false;
+    }
+    int maxSize = Math.min(entry.stacks().getSlotLimit(entry.index()),
+        stack.getMaxStackSize());
+    return existing.getCount() < maxSize;
   }
 
   @Override

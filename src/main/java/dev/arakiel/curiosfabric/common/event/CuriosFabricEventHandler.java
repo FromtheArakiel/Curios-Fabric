@@ -69,6 +69,7 @@ import dev.arakiel.curiosfabric.common.CuriosFabricConfig;
 import dev.arakiel.curiosfabric.common.CuriosFabricRegistry;
 import dev.arakiel.curiosfabric.common.data.CuriosEntityManager;
 import dev.arakiel.curiosfabric.common.data.CuriosSlotManager;
+import dev.arakiel.curiosfabric.common.inventory.CurioEquipTargeting;
 import dev.arakiel.curiosfabric.common.inventory.InventoryOperationPolicy;
 import dev.arakiel.curiosfabric.common.inventory.container.CuriosContainer;
 import dev.arakiel.curiosfabric.common.network.NetworkHandler;
@@ -475,7 +476,7 @@ public class CuriosFabricEventHandler {
             handler -> {
               ICurio curio = possibleCurio.get();
               Map<String, ICurioStacksHandler> curios = handler.getCurios();
-              Tuple<IDynamicStackHandler, SlotContext> firstSlot = null;
+              List<RightClickCandidate> candidates = new ArrayList<>();
 
               for (Map.Entry<String, ICurioStacksHandler> entry : curios.entrySet()) {
                 IDynamicStackHandler stackHandler = entry.getValue().getStacks();
@@ -494,43 +495,40 @@ public class CuriosFabricEventHandler {
                   if (stackHandler.isItemValid(i, stack)
                       && curio.canEquipFromUse(slotContext)) {
                     ItemStack present = stackHandler.getStackInSlot(i);
-
-                    if (present.isEmpty()) {
-                      stackHandler.setStackInSlot(i, stack.copy());
-                      curio.onEquipFromUse(slotContext);
-
-                      if (!player.isCreative()) {
-                        int count = stack.getCount();
-                        stack.shrink(count);
-                      }
-                      return InteractionResultHolder.success(stack);
-                    } else if (firstSlot == null) {
+                    boolean swappable = false;
+                    if (!present.isEmpty()) {
                       CurioUnequipEvent unequipEvent =
                           new CurioUnequipEvent(present, slotContext);
                       CuriosEventBus.post(unequipEvent);
-                      if (unequipEvent.getResult() == EventResult.DENY) {
-                        continue;
-                      }
-
-                      if (stackHandler
+                      swappable = unequipEvent.getResult() != EventResult.DENY
+                          && stackHandler
                           .extractItem(i, stack.getMaxStackSize(), true)
                           .getCount()
-                          == stack.getCount()) {
-                        firstSlot = new Tuple<>(stackHandler, slotContext);
-                      }
+                          == stack.getCount();
                     }
+                    candidates.add(new RightClickCandidate(id, stackHandler, slotContext,
+                        present, swappable));
                   }
                 }
               }
 
-              if (firstSlot != null) {
-                IDynamicStackHandler stackHandler = firstSlot.getA();
-                SlotContext slotContext = firstSlot.getB();
-                int i = slotContext.index();
-                ItemStack present = stackHandler.getStackInSlot(i);
-                stackHandler.setStackInSlot(i, stack.copy());
-                curio.onEquipFromUse(slotContext);
-                player.setItemInHand(hand, present.copy());
+              Optional<RightClickCandidate> selected =
+                  CurioEquipTargeting.selectRightClickTarget(candidates,
+                      RightClickCandidate::identifier, candidate -> candidate.present().isEmpty(),
+                      RightClickCandidate::swappable);
+              if (selected.isPresent()) {
+                RightClickCandidate target = selected.get();
+                int slot = target.context().index();
+                target.handler().setStackInSlot(slot, stack.copy());
+                curio.onEquipFromUse(target.context());
+
+                if (target.present().isEmpty()) {
+                  if (!player.isCreative()) {
+                    stack.shrink(stack.getCount());
+                  }
+                } else {
+                  player.setItemInHand(hand, target.present().copy());
+                }
                 return InteractionResultHolder.success(stack);
               }
               return InteractionResultHolder.pass(stack);
@@ -565,6 +563,11 @@ public class CuriosFabricEventHandler {
               }
             });
     return fortune.get();
+  }
+
+  private record RightClickCandidate(String identifier, IDynamicStackHandler handler,
+                                     SlotContext context, ItemStack present,
+                                     boolean swappable) {
   }
 
   static Map<UUID, Pair<Long, Boolean>> enderManMaskCache = new HashMap<>();
