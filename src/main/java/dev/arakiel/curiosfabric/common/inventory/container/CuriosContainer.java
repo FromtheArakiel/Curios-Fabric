@@ -41,6 +41,7 @@ import dev.arakiel.curiosfabric.api.type.inventory.ICurioStacksHandler;
 import dev.arakiel.curiosfabric.api.type.inventory.IDynamicStackHandler;
 import dev.arakiel.curiosfabric.common.CuriosFabricConfig;
 import dev.arakiel.curiosfabric.common.CuriosFabricRegistry;
+import dev.arakiel.curiosfabric.common.inventory.CurioEquipTargeting;
 import dev.arakiel.curiosfabric.common.inventory.CurioSlot;
 import dev.arakiel.curiosfabric.common.network.NetworkHandler;
 import dev.arakiel.curiosfabric.common.network.server.SPacketPage;
@@ -385,7 +386,7 @@ public class CuriosContainer extends RecipeBookMenu<RecipeInput, Recipe<RecipeIn
       } else if (index < 46 &&
           !CuriosApi.getItemStackSlots(itemstack, playerIn.level()).isEmpty()) {
 
-        if (!this.moveItemStackTo(itemstack1, 46, this.slots.size(), false)) {
+        if (!this.moveToCurioSlots(itemstack1, 46)) {
           int page = this.findAvailableSlot(itemstack1);
 
           if (page != -1) {
@@ -432,39 +433,69 @@ public class CuriosContainer extends RecipeBookMenu<RecipeInput, Recipe<RecipeIn
     return itemstack;
   }
 
+  private boolean moveToCurioSlots(ItemStack stack, int startIndex) {
+    List<IndexedCurioSlot> candidates = new ArrayList<>();
+    for (int index = startIndex; index < this.slots.size(); index++) {
+      if (this.slots.get(index) instanceof CurioSlot curioSlot) {
+        candidates.add(new IndexedCurioSlot(index, curioSlot));
+      }
+    }
+
+    var selected = CurioEquipTargeting.selectQuickMoveTarget(
+        candidates,
+        candidate -> candidate.slot().getIdentifier(),
+        candidate -> this.canMergeInto(candidate.slot(), stack),
+        candidate -> candidate.slot().getItem().isEmpty()
+            && candidate.slot().mayPlace(stack));
+    return selected.isPresent()
+        && this.moveItemStackTo(stack, selected.get().index(), selected.get().index + 1, false);
+  }
+
+  private boolean canMergeInto(Slot slot, ItemStack stack) {
+    ItemStack existing = slot.getItem();
+    if (existing.isEmpty() || !ItemStack.isSameItemSameComponents(stack, existing)
+        || !slot.mayPlace(stack)) {
+      return false;
+    }
+    int maxSize = Math.min(slot.getMaxStackSize(), stack.getMaxStackSize());
+    return existing.getCount() < maxSize;
+  }
+
   protected int findAvailableSlot(ItemStack stack) {
-    int result = -1;
-
-    if (stack.isStackable()) {
-
-      for (ProxySlot proxySlot : this.proxySlots) {
-        Slot slot = proxySlot.slot();
-        ItemStack itemstack = slot.getItem();
-
-        if (!itemstack.isEmpty() && ItemStack.isSameItemSameComponents(stack, itemstack)) {
-          int j = itemstack.getCount() + stack.getCount();
-          int maxSize = Math.min(slot.getMaxStackSize(), stack.getMaxStackSize());
-
-          if (j <= maxSize || itemstack.getCount() < maxSize) {
-            result = proxySlot.page();
-            break;
-          }
+    for (int priority = 0; priority <= 1; priority++) {
+      if (stack.isStackable()) {
+        int mergePage = this.findAvailableSlot(stack, priority, true);
+        if (mergePage != -1) {
+          return mergePage;
         }
       }
-    }
-
-    if (!stack.isEmpty() && result == -1) {
-
-      for (ProxySlot proxySlot : this.proxySlots) {
-        Slot slot1 = proxySlot.slot();
-        ItemStack itemstack1 = slot1.getItem();
-        if (itemstack1.isEmpty() && slot1.mayPlace(stack)) {
-          result = proxySlot.page();
-          break;
-        }
+      int emptyPage = this.findAvailableSlot(stack, priority, false);
+      if (emptyPage != -1) {
+        return emptyPage;
       }
     }
-    return result;
+    return -1;
+  }
+
+  private int findAvailableSlot(ItemStack stack, int priority, boolean merge) {
+    for (ProxySlot proxySlot : this.proxySlots) {
+      if (!(proxySlot.slot() instanceof CurioSlot curioSlot)
+          || CurioEquipTargeting.priority(curioSlot.getIdentifier()) != priority) {
+        continue;
+      }
+
+      Slot slot = proxySlot.slot();
+      ItemStack existing = slot.getItem();
+      if (merge) {
+        if (!this.canMergeInto(slot, stack)) {
+          continue;
+        }
+      } else if (!existing.isEmpty() || !slot.mayPlace(stack)) {
+        continue;
+      }
+      return proxySlot.page();
+    }
+    return -1;
   }
 
   @Nonnull
@@ -559,5 +590,8 @@ public class CuriosContainer extends RecipeBookMenu<RecipeInput, Recipe<RecipeIn
 
   private record ProxySlot(int page, Slot slot) {
 
+  }
+
+  private record IndexedCurioSlot(int index, CurioSlot slot) {
   }
 }
