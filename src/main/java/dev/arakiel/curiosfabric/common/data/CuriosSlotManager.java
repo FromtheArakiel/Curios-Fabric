@@ -47,8 +47,8 @@ import dev.arakiel.curiosfabric.api.type.capability.ICurio;
 import dev.arakiel.curiosfabric.common.CuriosFabricConfig;
 import dev.arakiel.curiosfabric.common.util.CuriosConditions;
 import dev.arakiel.curiosfabric.common.slottype.SlotType;
-import dev.arakiel.curiosfabric.compat.CompatibilityRuntime;
-import dev.arakiel.curiosfabric.compat.contribution.slot.SlotDataDirectory;
+import dev.arakiel.curiosfabric.common.extension.CurioExtensions;
+import dev.arakiel.curiosfabric.common.extension.SlotDataDirectory;
 
 public class CuriosSlotManager extends SimpleJsonResourceReloadListener
     implements IdentifiableResourceReloadListener {
@@ -75,7 +75,7 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
     List<DataDirectory> result = new ArrayList<>();
     result.add(new DataDirectory(
         CuriosFabricConstants.MOD_ID + "/slots", SlotSource.CURIOSFABRIC, false));
-    for (SlotDataDirectory directory : CompatibilityRuntime.slotDataDirectories()) {
+    for (SlotDataDirectory directory : CurioExtensions.slotDataDirectories()) {
       if (directory.path().endsWith("/slots")
           && result.stream().noneMatch(value -> value.path().equals(directory.path()))) {
         result.add(new DataDirectory(
@@ -143,7 +143,7 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
           SlotSource source = sourceMap.getOrDefault(
               resourcelocation, SlotSource.CURIOSFABRIC);
           String nativeId = nativeMap.getOrDefault(resourcelocation, false)
-              ? CompatibilityRuntime.nativeMappedId(source, id).orElse(null) : null;
+              ? CurioExtensions.nativeMappedId(source, id).orElse(null) : null;
           final String mappingId = nativeId == null ? id : nativeId;
           final String slotId = nativeId == null
               ? (source == SlotSource.CURIOSFABRIC
@@ -182,7 +182,7 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
         SlotSource source = sourceMap.getOrDefault(
             resourcelocation, SlotSource.CURIOSFABRIC);
         String nativeId = nativeMap.getOrDefault(resourcelocation, false)
-            ? CompatibilityRuntime.nativeMappedId(source, id).orElse(null) : null;
+            ? CurioExtensions.nativeMappedId(source, id).orElse(null) : null;
         final String mappingId = nativeId == null ? id : nativeId;
         final String slotId = nativeId == null
             ? (source == SlotSource.CURIOSFABRIC
@@ -327,7 +327,7 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
         }
       }
       for (SlotSource source : SlotSource.values()) {
-        String nativeId = CompatibilityRuntime.nativeMappedId(source, location.getPath())
+        String nativeId = CurioExtensions.nativeMappedId(source, location.getPath())
             .orElse(null);
         if (nativeId != null && this.slots.containsKey(nativeId)) {
           return Optional.of(this.slots.get(nativeId));

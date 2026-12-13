@@ -222,6 +222,7 @@ public class CuriosScreen extends EffectRenderingInventoryScreen<CuriosContainer
       this.renderBackground(guiGraphics);
       this.recipeBookGui.render(guiGraphics, mouseX, mouseY, partialTicks);
     } else {
+      this.renderBackground(guiGraphics);
       this.recipeBookGui.render(guiGraphics, mouseX, mouseY, partialTicks);
       super.render(guiGraphics, mouseX, mouseY, partialTicks);
       this.recipeBookGui.renderGhostRecipe(

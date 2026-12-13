@@ -39,7 +39,7 @@ import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncData;
 import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncModifiers;
 import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncRender;
 import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncStack;
-import dev.arakiel.curiosfabric.compat.CompatibilityRuntime;
+import dev.arakiel.curiosfabric.common.extension.CurioExtensions;
 import dev.arakiel.curiosfabric.server.command.CurioArgumentType;
 
 public class CuriosFabricClientPackets {
@@ -57,6 +57,7 @@ public class CuriosFabricClientPackets {
         icons.put(entry.getKey(), entry.getValue());
         slotIds.add(entry.getKey());
       }
+      CurioExtensions.iconsUpdated(icons);
       CuriosSlotManager.CLIENT.setIcons(icons);
     }
     CurioArgumentType.slotIds = slotIds;
@@ -190,7 +191,7 @@ public class CuriosFabricClientPackets {
   public static void handle(final SPacketSyncData data) {
     CuriosSlotManager.applySyncPacket(data.slotData);
     CuriosEntityManager.applySyncPacket(data.entityData);
-    CompatibilityRuntime.refreshClient("client_sync", false);
+    CurioExtensions.refresh(true, "client_sync", false);
   }
 
   public static void handle(final SPacketSyncCurios data) {

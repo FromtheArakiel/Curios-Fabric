@@ -22,9 +22,9 @@ import dev.arakiel.curiosfabric.common.CuriosFabricRegistry;
 import dev.arakiel.curiosfabric.common.data.CuriosEntityManager;
 import dev.arakiel.curiosfabric.common.data.CuriosSlotManager;
 import dev.arakiel.curiosfabric.common.event.CuriosFabricEventHandler;
+import dev.arakiel.curiosfabric.common.extension.CurioExtensions;
 import dev.arakiel.curiosfabric.common.integration.CuriosIntegrations;
 import dev.arakiel.curiosfabric.common.network.NetworkHandler;
-import dev.arakiel.curiosfabric.compat.CompatibilityRuntime;
 import dev.arakiel.curiosfabric.server.SlotHelper;
 import dev.arakiel.curiosfabric.server.command.CurioArgumentType;
 import dev.arakiel.curiosfabric.server.command.CuriosFabricCommand;
@@ -51,6 +51,7 @@ public class CuriosFabric implements ModInitializer {
     GeminiEvents.init();
     CuriosFabricRegistry.init();
     CuriosFabricConfig.load();
+    CurioExtensions.initialize(false);
     CuriosIntegrations.setup();
     CuriosApi.setCuriosHelper(new CuriosHelper());
 
@@ -61,7 +62,7 @@ public class CuriosFabric implements ModInitializer {
 
     GeminiEvents.listen(ServerLifecycleEvent.class, event -> {
       if (event.getStage() == ServerLifecycleEvent.Stage.STARTING) {
-        CompatibilityRuntime.refresh("server_starting", false);
+        CurioExtensions.refresh("server_starting", false);
         CuriosApi.setSlotHelper(new SlotHelper());
         Set<String> slotIds = new HashSet<>();
 
@@ -73,12 +74,11 @@ public class CuriosFabric implements ModInitializer {
       } else if (event.getStage() == ServerLifecycleEvent.Stage.STARTED) {
         // Data packs are complete at this point. Merge again in case a bridge exposed only its
         // built-in metadata during SERVER_STARTING.
-        CompatibilityRuntime.refresh("server_started", false);
+        CurioExtensions.refresh("server_started", false);
         refreshSlotHelperTypes();
       } else if (event.getStage() == ServerLifecycleEvent.Stage.STOPPED) {
         CuriosApi.setSlotHelper(null);
-        CompatibilityRuntime.invalidate(
-            dev.arakiel.curiosfabric.compat.core.contract.BridgeInvalidationReason.SERVER_STOP);
+        CurioExtensions.invalidate(false, "server_stop");
       }
     });
     ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, manager, success) -> {
@@ -108,7 +108,7 @@ public class CuriosFabric implements ModInitializer {
       public Collection<ResourceLocation> getFabricDependencies() {
         List<ResourceLocation> dependencies =
             new java.util.ArrayList<>(List.of(CuriosSlotManager.ID, CuriosEntityManager.ID));
-        dependencies.addAll(CompatibilityRuntime.resourceDependencies());
+        dependencies.addAll(CurioExtensions.resourceDependencies());
         return dependencies;
       }
 
@@ -125,7 +125,7 @@ public class CuriosFabric implements ModInitializer {
    * Re-reads all compatibility bridges after the data pack tags have been bound.
    */
   private static void refreshCompatBridges(String reason, boolean authoritative) {
-    CompatibilityRuntime.refresh(reason, authoritative);
+    CurioExtensions.refresh(reason, authoritative);
   }
 
   private static void refreshSlotHelperTypes() {

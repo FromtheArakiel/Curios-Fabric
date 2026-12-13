@@ -41,8 +41,8 @@ import java.util.List;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
 import dev.arakiel.curiosfabric.common.util.CuriosConditions;
-import dev.arakiel.curiosfabric.compat.CompatibilityRuntime;
-import dev.arakiel.curiosfabric.compat.contribution.slot.SlotDataDirectory;
+import dev.arakiel.curiosfabric.common.extension.CurioExtensions;
+import dev.arakiel.curiosfabric.common.extension.SlotDataDirectory;
 
 public class CuriosEntityManager extends SimpleJsonResourceReloadListener
     implements IdentifiableResourceReloadListener {
@@ -67,7 +67,7 @@ public class CuriosEntityManager extends SimpleJsonResourceReloadListener
   private static List<String> directories() {
     List<String> result = new java.util.ArrayList<>();
     result.add(CuriosFabricConstants.MOD_ID + "/entities");
-    for (SlotDataDirectory directory : CompatibilityRuntime.slotDataDirectories()) {
+    for (SlotDataDirectory directory : CurioExtensions.slotDataDirectories()) {
       if (directory.path().endsWith("/entities") && !result.contains(directory.path())) {
         result.add(directory.path());
       }

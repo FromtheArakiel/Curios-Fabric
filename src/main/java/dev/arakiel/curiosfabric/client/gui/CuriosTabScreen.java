@@ -89,6 +89,7 @@ public class CuriosTabScreen extends AbstractContainerScreen<CuriosTabMenu>
       }
     }
     isRenderButtonHovered = false;
+    renderBackground(graphics);
     super.render(graphics, mouseX, mouseY, partialTick);
     for (RenderButton renderButton : renderButtons) {
       renderButton.renderButtonOverlay(graphics, mouseX, mouseY, partialTick);

@@ -16,28 +16,19 @@ loom {
 		server {
 			vmArg "-Xmx4G"
 		}
-		trinketsServer {
-			server()
-			configName = "Curios Fabric - Trinkets Smoke Server"
-			runDir "run/trinkets-server"
-			vmArg "-Xmx4G"
-			vmArg "-Duser.language=en"
-			vmArg "-Duser.country=US"
-			vmArg "-Duser.timezone=UTC"
-			programArg "nogui"
-		}
 	}
 }
 
 // Third-party mod jars are supplied from the local "libs" folder so the project
-// stays buildable without extra remote maven repositories.
-def localMod = { String name -> files("libs/${name}") }
-def optionalLocalMod = { String path ->
-	def jar = file(path)
-	jar.exists() ? files(jar) : files()
-}
-def trinketsServerOnly = gradle.startParameter.taskNames.any {
-	it.split(':').last().equalsIgnoreCase("runTrinketsServer")
+// stays buildable without extra remote maven repositories. These jars are part
+// of the build contract, so a missing file should fail with its exact path
+// instead of silently producing a broken compile classpath.
+def localMod = { String path ->
+	def jar = file("libs/${path}")
+	if (!jar.isFile()) {
+		throw new GradleException("Missing required local dependency: ${jar}")
+	}
+	files(jar)
 }
 
 repositories {
@@ -59,59 +50,24 @@ dependencies {
 	// components. It also embeds its own NightConfig runtime libraries.
 	modImplementation localMod("gemini-mini-${project.gemini_version}.jar")
 
-	// Optional integration targets. Only jars that are present are added, so a fresh checkout can
-	// still configure Gradle before every compatibility jar has been supplied.
-	modCompileOnly optionalLocalMod("libs/accessories-fabric-${project.accessories_version}.jar")
-	modCompileOnly optionalLocalMod("libs/trinkets-${project.trinkets_version}.jar")
-	modCompileOnly optionalLocalMod("libs/curios-forge-5.14.1+1.20.1.jar")
-	modCompileOnly optionalLocalMod("libs/others/aether-${project.aether_version}.jar")
-	modCompileOnly optionalLocalMod("libs/others/jei-${project.jei_version}.jar")
-	modCompileOnly optionalLocalMod("libs/dev/owo-lib-${project.owo_version}.jar")
-	modCompileOnly optionalLocalMod("libs/modmenu-${project.modmenu_version}.jar")
-	modCompileOnly optionalLocalMod("libs/cloth-config-${project.cloth_config_version}.jar")
-	modCompileOnly optionalLocalMod("libs/architectury-${project.architectury_version}.jar")
+	// Optional at runtime, but required while compiling the integration classes.
+	modCompileOnly localMod("others/jei-${project.jei_version}.jar")
+	modCompileOnly localMod("modmenu-${project.modmenu_version}.jar")
 
 	// Loom does not expose the classes of nested JiJ payloads from local file dependencies on
 	// the development compile classpath. The payloads are kept as real jars in libs/dev so their
 	// APIs remain available without copying classes into this project.
-	modCompileOnly optionalLocalMod("libs/dev/gemini-component-mini-${project.gemini_version}.jar")
-	modCompileOnly optionalLocalMod("libs/dev/gemini-config-${project.gemini_version}.jar")
-	modCompileOnly optionalLocalMod("libs/dev/gemini-event-mini-${project.gemini_version}.jar")
-	modCompileOnly optionalLocalMod("libs/dev/gemini-integration-${project.gemini_version}.jar")
-	modCompileOnly optionalLocalMod("libs/dev/gemini-network-${project.gemini_version}.jar")
-	modCompileOnly optionalLocalMod("libs/dev/gemini-tab-${project.gemini_version}.jar")
-	modCompileOnly optionalLocalMod("libs/dev/cardinal-components-base-5.2.0.jar")
-	modCompileOnly optionalLocalMod("libs/dev/cardinal-components-entity-5.2.0.jar")
-	modCompileOnly optionalLocalMod("libs/dev/endec-0.1.8.jar")
-	modCompileOnly optionalLocalMod("libs/dev/gson-0.1.5.jar")
-	modCompileOnly optionalLocalMod("libs/dev/netty-0.1.4.jar")
+	modCompileOnly localMod("dev/gemini-component-mini-${project.gemini_version}.jar")
+	modCompileOnly localMod("dev/gemini-config-${project.gemini_version}.jar")
+	modCompileOnly localMod("dev/gemini-event-mini-${project.gemini_version}.jar")
+	modCompileOnly localMod("dev/gemini-integration-${project.gemini_version}.jar")
+	modCompileOnly localMod("dev/gemini-network-${project.gemini_version}.jar")
+	modCompileOnly localMod("dev/gemini-tab-${project.gemini_version}.jar")
 
-	// Development runtimes for optional compatibility testing. They remain optional for consumers.
-	modLocalRuntime optionalLocalMod("libs/trinkets-${project.trinkets_version}.jar")
-	if (trinketsServerOnly) {
-		modLocalRuntime optionalLocalMod("libs/dev/cardinal-components-base-5.2.0.jar")
-		modLocalRuntime optionalLocalMod("libs/dev/cardinal-components-entity-5.2.0.jar")
-		modLocalRuntime optionalLocalMod(
-				"libs/dev/gemini-component-mini-${project.gemini_version}.jar")
-		modLocalRuntime optionalLocalMod("libs/dev/gemini-config-${project.gemini_version}.jar")
-		modLocalRuntime optionalLocalMod(
-				"libs/dev/gemini-event-mini-${project.gemini_version}.jar")
-		modLocalRuntime optionalLocalMod(
-				"libs/dev/gemini-integration-${project.gemini_version}.jar")
-		modLocalRuntime optionalLocalMod("libs/dev/gemini-network-${project.gemini_version}.jar")
-		modLocalRuntime optionalLocalMod("libs/dev/gemini-tab-${project.gemini_version}.jar")
-		modLocalRuntime optionalLocalMod("libs/dev/core-3.8.0.jar")
-		modLocalRuntime optionalLocalMod("libs/dev/toml-3.8.0.jar")
-	} else {
-		modLocalRuntime optionalLocalMod("libs/accessories-fabric-${project.accessories_version}.jar")
-		modLocalRuntime optionalLocalMod("libs/others/aether-${project.aether_version}.jar")
-		modLocalRuntime optionalLocalMod("libs/others/jei-${project.jei_version}.jar")
-		modLocalRuntime optionalLocalMod(
-				"libs/others/mezz_config-${project.mezz_config_version}.jar")
-		modLocalRuntime optionalLocalMod(
-				"libs/others/cloth-config-${project.cloth_config_version}.jar")
-		modLocalRuntime optionalLocalMod("libs/dev/owo-lib-${project.owo_version}.jar")
-	}
+	// The normal development server still needs the optional integrations that are
+	// already present in this workspace.
+	modLocalRuntime localMod("others/jei-${project.jei_version}.jar")
+	modLocalRuntime localMod("others/mezz_config-${project.mezz_config_version}.jar")
 
 	testImplementation platform("org.junit:junit-bom:${project.junit_version}")
 	testImplementation 'org.junit.jupiter:junit-jupiter'
