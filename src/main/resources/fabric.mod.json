@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
+  "authors": [
+    "${mod_authors}"
+  ],
+  "license": "${mod_license}",
+  "icon": "curiosfabric_compat_icon.png",
+  "environment": "*",
+  "mixins": [
+    "curiosfabric.compat.mixins.json",
+    "curiosfabric.trinkets.mixins.json",
+    "curiosfabric.forgecurios.mixins.json",
+    "curiosfabric.accessories.mixins.json"
+  ],
+  "accessWidener": "curiosfabric_compat.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*",
+    "gemini": ">=2.0.0",
+    "curiosfabric": ">=${version}"
+  },
+  "suggests": {
+    "accessories": ">=1.0.0-beta.49",
+    "trinkets": ">=3.7.2"
+  }
+}

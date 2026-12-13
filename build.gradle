@@ -1,0 +1,147 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+	id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = "${mod_id}-${minecraft_version}"
+}
+
+loom {
+	accessWidenerPath = file('src/main/resources/curiosfabric_compat.accesswidener')
+	runs {
+		trinketsServer {
+			server()
+			configName = "Curios Fabric Compat - Trinkets Smoke Server"
+			runDir "../1.20.1/run/trinkets-server"
+			vmArg "-Xmx4G"
+			vmArg "-Duser.language=en"
+			vmArg "-Duser.country=US"
+			vmArg "-Duser.timezone=UTC"
+			programArg "nogui"
+		}
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+def localMod = { String path ->
+	def target = file("libs/${path}")
+	if (!target.isFile()) {
+		throw new GradleException("Missing required local dependency: ${target}")
+	}
+	files(target)
+}
+def coreJar = file(
+		"libs/core/curiosfabric-fabric-${minecraft_version}-${core_version}.jar")
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	compileOnly 'org.jetbrains:annotations:24.1.0'
+	compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+	compileOnly 'org.ow2.asm:asm:9.9.1'
+
+	// The compat mod is compiled as a Fabric mod against the already built core jar.
+	// Build 1.20.1 first so the core extension SPI is available here.
+	modCompileOnly files(coreJar)
+
+	modCompileOnly localMod("gemini-mini-${project.gemini_version}.jar")
+	modCompileOnly localMod("dev/gemini-component-mini-${project.gemini_version}.jar")
+	modCompileOnly localMod("dev/gemini-config-${project.gemini_version}.jar")
+	modCompileOnly localMod("dev/gemini-event-mini-${project.gemini_version}.jar")
+	modCompileOnly localMod("dev/gemini-integration-${project.gemini_version}.jar")
+	modCompileOnly localMod("dev/gemini-network-${project.gemini_version}.jar")
+	modCompileOnly localMod("dev/gemini-tab-${project.gemini_version}.jar")
+	modCompileOnly localMod("dev/endec-0.1.8.jar")
+	modCompileOnly localMod("dev/gson-0.1.5.jar")
+	modCompileOnly localMod("dev/netty-0.1.4.jar")
+
+	modCompileOnly localMod(
+			"accessories-fabric-${project.accessories_version}.jar")
+	modCompileOnly localMod("trinkets-${project.trinkets_version}.jar")
+	modCompileOnly localMod(
+			"curios-forge-${project.curios_forge_version}.jar")
+	modCompileOnly localMod("others/aether-${project.aether_version}.jar")
+	modCompileOnly localMod("dev/owo-lib-${project.owo_version}.jar")
+	modCompileOnly localMod(
+			"others/cloth-config-${project.cloth_config_version}-fabric.jar")
+
+	// The standalone compatibility smoke server loads the core as an installed
+	// mod and supplies the same extracted JiJ payloads that Loom cannot expose
+	// through a local parent jar in a development run.
+	modLocalRuntime files(coreJar)
+	modLocalRuntime localMod("gemini-mini-${project.gemini_version}.jar")
+	modLocalRuntime localMod("dev/gemini-component-mini-${project.gemini_version}.jar")
+	modLocalRuntime localMod("dev/gemini-config-${project.gemini_version}.jar")
+	modLocalRuntime localMod("dev/gemini-event-mini-${project.gemini_version}.jar")
+	modLocalRuntime localMod("dev/gemini-integration-${project.gemini_version}.jar")
+	modLocalRuntime localMod("dev/gemini-network-${project.gemini_version}.jar")
+	modLocalRuntime localMod("dev/gemini-tab-${project.gemini_version}.jar")
+	modLocalRuntime localMod("dev/core-3.8.0.jar")
+	modLocalRuntime localMod("dev/toml-3.8.0.jar")
+	modLocalRuntime localMod("trinkets-${project.trinkets_version}.jar")
+	modLocalRuntime localMod("dev/cardinal-components-base-5.2.0.jar")
+	modLocalRuntime localMod("dev/cardinal-components-entity-5.2.0.jar")
+
+	testImplementation platform("org.junit:junit-bom:${project.junit_version}")
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testImplementation files(sourceSets.main.compileClasspath)
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+processResources {
+	def props = [
+			version          : project.mod_version,
+			minecraft_version: project.minecraft_version,
+			mod_id           : project.mod_id,
+			mod_name         : project.mod_name,
+			mod_description  : project.mod_description,
+			mod_authors      : project.mod_authors,
+			mod_license      : project.mod_license
+	]
+	inputs.properties props
+
+	filesMatching('fabric.mod.json') {
+		expand props
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 17
+	it.options.encoding = 'UTF-8'
+	it.options.compilerArgs += ['-Xlint:-removal', '-Xmaxerrs', '1000']
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}
+
+java {
+	withSourcesJar()
+
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(17)
+	}
+
+	sourceCompatibility = JavaVersion.VERSION_17
+	targetCompatibility = JavaVersion.VERSION_17
+}
+
+publishing {
+	publications {
+		create('mavenJava', MavenPublication) {
+			from components.java
+		}
+	}
+	repositories {
+	}
+}
