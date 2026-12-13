@@ -10,7 +10,7 @@ import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
 import dev.arakiel.curiosfabric.api.type.SlotSource;
 import dev.arakiel.curiosfabric.common.data.CuriosSlotManager;
-import dev.arakiel.curiosfabric.compat.CompatibilityRuntime;
+import dev.arakiel.curiosfabric.common.extension.CurioExtensions;
 
 /** Resolves slot names through the language namespace of their source implementation. */
 public final class SlotLanguage {
@@ -50,13 +50,13 @@ public final class SlotLanguage {
   }
 
   static String theoreticalKey(ISlotType slot) {
-    return CompatibilityRuntime.translationKey(
+    return CurioExtensions.translationKey(
         slot.getIdentifier(), slot.getMappingIdentifier(), slot.getSource());
   }
 
   static String theoreticalKey(String slotId, SlotSource source) {
     SlotSource effective = source == null ? SlotSource.CURIOSFABRIC : source;
-    return CompatibilityRuntime.translationKey(slotId, slotId, effective);
+    return CurioExtensions.translationKey(slotId, slotId, effective);
   }
 
   private static Optional<ISlotType> findSlot(String slotId) {

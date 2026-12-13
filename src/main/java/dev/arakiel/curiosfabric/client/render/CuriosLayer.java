@@ -14,8 +14,8 @@ import dev.arakiel.curiosfabric.api.SlotContext;
 import dev.arakiel.curiosfabric.api.client.CuriosRendererRegistry;
 import dev.arakiel.curiosfabric.api.client.ICurioRenderer;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
-import dev.arakiel.curiosfabric.compat.CompatibilityRuntime;
 import dev.arakiel.curiosfabric.api.type.inventory.IDynamicStackHandler;
+import dev.arakiel.curiosfabric.common.extension.CurioExtensions;
 
 public class CuriosLayer<T extends LivingEntity, M extends EntityModel<T>> extends
     RenderLayer<T, M> {
@@ -66,7 +66,7 @@ public class CuriosLayer<T extends LivingEntity, M extends EntityModel<T>> exten
                     renderLayerParent.getModel(), renderLayerParent, matrixStack, renderTypeBuffer,
                     light, livingEntity, limbSwing, limbSwingAmount, partialTicks, ageInTicks,
                     netHeadYaw, headPitch};
-                CompatibilityRuntime.render(slotType, finalStack, slotContext, arguments);
+                CurioExtensions.render(slotType, finalStack, slotContext, arguments);
               }
             }
           }

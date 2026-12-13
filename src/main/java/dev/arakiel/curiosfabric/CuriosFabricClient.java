@@ -19,6 +19,7 @@ import dev.arakiel.curiosfabric.client.gui.GuiEventHandler;
 import dev.arakiel.curiosfabric.client.render.CuriosLayer;
 import dev.arakiel.curiosfabric.client.tab.CuriosTabClient;
 import dev.arakiel.curiosfabric.common.CuriosFabricRegistry;
+import dev.arakiel.curiosfabric.common.extension.CurioExtensions;
 
 /**
  * Client entry point of the Fabric build.
@@ -32,13 +33,14 @@ public class CuriosFabricClient implements ClientModInitializer {
   @Override
   public void onInitializeClient() {
     CuriosFabricClientConfig.load();
+    CurioExtensions.initialize(true);
     CuriosApi.setIconHelper(new IconHelper());
 
     KeyBindingHelper.registerKeyBinding(KeyRegistry.openCurios);
     ClientEventHandler.register();
     GuiEventHandler.register();
     ClientPlayConnectionEvents.DISCONNECT.register(
-        (handler, client) -> dev.arakiel.curiosfabric.compat.CompatibilityRuntime.invalidateClient());
+        (handler, client) -> CurioExtensions.invalidate(true, "client_disconnect"));
     LivingEntityFeatureRendererRegistrationCallback.EVENT.register(
         (entityType, entityRenderer, registrationHelper, context) -> {
           if (entityRenderer instanceof PlayerRenderer playerRenderer) {

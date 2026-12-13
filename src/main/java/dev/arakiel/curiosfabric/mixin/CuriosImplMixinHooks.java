@@ -42,9 +42,9 @@ import dev.arakiel.curiosfabric.common.capability.CurioInventoryCapability;
 import dev.arakiel.curiosfabric.common.capability.ItemizedCurioCapability;
 import dev.arakiel.curiosfabric.common.data.CuriosEntityManager;
 import dev.arakiel.curiosfabric.common.data.CuriosSlotManager;
+import dev.arakiel.curiosfabric.common.extension.CurioExtensions;
 import dev.arakiel.curiosfabric.common.network.NetworkHandler;
 import dev.arakiel.curiosfabric.common.network.server.SPacketBreak;
-import dev.arakiel.curiosfabric.compat.CompatibilityRuntime;
 
 /**
  * Holds the actual implementations of the {@link CuriosApi} methods.
@@ -117,7 +117,7 @@ public class CuriosImplMixinHooks {
                                      Map<String, ISlotType> allSlots,
                                      LivingEntity entity, boolean client) {
 
-    for (String slotId : CompatibilityRuntime.slotsForItem(stack, entity, client)) {
+    for (String slotId : CurioExtensions.slotsForItem(stack, entity, client)) {
       for (Map.Entry<String, ISlotType> entry : allSlots.entrySet()) {
         if (entry.getValue().getMappingIdentifier().equals(slotId)) {
           result.putIfAbsent(entry.getKey(), entry.getValue());
@@ -156,7 +156,7 @@ public class CuriosImplMixinHooks {
     }
 
     if (curioItem == null) {
-      curioItem = CompatibilityRuntime.resolveItemBehavior(stack).orElse(null);
+      curioItem = CurioExtensions.resolveItemBehavior(stack).orElse(null);
     }
 
     if (curioItem != null && curioItem.hasCurioCapability(stack)) {
@@ -204,7 +204,7 @@ public class CuriosImplMixinHooks {
 
       // tags
       if (stack.getTags()
-          .anyMatch(tagKey -> CompatibilityRuntime.isSlotNamespace(
+          .anyMatch(tagKey -> CurioExtensions.isSlotNamespace(
               tagKey.location().getNamespace()))) {
         return true;
       }
@@ -249,7 +249,7 @@ public class CuriosImplMixinHooks {
             AttributeModifier.Operation operation = attributeModifier.operation();
             double amount = attributeModifier.amount();
 
-            if (CompatibilityRuntime.isSlotNamespace(rl.getNamespace())) {
+            if (CurioExtensions.isSlotNamespace(rl.getNamespace())) {
               String identifier1 = rl.getPath();
               LivingEntity livingEntity = slotContext.entity();
               boolean clientSide = livingEntity == null || livingEntity.level().isClientSide();
@@ -376,8 +376,8 @@ public class CuriosImplMixinHooks {
               return true;
             }
             // Items that a Neoforge mod assigned through the old "#curios:<slot>" tag.
-            return CompatibilityRuntime.matchesItemSlot(id, stack, false)
-                || CompatibilityRuntime.matchesItemSlot("curio", stack, false);
+            return CurioExtensions.matchesItemSlot(id, stack, null, false)
+                || CurioExtensions.matchesItemSlot("curio", stack, null, false);
           });
     }
   }
