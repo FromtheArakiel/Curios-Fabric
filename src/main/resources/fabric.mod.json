@@ -8,7 +8,6 @@
     "${mod_authors}"
   ],
   "license": "${mod_license}",
-  "icon": "curiosfabric_compat_icon.png",
   "environment": "*",
   "mixins": [
     "curiosfabric.compat.mixins.json",

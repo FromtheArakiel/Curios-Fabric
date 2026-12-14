@@ -7,24 +7,28 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.compat.modules.neoforgecurios.api.NeoforgeCuriosApiFacade;
+import top.theillusivec4.curios.api.type.util.ICuriosHelper;
+import top.theillusivec4.curios.api.type.util.IIconHelper;
+import top.theillusivec4.curios.api.type.util.ISlotHelper;
 
 /** Lazily installs the real foreign static API services before third-party callers observe null. */
 @Mixin(targets = "top.theillusivec4.curios.api.CuriosApi", remap = false)
 public class NeoforgeCuriosApiServicesMixin {
 
   @Shadow
-  private static Object curiosHelper;
+  private static ICuriosHelper curiosHelper;
 
   @Shadow
-  private static Object slotHelper;
+  private static ISlotHelper slotHelper;
 
   @Shadow
-  private static Object iconHelper;
+  private static IIconHelper iconHelper;
 
   @Inject(method = "getCuriosHelper", at = @At("RETURN"), cancellable = true, remap = false)
-  private static void curiosfabric$getCuriosHelper(CallbackInfoReturnable<Object> result) {
+  private static void curiosfabric$getCuriosHelper(
+      CallbackInfoReturnable<ICuriosHelper> result) {
     if (curiosHelper == null) {
-      curiosHelper = NeoforgeCuriosApiFacade.createForeignCuriosHelper();
+      curiosHelper = (ICuriosHelper) NeoforgeCuriosApiFacade.createForeignCuriosHelper();
     }
     if (curiosHelper != null) {
       result.setReturnValue(curiosHelper);
@@ -32,9 +36,10 @@ public class NeoforgeCuriosApiServicesMixin {
   }
 
   @Inject(method = "getSlotHelper", at = @At("RETURN"), cancellable = true, remap = false)
-  private static void curiosfabric$getSlotHelper(CallbackInfoReturnable<Object> result) {
+  private static void curiosfabric$getSlotHelper(
+      CallbackInfoReturnable<ISlotHelper> result) {
     if (slotHelper == null) {
-      slotHelper = NeoforgeCuriosApiFacade.createForeignSlotHelper();
+      slotHelper = (ISlotHelper) NeoforgeCuriosApiFacade.createForeignSlotHelper();
     }
     if (slotHelper != null) {
       result.setReturnValue(slotHelper);
@@ -42,12 +47,13 @@ public class NeoforgeCuriosApiServicesMixin {
   }
 
   @Inject(method = "getIconHelper", at = @At("RETURN"), cancellable = true, remap = false)
-  private static void curiosfabric$getIconHelper(CallbackInfoReturnable<Object> result) {
+  private static void curiosfabric$getIconHelper(
+      CallbackInfoReturnable<IIconHelper> result) {
     if (!CuriosFabricConstants.IS_CLIENT) {
       return;
     }
     if (iconHelper == null) {
-      iconHelper = NeoforgeCuriosApiFacade.createForeignIconHelper();
+      iconHelper = (IIconHelper) NeoforgeCuriosApiFacade.createForeignIconHelper();
     }
     if (iconHelper != null) {
       result.setReturnValue(iconHelper);
