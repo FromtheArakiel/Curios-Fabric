@@ -195,6 +195,28 @@ public final class CompatibilityCoordinator {
             .orElse(CuriosFabricConstants.MOD_ID + ".identifier." + mappingId));
   }
 
+  public String modifierTranslationKey(
+      String slotId, String mappingId, SlotSource source) {
+    if (source == SlotSource.CURIOSFABRIC) {
+      return null;
+    }
+    return registry.all().stream()
+        .filter(bridge -> bridge.descriptor().source() == source)
+        .findFirst()
+        .map(bridge -> {
+          try {
+            return bridge.services().naming()
+                .modifierTranslationKey(slotId, mappingId, source);
+          } catch (Throwable throwable) {
+            CuriosFabricConstants.LOG.warn(
+                "Compatibility bridge {} failed modifier header naming",
+                bridge.descriptor().id(), throwable);
+            return null;
+          }
+        })
+        .orElse(null);
+  }
+
   public String rendererFallbackSlot(RendererQuery query) {
     BridgeContext bridgeContext = currentContext(
         query.client() ? BridgeSide.CLIENT : BridgeSide.SERVER,

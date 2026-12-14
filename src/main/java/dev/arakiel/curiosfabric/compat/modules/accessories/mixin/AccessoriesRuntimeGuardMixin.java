@@ -1,9 +1,12 @@
 package dev.arakiel.curiosfabric.compat.modules.accessories.mixin;
 
+import dev.arakiel.curiosfabric.compat.modules.accessories.api.AccessoriesCapabilityFacade;
+import io.wispforest.accessories.api.AccessoriesCapability;
 import io.wispforest.accessories.impl.AccessoriesEventHandler;
 import java.util.Collection;
 import java.util.List;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
@@ -22,6 +25,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Prevents Accessories' own inventory runtime from competing with CuriosFabric. */
 @Mixin(AccessoriesEventHandler.class)
 public abstract class AccessoriesRuntimeGuardMixin {
+
+  /**
+   * The public capability returns CuriosFabric container facades, while Accessories 1.20.1 casts
+   * those containers back to its concrete implementation during player revalidation.
+   */
+  @Inject(method = "revalidatePlayer", at = @At("HEAD"), cancellable = true)
+  private static void curiosfabric$skipAccessoriesRevalidation(
+      ServerPlayer player, CallbackInfo callback) {
+    if (AccessoriesCapability.get(player) instanceof AccessoriesCapabilityFacade) {
+      callback.cancel();
+    }
+  }
 
   @Inject(method = "onLivingEntityTick", at = @At("HEAD"), cancellable = true)
   private static void curiosfabric$skipAccessoriesTick(

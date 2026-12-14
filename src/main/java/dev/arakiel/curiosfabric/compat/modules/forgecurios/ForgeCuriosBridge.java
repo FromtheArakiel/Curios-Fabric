@@ -167,6 +167,12 @@ public final class ForgeCuriosBridge implements CompatibilityBridge {
       return source.translationKey(mappingId)
           .orElse("curiosfabric.identifier." + mappingId);
     }
+
+    @Override
+    public String modifierTranslationKey(
+        String slotId, String mappingId, SlotSource source) {
+      return "curios.modifiers." + mappingId;
+    }
   }
 
   private static final class Entities implements EntityBindingContributor {

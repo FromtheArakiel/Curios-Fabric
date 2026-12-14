@@ -5,6 +5,7 @@ import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.compat.contribution.render.RendererQuery;
 import io.wispforest.accessories.api.client.AccessoriesRendererRegistry;
 import io.wispforest.accessories.api.client.AccessoryRenderer;
+import io.wispforest.accessories.api.client.DefaultAccessoryRenderer;
 import io.wispforest.accessories.api.slot.SlotReference;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -33,7 +34,10 @@ final class AccessoriesRendererBackend {
     if (!renderer.shouldRender(query.slotContext().visible())) {
       return true;
     }
-    render(renderer, query, AccessoriesBridge.rendererArguments(query, reference));
+    SlotReference renderReference = renderer instanceof DefaultAccessoryRenderer
+        ? AccessoriesRendererSlots.defaultRendererReference(reference)
+        : reference;
+    render(renderer, query, AccessoriesBridge.rendererArguments(query, renderReference));
     return true;
   }
 

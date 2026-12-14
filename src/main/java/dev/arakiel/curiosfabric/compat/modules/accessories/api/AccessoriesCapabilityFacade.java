@@ -6,6 +6,7 @@ import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.api.SlotContext;
 import dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler;
 import dev.arakiel.curiosfabric.compat.modules.accessories.AccessoriesCompat;
+import io.wispforest.accessories.AccessoriesInternals;
 import io.wispforest.accessories.api.AccessoriesCapability;
 import io.wispforest.accessories.api.AccessoriesContainer;
 import io.wispforest.accessories.api.AccessoriesHolder;
@@ -17,6 +18,7 @@ import io.wispforest.accessories.api.slot.SlotEntryReference;
 import io.wispforest.accessories.api.slot.SlotReference;
 import io.wispforest.accessories.api.slot.SlotType;
 import io.wispforest.accessories.impl.AccessoryNestUtils;
+import io.wispforest.accessories.impl.AccessoriesHolderImpl;
 import it.unimi.dsi.fastutil.Pair;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -48,18 +50,31 @@ public final class AccessoriesCapabilityFacade implements AccessoriesCapability 
   private static final Map<LivingEntity, WeakReference<AccessoriesCapabilityFacade>> FACADES =
       new WeakHashMap<>();
   private final LivingEntity entity;
+  @Nullable
+  private volatile AccessoriesCapability upstream;
+  @Nullable
+  private volatile AccessoriesHolder fallbackHolder;
 
-  private AccessoriesCapabilityFacade(LivingEntity entity) {
+  private AccessoriesCapabilityFacade(
+      LivingEntity entity, @Nullable AccessoriesCapability upstream) {
     this.entity = entity;
+    this.upstream = upstream;
   }
 
   public static AccessoriesCapabilityFacade of(LivingEntity entity) {
+    return of(entity, null);
+  }
+
+  public static AccessoriesCapabilityFacade of(
+      LivingEntity entity, @Nullable AccessoriesCapability upstream) {
     synchronized (FACADES) {
       WeakReference<AccessoriesCapabilityFacade> reference = FACADES.get(entity);
       AccessoriesCapabilityFacade facade = reference == null ? null : reference.get();
       if (facade == null) {
-        facade = new AccessoriesCapabilityFacade(entity);
+        facade = new AccessoriesCapabilityFacade(entity, upstream);
         FACADES.put(entity, new WeakReference<>(facade));
+      } else if (upstream != null) {
+        facade.upstream = upstream;
       }
       return facade;
     }
@@ -78,7 +93,26 @@ public final class AccessoriesCapabilityFacade implements AccessoriesCapability 
 
   @Override
   public AccessoriesHolder getHolder() {
-    return AccessoriesHolder.get(entity);
+    AccessoriesCapability capability = upstream;
+    if (capability != null) {
+      return capability.getHolder();
+    }
+
+    AccessoriesHolder holder = fallbackHolder;
+    if (holder != null) {
+      return holder;
+    }
+    synchronized (this) {
+      holder = fallbackHolder;
+      if (holder == null) {
+        holder = AccessoriesInternals.getHolder(entity);
+        if (holder instanceof AccessoriesHolderImpl implementation) {
+          implementation.init(this);
+        }
+        fallbackHolder = holder;
+      }
+      return holder;
+    }
   }
 
   @Override

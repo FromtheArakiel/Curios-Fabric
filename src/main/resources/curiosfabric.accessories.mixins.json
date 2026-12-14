@@ -5,11 +5,11 @@
   "plugin": "dev.arakiel.curiosfabric.compat.mixin.CompatMixinPlugin",
   "mixins": [
     "AccessoriesCapabilityMixin",
-    "AccessoriesHolderContainmentMixin",
     "AccessoriesMenuGuardMixin",
     "AccessoriesRuntimeGuardMixin"
   ],
   "client": [
+    "AccessoriesButtonRegistrationMixin",
     "AccessoriesClientGuiMixin",
     "AccessoriesInventorySyncClientMixin",
     "AccessoriesRenderLayerMixin",

@@ -215,6 +215,13 @@ public final class AccessoriesCompat {
     return AccessoriesTranslation.fallbackKey(fallbackId);
   }
 
+  public static String modifierTranslationKey(String instanceId, boolean client) {
+    Definition definition = ensure(client).definitions.get(instanceId);
+    return definition == null
+        ? null
+        : AccessoriesTranslation.modifierKey(definition.upstreamName);
+  }
+
   public static Set<String> slotsFor(
       ItemStack stack, @Nullable LivingEntity entity, boolean client) {
     if (stack.isEmpty()) {
