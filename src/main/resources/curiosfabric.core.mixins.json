@@ -15,5 +15,8 @@
     "MixinPowderSnowBlock",
     "MixinSlotAttribute"
   ],
+  "client": [
+    "MixinAbstractContainerScreen"
+  ],
   "minVersion": "0.8"
 }
