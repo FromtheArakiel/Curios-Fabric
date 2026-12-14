@@ -4,3 +4,4 @@ run/
 *.log
 src/test/
 logs/
+crash/

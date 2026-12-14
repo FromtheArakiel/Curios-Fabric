@@ -2,7 +2,6 @@ package dev.arakiel.curiosfabric.compat.modules.forgecurios.mixin;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Optional;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -28,21 +27,21 @@ public class ForgeCuriosApiHooksMixin {
 
   @Inject(method = "getCuriosInventory", at = @At("HEAD"), cancellable = true)
   private static void curiosfabric$getCuriosInventory(LivingEntity livingEntity,
-                                                      CallbackInfoReturnable<Optional<?>> cir) {
+                                                      CallbackInfoReturnable<Object> cir) {
     Object bridged = ForgeCuriosApiFacade.inventory(livingEntity);
-
-    if (bridged != null) {
-      cir.setReturnValue(Optional.of(bridged));
+    Object result = ForgeCuriosApiFacade.wrapInForgeLazyOptional(bridged);
+    if (result != null) {
+      cir.setReturnValue(result);
     }
   }
 
   @Inject(method = "getCurio", at = @At("HEAD"), cancellable = true)
   private static void curiosfabric$getCurio(ItemStack stack,
-                                            CallbackInfoReturnable<Optional<?>> cir) {
+                                            CallbackInfoReturnable<Object> cir) {
     Object bridged = ForgeCuriosApiFacade.curio(stack);
-
-    if (bridged != null) {
-      cir.setReturnValue(Optional.of(bridged));
+    Object result = ForgeCuriosApiFacade.wrapInForgeLazyOptional(bridged);
+    if (result != null) {
+      cir.setReturnValue(result);
     }
   }
 

@@ -305,6 +305,47 @@ public final class ForgeCuriosApiFacade implements ForeignApiFacade {
     return createForeignHelper(ROOT + "client.IconHelper");
   }
 
+  /**
+   * Wraps a bridged value in the Forge edition's lazy optional type.
+   *
+   * <p>Forge Curios 5.14.1 returns {@code LazyOptional} from {@code getCurio} and
+   * {@code getCuriosInventory}; NeoForge Curios 9.x changed those methods to Java
+   * {@code Optional}. Keeping the wrapper in this facade avoids linking the mixin against Forge
+   * classes while preserving the 1.20.1 API contract.</p>
+   */
+  public static Object wrapInForgeLazyOptional(Object value) {
+    try {
+      Class<?> lazyOptional = CompatTargets.loadClass(
+          "net.minecraftforge.common.util.LazyOptional");
+      if (lazyOptional == null) {
+        return null;
+      }
+      if (lazyOptional.isInstance(value)) {
+        return value;
+      }
+      if (value == null) {
+        return ForgeCuriosAsm.staticInvoker(lazyOptional, "empty", new Object[0])
+            .invoke(null, new Object[0]);
+      }
+
+      Object supplier = ForgeCuriosAsm.proxy(
+          new String[]{"net.minecraftforge.common.util.NonNullSupplier"},
+          (name, returnType, parameters, args) -> "get".equals(name)
+              ? value
+              : ForeignProxy.defaultValue(returnType));
+      if (supplier == null) {
+        return null;
+      }
+      return ForgeCuriosAsm.staticInvoker(
+              lazyOptional, "of", new Object[]{supplier})
+          .invoke(null, new Object[]{supplier});
+    } catch (Throwable throwable) {
+      CuriosFabricConstants.LOG.error(
+          "Unable to create a bridged Forge Curios LazyOptional", throwable);
+      return null;
+    }
+  }
+
   private static Object createForeignHelper(String className) {
     try {
       Class<?> type = CompatTargets.loadClass(className);
@@ -681,6 +722,22 @@ public final class ForgeCuriosApiFacade implements ForeignApiFacade {
       return ours.findFirstCurio(item);
     }
     return ours.findFirstCurio(argumentFilter(args));
+  }
+
+  /**
+   * Resolves a Forge helper lookup directly against the core inventory.
+   *
+   * <p>{@code CuriosHelper.findFirstCurio} is on the key-binding and server validation hot path.
+   * Keeping it on the normal LazyOptional/proxy chain adds two compatibility boundaries that can
+   * turn a bridge conversion failure into an indistinguishable empty result. Returning the same
+   * Optional-based contract directly from core removes that silent failure mode.</p>
+   */
+  public static Object findFirstCurio(LivingEntity entity, Predicate<?> filter) {
+    ICuriosItemHandler ours = CuriosApi.getCuriosInventory(entity).orElse(null);
+    if (ours == null) {
+      return Optional.empty();
+    }
+    return slotResult(ours.findFirstCurio(predicate(filter)));
   }
 
   private static List<SlotResult> findCurios(ICuriosItemHandler ours, Object[] args) {

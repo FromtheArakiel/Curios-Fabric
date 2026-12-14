@@ -6,6 +6,7 @@
   "mixins": [
     "ForgeCuriosApiHooksMixin",
     "ForgeCuriosApiServicesMixin",
+    "ForgeCuriosHelperMixin",
     "ForgeCuriosClientMixin",
     "ForgeCuriosLegacySlotMixin",
     "ForgeCuriosModMixin",
