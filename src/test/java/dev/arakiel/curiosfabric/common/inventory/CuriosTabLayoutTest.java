@@ -1,6 +1,8 @@
 package dev.arakiel.curiosfabric.common.inventory;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.arakiel.curiosfabric.common.inventory.container.CuriosTabLayout;
 import java.util.List;
@@ -61,5 +63,22 @@ class CuriosTabLayoutTest {
   void negativePageStartsAtTheFirstSlot() {
     CuriosVisibleSlots.Entry entry = new CuriosVisibleSlots.Entry("ring", null, 0);
     assertEquals(List.of(entry), CuriosVisibleSlots.page(List.of(entry), -1));
+  }
+
+  @Test
+  void layoutComparisonTracksIdentifierOrderAndSlotIndex() {
+    List<CuriosVisibleSlots.Entry> first = List.of(
+        new CuriosVisibleSlots.Entry("ring", null, 0),
+        new CuriosVisibleSlots.Entry("ring", null, 1));
+    List<CuriosVisibleSlots.Entry> same = List.of(
+        new CuriosVisibleSlots.Entry("ring", null, 0),
+        new CuriosVisibleSlots.Entry("ring", null, 1));
+    List<CuriosVisibleSlots.Entry> resized = List.of(
+        new CuriosVisibleSlots.Entry("ring", null, 0),
+        new CuriosVisibleSlots.Entry("ring", null, 1),
+        new CuriosVisibleSlots.Entry("ring", null, 2));
+
+    assertTrue(CuriosVisibleSlots.sameLayout(first, same));
+    assertFalse(CuriosVisibleSlots.sameLayout(first, resized));
   }
 }

@@ -45,6 +45,22 @@ public final class CuriosVisibleSlots {
     return slots.subList(start, end);
   }
 
+  public static boolean sameLayout(List<Entry> first, List<Entry> second) {
+    if (first.size() != second.size()) {
+      return false;
+    }
+    for (int index = 0; index < first.size(); index++) {
+      Entry left = first.get(index);
+      Entry right = second.get(index);
+      if (left.index() != right.index()
+          || left.stacksHandler() != right.stacksHandler()
+          || !left.identifier().equals(right.identifier())) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   private static void append(List<Entry> result, String identifier,
                              ICurioStacksHandler stacksHandler) {
     if (!stacksHandler.isVisible()) {

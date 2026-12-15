@@ -45,6 +45,23 @@ class TabSystemSeparationTest {
   }
 
   @Test
+  void syncedSlotLayoutChangesRebuildTheCurrentTabMenuInPlace() throws Exception {
+    String packets = source(
+        "src/main/java/dev/arakiel/curiosfabric/common/network/client/CuriosFabricClientPackets.java");
+    String menu = source(
+        "src/main/java/dev/arakiel/curiosfabric/common/inventory/container/CuriosTabMenu.java");
+    String screen = source(
+        "src/main/java/dev/arakiel/curiosfabric/client/gui/CuriosTabScreen.java");
+    assertTrue(packets.contains("screen.syncLayout()"));
+    assertFalse(packets.contains("mc.setScreen(null)"));
+    assertTrue(menu.contains("implements ICuriosMenu"));
+    assertTrue(menu.contains("public void resetSlots()"));
+    assertFalse(screen.contains("this.rebuildWidgets()"));
+    assertTrue(screen.contains("this.removeOwnedWidgets()"));
+    assertTrue(screen.contains("ownedWidgets"));
+  }
+
+  @Test
   void tabMenuDoesNotCreateHiddenInventorySlots() throws Exception {
     String menu = source(
         "src/main/java/dev/arakiel/curiosfabric/common/inventory/container/CuriosTabMenu.java");

@@ -46,6 +46,14 @@ public interface CurioExtension {
     return null;
   }
 
+  /**
+   * Returns a legacy source-owned key for an equipped-slot header, when the mod providing the
+   * slot supplies one (for example {@code curios.modifiers.aether_gloves}).
+   */
+  default String modifierTranslationKey(String slotId, String mappingId, SlotSource source) {
+    return null;
+  }
+
   default Set<String> slotsForItem(ItemStack stack, LivingEntity entity, boolean client) {
     return Set.of();
   }

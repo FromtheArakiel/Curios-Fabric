@@ -3,6 +3,7 @@ package dev.arakiel.curiosfabric.client;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -32,6 +33,38 @@ public final class SlotLanguage {
     String key = translationKey(slotId, slot);
     reportIfMissing(slotId, key, slot);
     return Component.translatable(key);
+  }
+
+  /**
+   * Returns the header for an item's activated attribute modifiers.
+   *
+   * <p>Native and conventionally mapped slots keep their CuriosFabric header. Bridged slots may
+   * provide a source-owned legacy header first. If no upstream header exists, the generic
+   * CuriosFabric template receives the already-resolved slot display name.</p>
+   */
+  public static MutableComponent modifierHeader(String slotId) {
+    Optional<ISlotType> slot = findSlot(slotId);
+    String key = modifierTranslationKey(slotId, slot, I18n::exists);
+    if (key != null) {
+      return Component.translatable(key);
+    }
+    return Component.translatable("curiosfabric.modifiers.slot", displayName(slotId));
+  }
+
+  static String modifierTranslationKey(
+      String slotId, Optional<ISlotType> slot, Predicate<String> exists) {
+    String identifier = slot.map(ISlotType::getMappingIdentifier).orElse(slotId);
+    String ownKey = CuriosFabricConstants.MOD_ID + ".modifiers." + identifier;
+    if (exists.test(ownKey)) {
+      return ownKey;
+    }
+    if (slot.isEmpty()) {
+      return null;
+    }
+    ISlotType type = slot.get();
+    String upstreamKey = CurioExtensions.modifierTranslationKey(
+        type.getIdentifier(), type.getMappingIdentifier(), type.getSource());
+    return upstreamKey != null && exists.test(upstreamKey) ? upstreamKey : null;
   }
 
   /**

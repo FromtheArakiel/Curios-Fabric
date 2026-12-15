@@ -91,7 +91,7 @@ public class ClientEventHandler {
       }
       attributesTooltip.add(Component.empty());
       attributesTooltip.add(
-          Component.translatable("curiosfabric.modifiers." + identifier).withStyle(ChatFormatting.GOLD));
+          SlotLanguage.modifierHeader(identifier).withStyle(ChatFormatting.GOLD));
 
       for (var entry : attributes.entries()) {
         attributesTooltip.add(CuriosTooltips.attributeModifier(entry.getKey(), entry.getValue()));

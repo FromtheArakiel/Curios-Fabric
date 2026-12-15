@@ -29,6 +29,7 @@
   "curiosfabric.modifiers.slots.plus.multiple": "+%s %s 栏位",
   "curiosfabric.modifiers.slots.take": "%s %s 栏位",
   "curiosfabric.modifiers.slots.take.multiple": "%s %s 栏位",
+  "curiosfabric.modifiers.slot": "佩戴在%s时：",
   "curiosfabric.modifiers.curio": "佩戴饰品时：",
   "curiosfabric.modifiers.necklace": "佩戴项链时：",
   "curiosfabric.modifiers.ring": "佩戴戒指时：",

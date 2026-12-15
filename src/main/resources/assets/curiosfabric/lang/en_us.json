@@ -32,6 +32,7 @@
   "curiosfabric.modifiers.slots.plus.multiple": "+%s %s Slots",
   "curiosfabric.modifiers.slots.take": "%s %s Slot",
   "curiosfabric.modifiers.slots.take.multiple": "%s %s Slots",
+  "curiosfabric.modifiers.slot": "When equipped in %s:",
   "curiosfabric.modifiers.curio": "When worn as curio:",
   "curiosfabric.modifiers.necklace": "When around neck:",
   "curiosfabric.modifiers.ring": "When worn as ring:",

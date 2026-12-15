@@ -122,6 +122,21 @@ public final class CurioExtensions {
         .orElse("curiosfabric.identifier." + mappingId);
   }
 
+  public static String modifierTranslationKey(
+      String slotId, String mappingId, SlotSource source) {
+    if (source == SlotSource.CURIOSFABRIC) {
+      return null;
+    }
+    for (CurioExtension extension : all()) {
+      String key = safelyValue(
+          () -> extension.modifierTranslationKey(slotId, mappingId, source), null);
+      if (key != null && !key.isBlank()) {
+        return key;
+      }
+    }
+    return null;
+  }
+
   public static Set<String> slotsForItem(ItemStack stack, LivingEntity entity, boolean client) {
     Set<String> result = new LinkedHashSet<>();
     all().forEach(extension -> safely(() ->
