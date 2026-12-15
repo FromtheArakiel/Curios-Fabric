@@ -3,6 +3,7 @@ package dev.arakiel.curiosfabric.common.network.client;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -25,10 +26,12 @@ import dev.arakiel.curiosfabric.api.type.ICuriosMenu;
 import dev.arakiel.curiosfabric.api.type.capability.ICurio;
 import dev.arakiel.curiosfabric.api.type.inventory.ICurioStacksHandler;
 import dev.arakiel.curiosfabric.client.gui.CuriosScreen;
+import dev.arakiel.curiosfabric.client.gui.CuriosTabScreen;
 import dev.arakiel.curiosfabric.common.data.CuriosEntityManager;
 import dev.arakiel.curiosfabric.common.data.CuriosSlotManager;
 import dev.arakiel.curiosfabric.common.inventory.CurioStacksHandler;
 import dev.arakiel.curiosfabric.common.inventory.container.CuriosContainer;
+import dev.arakiel.curiosfabric.common.inventory.container.CuriosTabMenu;
 import dev.arakiel.curiosfabric.common.network.server.SPacketBreak;
 import dev.arakiel.curiosfabric.common.network.server.SPacketGrabbedItem;
 import dev.arakiel.curiosfabric.common.network.server.SPacketPage;
@@ -177,6 +180,11 @@ public class CuriosFabricClientPackets {
 
                     if (localPlayer.containerMenu instanceof ICuriosMenu curiosMenu) {
                       curiosMenu.resetSlots();
+                    }
+
+                    if (localPlayer.containerMenu instanceof CuriosTabMenu
+                        && mc.screen instanceof CuriosTabScreen screen) {
+                      screen.syncLayout();
                     }
 
                     if (mc.screen instanceof CuriosScreen screen) {

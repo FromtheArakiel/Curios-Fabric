@@ -1,6 +1,7 @@
 package dev.arakiel.curiosfabric.common.inventory.container;
 
 import dev.arakiel.curiosfabric.api.CuriosApi;
+import dev.arakiel.curiosfabric.api.type.ICuriosMenu;
 import dev.arakiel.curiosfabric.common.CuriosFabricRegistry;
 import dev.arakiel.curiosfabric.common.inventory.CurioEquipTargeting;
 import dev.arakiel.curiosfabric.common.inventory.CurioSlot;
@@ -14,29 +15,42 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /** Independent 54-slot Curios list opened by the Gemini tab. */
-public class CuriosTabMenu extends AbstractContainerMenu {
+public class CuriosTabMenu extends AbstractContainerMenu implements ICuriosMenu {
 
   private final Player player;
-  private final List<CuriosVisibleSlots.Entry> allSlots;
-  private final int currentPage;
-  private final int totalPages;
-  private final int rows;
+  private List<CuriosVisibleSlots.Entry> allSlots = List.of();
+  private int currentPage;
+  private int totalPages;
+  private int rows;
+  private int layoutRevision;
 
   public CuriosTabMenu(int containerId, Inventory playerInventory, int requestedPage) {
     super(CuriosFabricRegistry.CURIO_TAB_MENU.get(), containerId);
     this.player = playerInventory.player;
+    this.rebuildSlots(requestedPage);
+  }
 
-    this.allSlots = CuriosVisibleSlots.collect(this.player);
+  private void rebuildSlots(int requestedPage) {
+    this.rebuildSlots(CuriosVisibleSlots.collect(this.player), requestedPage);
+  }
+
+  private void rebuildSlots(
+      List<CuriosVisibleSlots.Entry> discovered, int requestedPage) {
+    this.allSlots = discovered;
     this.totalPages = CuriosTabLayout.pageCount(allSlots.size());
     this.currentPage = Math.max(0, Math.min(requestedPage, totalPages - 1));
     List<CuriosVisibleSlots.Entry> pageEntries =
         CuriosVisibleSlots.page(allSlots, currentPage);
     this.rows = CuriosTabLayout.rows(pageEntries.size());
+    this.resetQuickCraft();
+    this.slots.clear();
+    this.lastSlots.clear();
+    this.remoteSlots.clear();
 
     int playerInventoryY = CuriosTabLayout.playerInventoryY(rows);
     for (int row = 0; row < 3; row++) {
       for (int column = 0; column < CuriosTabLayout.COLUMNS; column++) {
-        addSlot(new Slot(playerInventory, 9 + row * CuriosTabLayout.COLUMNS + column,
+        addSlot(new Slot(player.getInventory(), 9 + row * CuriosTabLayout.COLUMNS + column,
             CuriosTabLayout.SLOT_START_X + column * CuriosTabLayout.SLOT_SPACING,
             playerInventoryY + row * CuriosTabLayout.SLOT_SPACING));
       }
@@ -44,14 +58,14 @@ public class CuriosTabMenu extends AbstractContainerMenu {
 
     int hotbarY = CuriosTabLayout.playerHotbarY(rows);
     for (int column = 0; column < CuriosTabLayout.COLUMNS; column++) {
-      addSlot(new Slot(playerInventory, column,
+      addSlot(new Slot(player.getInventory(), column,
           CuriosTabLayout.SLOT_START_X + column * CuriosTabLayout.SLOT_SPACING, hotbarY));
     }
 
-    for (int index = 0; index < pageEntries.size(); index++) {
-      CuriosVisibleSlots.Entry entry = pageEntries.get(index);
-      int column = index % CuriosTabLayout.COLUMNS;
-      int row = index / CuriosTabLayout.COLUMNS;
+    for (int pageIndex = 0; pageIndex < pageEntries.size(); pageIndex++) {
+      CuriosVisibleSlots.Entry entry = pageEntries.get(pageIndex);
+      int column = pageIndex % CuriosTabLayout.COLUMNS;
+      int row = pageIndex / CuriosTabLayout.COLUMNS;
       addSlot(new CurioSlot(
           player,
           entry.stacks(),
@@ -64,6 +78,17 @@ public class CuriosTabMenu extends AbstractContainerMenu {
           false,
           false));
     }
+    this.layoutRevision++;
+  }
+
+  @Override
+  public void resetSlots() {
+    List<CuriosVisibleSlots.Entry> discovered =
+        CuriosVisibleSlots.collect(this.player);
+    if (CuriosVisibleSlots.sameLayout(this.allSlots, discovered)) {
+      return;
+    }
+    this.rebuildSlots(discovered, this.currentPage);
   }
 
   public int currentPage() {
@@ -76,6 +101,10 @@ public class CuriosTabMenu extends AbstractContainerMenu {
 
   public int rows() {
     return rows;
+  }
+
+  public int layoutRevision() {
+    return layoutRevision;
   }
 
   @Nonnull

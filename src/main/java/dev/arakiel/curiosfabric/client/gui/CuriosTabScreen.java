@@ -13,6 +13,8 @@ import java.util.List;
 import javax.annotation.Nonnull;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -25,20 +27,53 @@ public class CuriosTabScreen extends AbstractContainerScreen<CuriosTabMenu>
     implements TabScreen {
 
   private final List<RenderButton> renderButtons = new ArrayList<>();
+  private final List<AbstractWidget> ownedWidgets = new ArrayList<>();
   private boolean isRenderButtonHovered;
+  private int layoutRevision;
 
   public CuriosTabScreen(CuriosTabMenu menu, Inventory inventory, Component title) {
     super(menu, inventory, title);
     this.imageWidth = CuriosTabLayout.IMAGE_WIDTH;
     this.imageHeight = CuriosTabLayout.imageHeight(menu.rows());
     this.inventoryLabelY = CuriosTabLayout.playerInventoryLabelY(menu.rows());
+    this.layoutRevision = menu.layoutRevision();
+  }
+
+  public void syncLayout() {
+    if (this.layoutRevision == menu.layoutRevision()) {
+      return;
+    }
+    this.layoutRevision = menu.layoutRevision();
+    this.imageHeight = CuriosTabLayout.imageHeight(menu.rows());
+    this.inventoryLabelY = CuriosTabLayout.playerInventoryLabelY(menu.rows());
+    this.hoveredSlot = null;
+    this.clickedSlot = null;
+    this.draggingItem = ItemStack.EMPTY;
+    this.isSplittingStack = false;
+    this.isQuickCrafting = false;
+    this.quickCraftSlots.clear();
+    this.rebuildCuriosWidgets();
   }
 
   @Override
   protected void init() {
+    this.rebuildCuriosWidgets();
+  }
+
+  private void rebuildCuriosWidgets() {
+    int previousTopPos = this.topPos;
+    this.removeOwnedWidgets();
     super.init();
     if (topPos < 28) {
       topPos = 28;
+    }
+    int topShift = topPos - previousTopPos;
+    if (topShift != 0) {
+      for (GuiEventListener listener : children) {
+        if (listener instanceof AbstractWidget widget) {
+          widget.setY(widget.getY() + topShift);
+        }
+      }
     }
     int buttonY = topPos + CuriosTabLayout.PAGE_BUTTON_Y;
     int previousButtonX =
@@ -51,15 +86,14 @@ public class CuriosTabScreen extends AbstractContainerScreen<CuriosTabMenu>
         previousButtonX, buttonY, false, pageTooltip,
         button -> CuriosScreenNavigator.openTab(minecraft.player, menu.currentPage() - 1));
     previous.setAvailable(menu.currentPage() > 0);
-    addRenderableWidget(previous);
+    this.addOwnedWidget(previous);
 
     CuriosPageButton next = new CuriosPageButton(
         nextButtonX, buttonY, true, pageTooltip,
         button -> CuriosScreenNavigator.openTab(minecraft.player, menu.currentPage() + 1));
     next.setAvailable(menu.currentPage() < menu.totalPages() - 1);
-    addRenderableWidget(next);
+    this.addOwnedWidget(next);
 
-    renderButtons.clear();
     for (Slot slot : menu.slots) {
       if (slot instanceof CurioSlot curioSlot && curioSlot.canToggleRender()) {
         RenderButton renderButton = new RenderButton(
@@ -74,9 +108,22 @@ public class CuriosTabScreen extends AbstractContainerScreen<CuriosTabMenu>
             button -> NetworkHandler.sendToServer(new CPacketToggleRender(
                 curioSlot.getIdentifier(), curioSlot.getSlotIndex())));
         renderButtons.add(renderButton);
-        addRenderableWidget(renderButton);
+        this.addOwnedWidget(renderButton);
       }
     }
+  }
+
+  private void removeOwnedWidgets() {
+    for (AbstractWidget widget : ownedWidgets) {
+      removeWidget(widget);
+    }
+    ownedWidgets.clear();
+    renderButtons.clear();
+  }
+
+  private void addOwnedWidget(AbstractWidget widget) {
+    ownedWidgets.add(widget);
+    addRenderableWidget(widget);
   }
 
   @Override
