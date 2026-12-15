@@ -12,4 +12,11 @@ public final class AccessoriesTranslation {
     }
     return "accessories.slot." + upstreamName.replace(":", ".");
   }
+
+  public static String modifierKey(String upstreamName) {
+    if (upstreamName == null || upstreamName.isBlank()) {
+      return null;
+    }
+    return "curios.modifiers." + upstreamName.replace(":", ".");
+  }
 }

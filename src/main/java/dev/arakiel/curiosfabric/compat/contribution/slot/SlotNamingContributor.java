@@ -6,4 +6,11 @@ import dev.arakiel.curiosfabric.api.type.SlotSource;
 public interface SlotNamingContributor {
 
   String translationKey(String slotId, String mappingId, SlotSource source);
+
+  /**
+   * Optional legacy header key supplied by an upstream provider for a bridged slot.
+   */
+  default String modifierTranslationKey(String slotId, String mappingId, SlotSource source) {
+    return null;
+  }
 }

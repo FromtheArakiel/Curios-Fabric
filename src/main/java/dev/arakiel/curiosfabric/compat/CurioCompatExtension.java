@@ -66,6 +66,12 @@ public final class CurioCompatExtension implements CurioExtension {
   }
 
   @Override
+  public String modifierTranslationKey(
+      String slotId, String mappingId, SlotSource source) {
+    return CompatibilityRuntime.modifierTranslationKey(slotId, mappingId, source);
+  }
+
+  @Override
   public Set<String> slotsForItem(ItemStack stack, LivingEntity entity, boolean client) {
     return entity == null
         ? CompatibilityRuntime.slotsForItem(stack, client)

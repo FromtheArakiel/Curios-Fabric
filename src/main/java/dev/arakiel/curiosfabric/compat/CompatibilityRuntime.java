@@ -74,6 +74,11 @@ public final class CompatibilityRuntime {
     return COORDINATOR.translationKey(slotId, mappingId, source);
   }
 
+  public static String modifierTranslationKey(
+      String slotId, String mappingId, SlotSource source) {
+    return COORDINATOR.modifierTranslationKey(slotId, mappingId, source);
+  }
+
   public static Set<String> slotsForItem(ItemStack stack, boolean client) {
     return COORDINATOR.slotsForItem(stack, client);
   }

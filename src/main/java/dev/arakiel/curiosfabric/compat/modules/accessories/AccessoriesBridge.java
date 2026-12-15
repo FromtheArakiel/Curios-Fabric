@@ -133,6 +133,13 @@ public final class AccessoriesBridge implements CompatibilityBridge {
       return AccessoriesCompat.translationKey(
           slotId, mappingId, CuriosFabricConstants.IS_CLIENT);
     }
+
+    @Override
+    public String modifierTranslationKey(
+        String slotId, String mappingId, SlotSource source) {
+      return AccessoriesCompat.modifierTranslationKey(
+          slotId, CuriosFabricConstants.IS_CLIENT);
+    }
   }
 
   private static final class Entities implements EntityBindingContributor {
