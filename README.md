@@ -31,12 +31,15 @@ If you want to develop your own Compat, please use the extension points reserved
 ## Q&A
 
 Q:Can I include this mod in my modpack?
+
 A:Of course. Whether it's Core or Compat, no special permission is required.
 
 Q:Does this project accept external contributions?
+
 A:Yes, and contributions are encouraged.
 
 Q:How do I report an issue I've encountered?
+
 A:Just open an [Issue](https://github.com/FromtheArakiel/Curios-Fabric/issues). I hope you have logs — if it's a crash, please include the crash log(You can use [mclo.gs](mclo.gs) to show me your log); if it's abnormal in-game behavior, I'd like your mod list and screenshots from in-game.
 
 ## Credits
