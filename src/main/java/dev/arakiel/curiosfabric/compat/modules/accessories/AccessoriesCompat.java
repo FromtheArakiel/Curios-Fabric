@@ -84,7 +84,7 @@ public final class AccessoriesCompat {
             List<ItemStack> droppedStacks = event.getDrops().stream()
                 .map(ItemEntity::getItem)
                 .map(ItemStack::copy)
-                .toList();
+                .collect(Collectors.toCollection(ArrayList::new));
             TriState result = OnDeathCallback.EVENT.invoker().shouldDrop(
                 TriState.DEFAULT,
                 event.getEntity(),

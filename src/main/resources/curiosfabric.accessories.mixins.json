@@ -14,6 +14,7 @@
     "AccessoriesInventorySyncClientMixin",
     "AccessoriesRenderLayerMixin",
     "AccessoriesSyncDataMixin",
+    "AccessoriesTooltipAccessorMixin",
     "aether.AetherAccessoriesUiGuardMixin"
   ],
   "minVersion": "0.8"
