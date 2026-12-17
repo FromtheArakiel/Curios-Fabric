@@ -4,6 +4,7 @@
 
 ## Core
 [![CurseForge Downloads](http://cf.way2muchnoise.eu/full_1744393_downloads.svg)](https://www.curseforge.com/minecraft/mc-mods/curios-refabric) [![CurseForge Versions](https://cf.way2muchnoise.eu/versions/1744393.svg)](https://www.curseforge.com/minecraft/mc-mods/curios-refabric/files)
+
 [![License](https://img.shields.io/badge/License-LGPLv3-green)](https://www.gnu.org/licenses/lgpl-3.0.txt) [![Mod Loader](https://img.shields.io/badge/mod%20loader-fabric-1F6FEB?style=flat-square)](https://fabricmc.net/use/installer/)
 
 **Core**'s main function is to provide a series of APIs for developers to build on, along with a basic Curios inventory. You can think of it as a genuine, fully-fledged Curios API on Fabric.
@@ -16,6 +17,7 @@ You can read our [**WiKi**](https://github.com/FromtheArakiel/Curios-Fabric/wiki
 
 ## Compat
 [![CurseForge Downloads](http://cf.way2muchnoise.eu/full_1874724_downloads.svg)](https://www.curseforge.com/minecraft/mc-mods/curios-fabric-compat) [![CurseForge Versions](https://cf.way2muchnoise.eu/versions/1874724.svg)](https://www.curseforge.com/minecraft/mc-mods/curios-fabric-compat/files) 
+
 [![License](https://img.shields.io/badge/License-GPLv3-red)](https://www.gnu.org/licenses/gpl-3.0.txt) [![CurseForge Downloads](https://img.shields.io/badge/mod%20loader-fabric-1F6FEB?style=flat-square)](https://fabricmc.net/use/installer/)
 
 **Compat** provides compatibility features for players. It offers compatibility with the mainstream Curios-style inventory mods in the community, and at runtime it suppresses and absorbs the runtimes of the mods it's compatible with, so that what players ultimately get is a unified Curios inventory system.
