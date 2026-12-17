@@ -49,14 +49,11 @@ You can find out about our Compat's support status for other mods under this she
 Here are a few common questions along with my answers.
 If you have any other questions, feel free to ask. 
 
-- **Q:Can I include this mod in my modpack?**
-A:Of course. Whether it's Core or Compat, no special permission is required.
+- **Q:Can I include this mod in my modpack?**<br>A:Of course. Whether it's Core or Compat, no special permission is required.
 
-- **Q:Does this project accept external contributions?**
-A:Yes, and contributions are encouraged.
+- **Q:Does this project accept external contributions?**<br>A:Yes, and contributions are encouraged.
 
-- **Q:How do I report an issue I've encountered?**
-A:Just open an [Issue](https://github.com/FromtheArakiel/Curios-Fabric/issues). I hope you have logs — if it's a crash, please include the crash log(You can use [mclo.gs](mclo.gs) to show me your log); if it's abnormal in-game behavior, I'd like your mod list and screenshots from in-game.
+- **Q:How do I report an issue I've encountered?**<br>A:Just open an [Issue](https://github.com/FromtheArakiel/Curios-Fabric/issues). I hope you have logs — if it's a crash, please include the crash log(You can use [mclo.gs](mclo.gs) to show me your log); if it's abnormal in-game behavior, I'd like your mod list and screenshots from in-game.
 
 ## Credits
 
