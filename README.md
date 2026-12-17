@@ -36,7 +36,7 @@ If you want to develop your own Compat, please use the extension points reserved
 
 You can find out about our Compat's support status for other mods under this sheet.
 
-| 版本 | Curios API | Accessories | *Trinkets |
+| Version | Curios API | Accessories | *Trinkets |
 |:---:|:---:|:---:|:---:|
 | 1.20.1 | ✅ | ✅ | ✅ |
 | 1.21.1 | ✅ | ✅ | ✅ |
