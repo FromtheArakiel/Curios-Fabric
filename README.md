@@ -44,6 +44,8 @@ You can find out about our Compat's support status for other mods under this she
 
 - *Trinket means both the [Old Trinket](https://www.curseforge.com/minecraft/mc-mods/trinkets) by <u>EmilyPloszaj</u>, and the [26.x port](https://www.curseforge.com/minecraft/mc-mods/trinkets-updated) by <u>Patbox</u>
 
+- **🚧** means 'No plan Now', and **🏗️** means 'WIP'.
+
 ## Q&A
 
 Here are a few common questions along with my answers.
