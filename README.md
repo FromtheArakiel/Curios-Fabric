@@ -57,11 +57,16 @@ If you have any other questions, feel free to ask.
 
 - **Q:How do I report an issue I've encountered?**<br>A:Just open an [Issue](https://github.com/FromtheArakiel/Curios-Fabric/issues). I hope you have logs — if it's a crash, please include the crash log(You can use [mclo.gs](mclo.gs) to show me your log); if it's abnormal in-game behavior, I'd like your mod list and screenshots from in-game.
 
+## Gallery
+
+![CompatClientShow](./docs/CompatClientShow.png)
+<p align="center">(Take a look at Compat's final in-game UI.)</p>
+
+![HowOrderGo.png](./docs/HowOrderGo.png)
+<p align="center">(How will the slots line up?)</p>
+
 ## Credits
 
 Curios and its [**Original API**](https://www.curseforge.com/minecraft/mc-mods/curios) design were created by **C4 (TheIllusiveC4)**. Curios Fabric builds on that public API and gameplay model, and also acknowledges the Curios contributors, Trinkets maintainers, and the Fabric ecosystem projects that make compatibility work possible.
 
 This project is maintained by **FromtheArakiel**.
-
-
-
