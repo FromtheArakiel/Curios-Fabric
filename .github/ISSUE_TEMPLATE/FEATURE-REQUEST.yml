@@ -1,0 +1,50 @@
+name: Feature Request
+description: Make a suggestion for a new feature or improvements to existing ones
+title: "[Feature]: "
+labels: [ "type: enhancement", "status: triage" ]
+assignees:
+  - FromtheArakiel
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Hello, and thanks for trying to make this mod better. Please respond to
+        the following questions to the best of your ability.
+
+        **Which template should I use?**
+
+        Use this template for ideas about the mod itself. Bugs and crashes have
+        their own templates (Core / Compat bug report) — please use those instead,
+        so they end up with the right people and the right labels.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part does this suggestion concern?
+      description: |
+        Core: the mod itself — slots, curio behaviour, API, general gameplay.
+        Compat: integrations with other mods' items or slot systems.
+      options:
+        - "Core"
+        - "Compat"
+    validations:
+      required: true
+  - type: textarea
+    id: feature-description
+    attributes:
+      label: What is the new feature or improvement?
+      description: Also, please explain why it would be a good addition to the mod.
+      placeholder: |
+        What: a curio slot that only accepts items with a specific enchantment.
+        Why: right now players have to choose between X and Y, and neither feels right.
+    validations:
+      required: true
+  - type: dropdown
+    id: contribution
+    attributes:
+      label: Are you willing to submit a PR?
+      options:
+        - "Yes, I can implement it"
+        - "Maybe, with guidance"
+        - "No, just suggesting"
+    validations:
+      required: true
