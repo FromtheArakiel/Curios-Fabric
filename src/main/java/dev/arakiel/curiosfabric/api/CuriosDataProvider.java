@@ -30,9 +30,9 @@ public abstract class CuriosDataProvider implements DataProvider {
                             CompletableFuture<HolderLookup.Provider> registries) {
     this.modId = modId;
     this.entitiesPathProvider =
-        output.createPathProvider(PackOutput.Target.DATA_PACK, "curios/entities");
+        output.createPathProvider(PackOutput.Target.DATA_PACK, "curiosfabric/entities");
     this.slotsPathProvider =
-        output.createPathProvider(PackOutput.Target.DATA_PACK, "curios/slots");
+        output.createPathProvider(PackOutput.Target.DATA_PACK, "curiosfabric/slots");
     this.registries = registries;
   }
 
