@@ -15,6 +15,8 @@ Core will support as many versions as possible while guaranteeing stability at t
 
 You can read our [**WiKi**](https://github.com/FromtheArakiel/Curios-Fabric/wiki) for more information of the API.
 
+Core requires [GeminiLib](https://www.curseforge.com/minecraft/mc-mods/geminilib) and [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) as dependencies.
+
 ## Compat
 [![CurseForge Downloads](http://cf.way2muchnoise.eu/full_1874724_downloads.svg)](https://www.curseforge.com/minecraft/mc-mods/curios-fabric-compat) [![CurseForge Versions](https://cf.way2muchnoise.eu/versions/1874724.svg)](https://www.curseforge.com/minecraft/mc-mods/curios-fabric-compat/files) 
 
@@ -29,6 +31,8 @@ This means that referencing or forking the Compat part is subject to **stricter*
 Compat **does not guarantee support for every version** — this means you may encounter situations where some Minecraft versions have Core but no Compat.
 
 If you want to develop your own Compat, please use the extension points reserved at [common/extension/](https://github.com/FromtheArakiel/Curios-Fabric/tree/1.21.1/src/main/java/dev/arakiel/curiosfabric/common/extension). Looking forward to seeing your work!
+
+Compat requires Core as dependencies, obviously.
 
 ---
 
@@ -46,7 +50,7 @@ You can find out about our Compat's support status for other mods under this she
 
 - **🚧** means 'No plan Now', and **🏗️** means 'WIP'.
 
-## Q&A
+## FAQ
 
 Here are a few common questions along with my answers.
 If you have any other questions, feel free to ask. 
@@ -56,6 +60,8 @@ If you have any other questions, feel free to ask.
 - **Q:Does this project accept external contributions?**<br>A:Yes, and contributions are encouraged.
 
 - **Q:How do I report an issue I've encountered?**<br>A:Just open an [Issue](https://github.com/FromtheArakiel/Curios-Fabric/issues). I hope you have logs — if it's a crash, please include the crash log(You can use [mclo.gs](mclo.gs) to show me your log); if it's abnormal in-game behavior, I'd like your mod list and screenshots from in-game.
+
+- **Q:I still don't understand the specifics of how the Compat module behaves. Could you explain it?**<br>A:First of all, you need to know that all compatibility modules require the original platform to be present. <br>For example, if you load Compat and Trinket at the same time, Compat will automatically enable its Trinket compatibility module. The specific effect is that Trinket's add-on modules, without needing recompilation, can enter CuriosFabric Core's curio system through the Compat bridge and work properly. <br>The Compat compatibility for Accessories and CuriosAPI works the same way. However, in order for a (Neo)Forge mod like CuriosAPI to run properly on Fabric, you also need a (Neo)Forge-on-Fabric platform, such as Kilt.
 
 ## Gallery
 
