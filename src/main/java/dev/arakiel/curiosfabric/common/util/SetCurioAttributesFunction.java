@@ -31,6 +31,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParam;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
 import net.minecraft.world.level.storage.loot.providers.number.NumberProvider;
 import net.minecraft.world.level.storage.loot.providers.number.NumberProviders;
+import dev.arakiel.curiosfabric.api.CurioAttributeModifiers;
 import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.api.SlotAttribute;
 import dev.arakiel.curiosfabric.common.CuriosFabricRegistry;
@@ -76,6 +77,11 @@ public class SetCurioAttributesFunction extends LootItemConditionalFunction {
   @Nonnull
   public ItemStack run(@Nonnull ItemStack stack, LootContext context) {
     RandomSource random = context.getRandom();
+
+    if (this.replace) {
+      stack.set(CuriosFabricRegistry.CURIO_ATTRIBUTE_MODIFIERS,
+          CurioAttributeModifiers.EMPTY);
+    }
 
     for (Modifier modifier : this.modifiers) {
       String slot = Util.getRandom(modifier.slots, random);
