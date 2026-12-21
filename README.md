@@ -44,16 +44,18 @@ You can find out about our Compat's support status for other mods under this she
 |:---:|:---:|:---:|:---:|
 | 1.20.1 | ✅ | ✅ | ✅ |
 | 1.21.1 | ✅ | ✅ | ✅ |
-| 26.1.2 | **🚧** | **🚧** | **🏗️** |
+| 26.1.2 | **🚧** | **🚧** | **✅** |
 
 - *Trinket means both the [Old Trinket](https://www.curseforge.com/minecraft/mc-mods/trinkets) by <u>EmilyPloszaj</u>, and the [26.x port](https://www.curseforge.com/minecraft/mc-mods/trinkets-updated) by <u>Patbox</u>
 
-- **🚧** means 'No plan Now', and **🏗️** means 'WIP'.
+- **🚧** means '**No plan Now**', and **🏗️** means '**WIP**'.
 
 ## FAQ
 
 Here are a few common questions along with my answers.
 If you have any other questions, feel free to ask. 
+
+- **Q:Will this mod support 26.2/26.3/26.4?**<br>A:Yes, it will be, and it's currently in active development. However, we most likely won't backport it to a minor version like Minecraft 1.21.11.
 
 - **Q:Can I include this mod in my modpack?**<br>A:Of course. Whether it's Core or Compat, no special permission is required.
 
@@ -78,4 +80,5 @@ If you have any other questions, feel free to ask.
 Curios and its [**Original API**](https://www.curseforge.com/minecraft/mc-mods/curios) design were created by **C4 (TheIllusiveC4)**. Curios Fabric builds on that public API and gameplay model, and also acknowledges the Curios contributors, Trinkets maintainers, and the Fabric ecosystem projects that make compatibility work possible.
 
 This project is maintained by **FromtheArakiel**.
+
 
