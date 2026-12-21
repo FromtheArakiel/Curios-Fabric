@@ -150,6 +150,7 @@ public class CuriosTabScreen extends AbstractContainerScreen<CuriosTabMenu>
   @Override
   public void extractBackground(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY,
                                 float partialTick) {
+    super.extractBackground(graphics, mouseX, mouseY, partialTick);
     var background = CuriosGuiTextures.tabBackground(this.menu.rows());
     drawTexture(
         graphics,
