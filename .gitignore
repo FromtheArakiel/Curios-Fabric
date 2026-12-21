@@ -2,4 +2,5 @@
 build/
 run/
 *.log
+src/test/
 logs/
