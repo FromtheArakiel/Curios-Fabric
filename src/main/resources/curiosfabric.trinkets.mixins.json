@@ -6,9 +6,11 @@
   "mixins": [
     "TrinketGroupDataAccessor",
     "TrinketPlayerScreenHandlerMixin",
+    "TrinketEntitySlotSyncMixin",
     "TrinketSlotDataAccessor",
     "TrinketSlotLoaderAccessor",
-    "TrinketsApiMixin"
+    "TrinketsApiMixin",
+    "TrinketsSyncMixin"
   ],
   "client": [
     "TrinketFeatureRendererMixin",
