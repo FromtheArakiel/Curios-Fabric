@@ -61,8 +61,17 @@ public final class TrinketsRuntimeIntegration {
     if (!isAvailable() || inventory == null) {
       return new BridgedTrinketAttachment(entity, null);
     }
-    return ATTACHMENTS.computeIfAbsent(entity,
-        ignored -> new BridgedTrinketAttachment(entity, inventory));
+    synchronized (ATTACHMENTS) {
+      TrinketAttachment cached = ATTACHMENTS.get(entity);
+      if (cached instanceof BridgedTrinketAttachment bridged
+          && bridged.matches(inventory)) {
+        return bridged;
+      }
+      BridgedTrinketAttachment rebuilt =
+          new BridgedTrinketAttachment(entity, inventory);
+      ATTACHMENTS.put(entity, rebuilt);
+      return rebuilt;
+    }
   }
 
   @Nullable
@@ -84,6 +93,8 @@ public final class TrinketsRuntimeIntegration {
 
     private final LivingEntity entity;
     private final boolean client;
+    private final ICuriosItemHandler sourceHandler;
+    private final Map<String, ICurioStacksHandler> sourceHandlers;
     private final Map<String, SlotGroup> groups;
     private final Map<String, TrinketInventory> inventories;
     private final Map<String, Map<String, TrinketInventory>> legacyInventory;
@@ -93,6 +104,9 @@ public final class TrinketsRuntimeIntegration {
       this.entity = entity;
       this.client = entity.level() != null
           ? entity.level().isClientSide() : CuriosFabricConstants.IS_CLIENT;
+      this.sourceHandler = handler;
+      this.sourceHandlers = handler == null
+          ? Map.of() : new LinkedHashMap<>(handler.getCurios());
       Map<String, SlotGroup> resolvedGroups =
           new LinkedHashMap<>(TrinketsCompat.groupsFor(entity.getType(), this.client));
       Map<String, TrinketInventory> resolvedInventories = new LinkedHashMap<>();
@@ -127,6 +141,22 @@ public final class TrinketsRuntimeIntegration {
       legacy.forEach((group, slots) ->
           frozenLegacy.put(group, Collections.unmodifiableMap(slots)));
       this.legacyInventory = Collections.unmodifiableMap(frozenLegacy);
+    }
+
+    private boolean matches(ICuriosItemHandler handler) {
+      if (this.sourceHandler != handler) {
+        return false;
+      }
+      Map<String, ICurioStacksHandler> current = handler.getCurios();
+      if (!current.keySet().equals(this.sourceHandlers.keySet())) {
+        return false;
+      }
+      for (Map.Entry<String, ICurioStacksHandler> entry : current.entrySet()) {
+        if (this.sourceHandlers.get(entry.getKey()) != entry.getValue()) {
+          return false;
+        }
+      }
+      return true;
     }
 
     @Override
@@ -361,7 +391,7 @@ public final class TrinketsRuntimeIntegration {
       if (!this.handler.hasCosmetic() || index < 0 || index >= this.cosmetics.getSlots()) {
         return false;
       }
-      this.cosmetics.setStackInSlot(index, stack);
+      this.cosmetics.setStackInSlot(index, stack.copy());
       return true;
     }
 
@@ -461,7 +491,7 @@ public final class TrinketsRuntimeIntegration {
     @Override
     public void setItem(int index, ItemStack stack) {
       if (isValidSlot(index)) {
-        this.stacks.setStackInSlot(index, stack);
+        this.stacks.setStackInSlot(index, stack.copy());
       }
     }
 

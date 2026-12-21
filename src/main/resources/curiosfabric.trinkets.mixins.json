@@ -4,11 +4,8 @@
   "compatibilityLevel": "JAVA_25",
   "plugin": "dev.arakiel.curiosfabric.compat.mixin.CompatMixinPlugin",
   "mixins": [
-    "TrinketGroupDataAccessor",
     "TrinketPlayerScreenHandlerMixin",
     "TrinketEntitySlotSyncMixin",
-    "TrinketSlotDataAccessor",
-    "TrinketSlotLoaderAccessor",
     "TrinketsApiMixin",
     "TrinketsSyncMixin"
   ],

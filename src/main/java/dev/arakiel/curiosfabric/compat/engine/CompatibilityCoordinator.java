@@ -100,6 +100,7 @@ public final class CompatibilityCoordinator {
       logDiagnostics(contribution);
     }
     publishSlotsAndEntities(context);
+    ItemBehaviorArbiter.clearCache();
   }
 
   public void refreshSource(SlotSource source, BridgeContext context) {
@@ -129,6 +130,7 @@ public final class CompatibilityCoordinator {
       logDiagnostics(contribution);
     }
     publishSlotsAndEntities(context);
+    ItemBehaviorArbiter.clearCache();
   }
 
   public List<SlotDataDirectory> slotDataDirectories() {

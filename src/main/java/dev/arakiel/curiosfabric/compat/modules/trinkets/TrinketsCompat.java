@@ -9,9 +9,6 @@ import dev.arakiel.curiosfabric.common.slottype.SlotType;
 import dev.arakiel.curiosfabric.compat.modules.trinkets.discovery.TrinketsNativeMappings;
 import dev.arakiel.curiosfabric.compat.modules.trinkets.item.TrinketCurio;
 import dev.arakiel.curiosfabric.compat.modules.trinkets.item.TrinketItemAdapter;
-import dev.arakiel.curiosfabric.compat.modules.trinkets.mixin.TrinketGroupDataAccessor;
-import dev.arakiel.curiosfabric.compat.modules.trinkets.mixin.TrinketSlotDataAccessor;
-import dev.arakiel.curiosfabric.compat.modules.trinkets.mixin.TrinketSlotLoaderAccessor;
 import dev.arakiel.curiosfabric.compat.modules.trinkets.runtime.TrinketsRuntimeIntegration;
 import dev.arakiel.curiosfabric.compat.shared.detection.CompatTargets;
 import eu.pb4.trinkets.api.SlotGroup;
@@ -22,7 +19,6 @@ import eu.pb4.trinkets.api.TrinketSlotUtils;
 import eu.pb4.trinkets.api.component.TrinketDataComponents;
 import eu.pb4.trinkets.api.component.TrinketEquippable;
 import eu.pb4.trinkets.impl.data.EntitySlotLoader;
-import eu.pb4.trinkets.impl.data.SlotLoader;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -397,24 +393,6 @@ public final class TrinketsCompat {
     Map<EntityType<?>, Map<String, TrinketSlot>> slotsByEntity = new LinkedHashMap<>();
     Map<EntityType<?>, Map<String, SlotGroup>> groupsByEntity = new LinkedHashMap<>();
 
-    if (SlotLoader.INSTANCE instanceof TrinketSlotLoaderAccessor slotLoader) {
-      for (Map.Entry<String, Object> groupEntry :
-          slotLoader.curiosfabric$getLoadedSlots().entrySet()) {
-        if (!(groupEntry.getValue() instanceof TrinketGroupDataAccessor group)) {
-          continue;
-        }
-        for (Map.Entry<String, Object> slotEntry :
-            group.curiosfabric$getSlots().entrySet()) {
-          if (slotEntry.getValue() instanceof TrinketSlotDataAccessor slotData) {
-            eu.pb4.trinkets.api.SlotType apiType =
-                slotData.curiosfabric$create(groupEntry.getKey(), slotEntry.getKey());
-            TrinketSlot slot = toTrinketSlot(apiType);
-            slotsByPath.put(slot.path(), slot);
-          }
-        }
-      }
-    }
-
     for (EntityType<?> entityType : BuiltInRegistries.ENTITY_TYPE) {
       Map<String, SlotGroup> groups = loader.getEntityGroups(entityType);
       if (groups == null || groups.isEmpty()) {
@@ -462,13 +440,15 @@ public final class TrinketsCompat {
         toCurios(apiType.dropRule()));
   }
 
-  private static String pathOf(
+  static String pathOf(
       eu.pb4.trinkets.api.SlotType apiType, @Nullable SlotGroup group) {
-    String path = apiType.getId();
-    if (path != null && !path.isBlank()) {
-      return path;
+    String id = apiType.getId();
+    if (id != null && id.indexOf('/') >= 0) {
+      return id;
     }
-    return (group == null ? apiType.group() : group.name()) + "/" + apiType.name();
+    String groupName = group == null ? apiType.group() : group.name();
+    String slotName = id == null || id.isBlank() ? apiType.name() : id;
+    return groupName + "/" + slotName;
   }
 
   private static Map<String, TrinketSlot> mergeGlobalSlots(

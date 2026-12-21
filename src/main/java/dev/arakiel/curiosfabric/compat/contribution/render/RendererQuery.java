@@ -27,8 +27,8 @@ public record RendererQuery(
     if (slotSource == null || stack == null || slotContext == null || arguments == null) {
       throw new IllegalArgumentException("renderer query fields must not be null");
     }
-    if (arguments.length < 12) {
-      throw new IllegalArgumentException("renderer query requires the standard 12 arguments");
+    if (arguments.length < 9) {
+      throw new IllegalArgumentException("renderer query requires the standard 9 arguments");
     }
   }
 

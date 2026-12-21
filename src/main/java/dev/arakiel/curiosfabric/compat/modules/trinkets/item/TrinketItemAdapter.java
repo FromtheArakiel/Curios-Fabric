@@ -74,7 +74,7 @@ public class TrinketItemAdapter implements ICurioItem {
 
   @Override
   public void onEquip(SlotContext context, ItemStack previousStack, ItemStack stack) {
-    TrinketLifecycleCallbacks.onEquip(context, stack);
+    TrinketLifecycleCallbacks.onEquip(context, previousStack, stack);
   }
 
   @Override
@@ -85,7 +85,7 @@ public class TrinketItemAdapter implements ICurioItem {
 
   @Override
   public void onUnequip(SlotContext context, ItemStack newStack, ItemStack stack) {
-    TrinketLifecycleCallbacks.onUnequip(context, stack);
+    TrinketLifecycleCallbacks.onUnequip(context, stack, newStack);
   }
 
   @Override
