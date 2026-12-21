@@ -12,8 +12,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
-import dev.arakiel.curiosfabric.platform.Services;
 
 /**
  * Helper class for building tooltips in a unified style with Curios
@@ -45,7 +45,8 @@ public class CuriosTooltip {
    */
   public CuriosTooltip appendSlotHeader(String identifier) {
     return this.append(
-        Component.translatable("curiosfabric.modifiers." + identifier).withStyle(ChatFormatting.GOLD));
+        Component.translatable(CuriosResources.MOD_ID + ".modifiers." + identifier)
+            .withStyle(ChatFormatting.GOLD));
   }
 
   /**
@@ -108,13 +109,15 @@ public class CuriosTooltip {
     if (!this.identifiers.isEmpty()) {
       ids.addAll(this.identifiers);
     } else if (!this.stack.isEmpty()) {
-      Map<String, ISlotType> map = Services.CURIOS.getItemStackSlots(this.stack, this.livingEntity);
+      Map<String, ISlotType> map = this.livingEntity == null
+          ? CuriosSlotTypes.getItemSlotTypes(this.stack, CuriosFabricConstants.IS_CLIENT)
+          : CuriosSlotTypes.getItemSlotTypes(this.stack, this.livingEntity);
       ids.addAll(map.keySet());
     }
 
     for (String identifier : ids) {
       result.add(Component.empty());
-      result.add(Component.translatable("curiosfabric.modifiers." + identifier)
+      result.add(Component.translatable(CuriosResources.MOD_ID + ".modifiers." + identifier)
           .withStyle(ChatFormatting.GOLD));
       result.addAll(this.content);
     }

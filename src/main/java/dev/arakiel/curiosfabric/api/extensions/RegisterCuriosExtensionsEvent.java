@@ -2,6 +2,7 @@ package dev.arakiel.curiosfabric.api.extensions;
 
 import javax.annotation.Nonnull;
 import dev.arakiel.curiosfabric.api.event.ICuriosEvent;
+import dev.arakiel.curiosfabric.common.extension.CuriosExtensions;
 
 /**
  * Allows registration of new behavior to various game objects used by Curios. Fired during mod

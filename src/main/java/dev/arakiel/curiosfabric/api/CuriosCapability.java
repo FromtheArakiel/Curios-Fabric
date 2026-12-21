@@ -1,60 +1,79 @@
 package dev.arakiel.curiosfabric.api;
 
 import java.util.Optional;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import dev.arakiel.curiosfabric.api.type.inventory.IItemHandler;
 import dev.arakiel.curiosfabric.api.type.capability.ICurio;
 import dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler;
+import dev.arakiel.curiosfabric.api.type.inventory.IItemHandler;
+import dev.arakiel.curiosfabric.common.capability.CuriosCapabilities;
+import dev.arakiel.gemini.capability.CapabilityKey;
+import dev.arakiel.gemini.capability.EntityCapabilityContext;
+import dev.arakiel.gemini.capability.GeminiCapabilities;
+import dev.arakiel.gemini.capability.ItemCapabilityContext;
 
 /**
- * Access to the Curios capabilities.
+ * Public capability identifiers and lookups.
  *
- * <p>The Neoforge edition exposes these through Neoforge's capability system. Fabric has no such
- * system, so the same three capabilities are offered as static accessors. The identifiers are kept
- * so that documentation and cross loader tooling still have a stable reference.</p>
+ * <p>Gemini capability identifiers use this project's {@code curiosfabric} namespace. Fabric and
+ * Gemini replace only the provider container types; all queries still go through the real Gemini
+ * Capability registry.</p>
  */
-public final class CuriosCapability {
+public class CuriosCapability {
 
-  public static final ResourceLocation ID_INVENTORY =
-      ResourceLocation.fromNamespaceAndPath(CuriosApi.MODID, "inventory");
-  public static final ResourceLocation ID_ITEM_HANDLER =
-      ResourceLocation.fromNamespaceAndPath(CuriosApi.MODID, "item_handler");
-  public static final ResourceLocation ID_ITEM =
-      ResourceLocation.fromNamespaceAndPath(CuriosApi.MODID, "item");
+  public static final Identifier ID_INVENTORY = CuriosResources.resource("inventory");
+  public static final Identifier ID_ITEM_HANDLER = CuriosResources.resource("item_handler");
+  public static final Identifier ID_ITEM = CuriosResources.resource("item");
 
-  private CuriosCapability() {
+  public static final CapabilityKey<ICuriosItemHandler> INVENTORY =
+      CapabilityKey.create(ID_INVENTORY);
+  public static final CapabilityKey<IItemHandler> ITEM_HANDLER =
+      CapabilityKey.create(ID_ITEM_HANDLER);
+  public static final CapabilityKey<ICurio> ITEM = CapabilityKey.create(ID_ITEM);
+
+  public CuriosCapability() {
   }
 
-  /**
-   * Gets the curio inventory of an entity, empty when the entity has no curio slots.
-   *
-   * @param livingEntity The entity to query
-   * @return The curio inventory handler
-   */
-  public static Optional<ICuriosItemHandler> getInventory(LivingEntity livingEntity) {
-    return CuriosApi.getCuriosInventory(livingEntity);
+  /** Registers the real Gemini providers. Called once during mod initialization. */
+  public static void register() {
+    CuriosCapabilities.register();
   }
 
-  /**
-   * Gets a plain {@link IItemHandler} view of the equipped (non cosmetic) curios of an entity.
-   *
-   * @param livingEntity The entity to query
-   * @return The item handler view
-   */
-  public static Optional<IItemHandler> getItemHandler(LivingEntity livingEntity) {
-    return CuriosApi.getCuriosInventory(livingEntity)
-        .map(handler -> (IItemHandler) handler.getEquippedCurios());
+  public static Optional<ICuriosItemHandler> getInventory(LivingEntity entity) {
+    if (entity == null) {
+      return Optional.empty();
+    }
+    CuriosCapabilities.register();
+    return GeminiCapabilities.registry().find(
+        INVENTORY, new EntityCapabilityContext(entity, null));
   }
 
-  /**
-   * Gets the curio behaviour of an item stack, empty when the stack is not a curio.
-   *
-   * @param stack The stack to query
-   * @return The curio behaviour
-   */
+  public static Optional<IItemHandler> getItemHandler(LivingEntity entity) {
+    if (entity == null) {
+      return Optional.empty();
+    }
+    CuriosCapabilities.register();
+    return GeminiCapabilities.registry().find(
+        ITEM_HANDLER, new EntityCapabilityContext(entity, null));
+  }
+
   public static Optional<ICurio> getItem(ItemStack stack) {
-    return CuriosApi.getCurio(stack);
+    if (stack == null || stack.isEmpty()) {
+      return Optional.empty();
+    }
+    CuriosCapabilities.register();
+    return GeminiCapabilities.registry().find(
+        ITEM, new ItemCapabilityContext(stack, null, null));
+  }
+
+  public static Optional<ICurio> getItem(
+      ItemStack stack, LivingEntity holder, String slotId) {
+    if (stack == null || stack.isEmpty()) {
+      return Optional.empty();
+    }
+    CuriosCapabilities.register();
+    return GeminiCapabilities.registry().find(
+        ITEM, new ItemCapabilityContext(stack, holder, slotId));
   }
 }

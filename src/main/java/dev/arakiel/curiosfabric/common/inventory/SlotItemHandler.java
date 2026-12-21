@@ -1,11 +1,10 @@
 package dev.arakiel.curiosfabric.common.inventory;
 
-import com.mojang.datafixers.util.Pair;
 import dev.arakiel.curiosfabric.api.type.inventory.IItemHandler;
 import dev.arakiel.curiosfabric.api.type.inventory.IItemHandlerModifiable;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -23,7 +22,7 @@ public class SlotItemHandler extends Slot {
   protected final int index;
 
   @Nullable
-  private Pair<ResourceLocation, ResourceLocation> background;
+  private Identifier background;
 
   public SlotItemHandler(IItemHandler itemHandler, int index, int xPosition, int yPosition) {
     super(EmptyContainer.INSTANCE, index, xPosition, yPosition);
@@ -35,16 +34,14 @@ public class SlotItemHandler extends Slot {
    * Sets the sprite that is drawn when this slot is empty, matching Neoforge's method of the same
    * name.
    *
-   * @param atlas   The texture atlas of the sprite
-   * @param texture The sprite location inside the atlas
+   * @param texture The GUI sprite location
    */
-  public void setBackground(ResourceLocation atlas, ResourceLocation texture) {
-    this.background = Pair.of(atlas, texture);
+  public void setBackground(Identifier texture) {
+    this.background = texture;
   }
 
-  @Nullable
   @Override
-  public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
+  public Identifier getNoItemIcon() {
     return this.background;
   }
 

@@ -13,26 +13,23 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
-import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Tuple;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -46,7 +43,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
@@ -56,27 +53,22 @@ import dev.arakiel.curiosfabric.api.event.CurioChangeEvent;
 import dev.arakiel.curiosfabric.api.event.CurioDropsEvent;
 import dev.arakiel.curiosfabric.api.event.CuriosEventBus;
 import dev.arakiel.curiosfabric.api.event.DropRulesEvent;
-import dev.arakiel.curiosfabric.api.type.ICuriosMenu;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
 import dev.arakiel.curiosfabric.api.type.capability.ICurio;
-import dev.arakiel.curiosfabric.api.type.capability.ICurio.DropRule;
-import dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler;
+import dev.arakiel.curiosfabric.api.common.DropRule;
 import dev.arakiel.curiosfabric.api.type.inventory.ICurioStacksHandler;
 import dev.arakiel.curiosfabric.api.type.inventory.IDynamicStackHandler;
 import dev.arakiel.curiosfabric.common.CuriosFabricConfig;
 import dev.arakiel.curiosfabric.common.CuriosFabricRegistry;
-import dev.arakiel.curiosfabric.common.data.CuriosEntityManager;
-import dev.arakiel.curiosfabric.common.data.CuriosSlotManager;
 import dev.arakiel.curiosfabric.common.inventory.CurioEquipTargeting;
 import dev.arakiel.curiosfabric.common.inventory.InventoryOperationPolicy;
 import dev.arakiel.curiosfabric.common.inventory.container.CuriosContainer;
 import dev.arakiel.curiosfabric.common.network.NetworkHandler;
-import dev.arakiel.curiosfabric.common.network.server.SPacketSetIcons;
 import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncCurios;
-import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncData;
 import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncModifiers;
 import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncStack;
 import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncStack.HandlerType;
+import dev.arakiel.curiosfabric.common.runtime.CuriosSyncService;
 import dev.arakiel.curiosfabric.mixin.CuriosUtilMixinHooks;
 import dev.arakiel.gemini.event.GeminiEvents;
 import dev.arakiel.gemini.event.entity.player.PlayerXpPickupEvent;
@@ -95,9 +87,6 @@ import dev.arakiel.gemini.event.server.ServerTickEvent;
 public class CuriosFabricEventHandler {
 
   public static boolean dirtyTags = false;
-  private static final int MAX_SYNC_ATTEMPTS = 200;
-  private static final Map<UUID, Integer> PENDING_SYNC = new ConcurrentHashMap<>();
-
   private CuriosFabricEventHandler() {
   }
 
@@ -108,8 +97,9 @@ public class CuriosFabricEventHandler {
         queueSync(player);
       }
     });
-    GeminiEvents.listen(PlayerLoggedOutEvent.class,
-        event -> PENDING_SYNC.remove(event.getPlayer().getUUID()));
+    GeminiEvents.listen(
+        PlayerLoggedOutEvent.class,
+        event -> CuriosSyncService.forget(event.getPlayer().getUUID()));
     GeminiEvents.listen(PlayerXpPickupEvent.class, CuriosFabricEventHandler::mendingPickup);
     GeminiEvents.listen(ServerTickEvent.class, event -> {
       if (event.getPhase() == ServerTickEvent.Phase.POST) {
@@ -139,7 +129,7 @@ public class CuriosFabricEventHandler {
     // send play phase payloads too early.
     ServerPlayerEvents.AFTER_RESPAWN.register(
         (oldPlayer, newPlayer, alive) -> deferSync(newPlayer));
-    ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register(
+    ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register(
         (player, origin, destination) -> deferSync(player));
     ServerLivingEntityEvents.AFTER_DEATH.register(CuriosFabricEventHandler::playerDrops);
     UseItemCallback.EVENT.register(CuriosFabricEventHandler::curioRightClick);
@@ -174,7 +164,7 @@ public class CuriosFabricEventHandler {
         }
         DropRule dropRule = dropRuleOverride != null ? dropRuleOverride :
             CuriosApi.getCurio(stack).map(curio -> curio
-                .getDropRule(slotContext, source, 0, recentlyHit)).orElse(DropRule.DEFAULT);
+                .getDropRule(slotContext, source, recentlyHit)).orElse(DropRule.DEFAULT);
 
         if (dropRule == DropRule.DEFAULT) {
           dropRule =
@@ -204,101 +194,28 @@ public class CuriosFabricEventHandler {
         new ItemEntity(livingEntity.level(), livingEntity.getX(), d0, livingEntity.getZ(),
             droppedItem);
     entityitem.setPickUpDelay(40);
-    float f = livingEntity.level().random.nextFloat() * 0.5F;
-    float f1 = livingEntity.level().random.nextFloat() * ((float) Math.PI * 2F);
+    float f = livingEntity.level().getRandom().nextFloat() * 0.5F;
+    float f1 = livingEntity.level().getRandom().nextFloat() * ((float) Math.PI * 2F);
     entityitem.setDeltaMovement((-Mth.sin(f1) * f), 0.20000000298023224D, (Mth.cos(f1) * f));
     return entityitem;
   }
 
   private static void queueSync(ServerPlayer player) {
-    PENDING_SYNC.putIfAbsent(player.getUUID(), 0);
-    syncPlayer(player);
-  }
-
-  /** Sends the slot/entity data, the equipped curios and the icons to a player. */
-  private static boolean syncPlayer(ServerPlayer player) {
-
-    try {
-      boolean sent = syncPlayerUnchecked(player);
-      if (sent) {
-        PENDING_SYNC.remove(player.getUUID());
-      }
-      return sent;
-    } catch (Throwable throwable) {
-      CuriosFabricConstants.LOG.warn("Failed to sync the curios inventory to {}",
-          player.getScoreboardName(), throwable);
-      return false;
-    }
+    CuriosSyncService.queue(player);
   }
 
   /** Re-syncs a player immediately before opening a menu that contains dynamic curio slots. */
   public static boolean syncBeforeOpen(ServerPlayer player) {
-    return syncPlayer(player);
+    return CuriosSyncService.syncBeforeOpen(player);
   }
 
-  /** Runs {@link #syncPlayer(ServerPlayer)} on the next server tick. */
+  /** Runs client synchronization on the next server tick. */
   private static void deferSync(ServerPlayer player) {
-    net.minecraft.server.MinecraftServer server = player.getServer();
-
-    if (server != null) {
-      PENDING_SYNC.putIfAbsent(player.getUUID(), 0);
-      server.execute(() -> syncPlayer(player));
-    }
-  }
-
-  private static boolean syncPlayerUnchecked(ServerPlayer player) {
-    List<Object> payloads = new ArrayList<>();
-    payloads.add(
-        new SPacketSyncData(CuriosSlotManager.getSyncPacket(),
-            CuriosEntityManager.getSyncPacket()));
-    CuriosApi.getCuriosInventory(player)
-        .ifPresent(
-            handler -> {
-              // A freshly created entity never had its slot structure built, because the capability
-              // is only initialised while it deserialises something. Without this the very first
-              // join of a new world sent an empty map to the client, which discarded every curio
-              // slot and made the panel unusable until the world was left and entered again.
-              if (handler.getCurios().isEmpty()) {
-                handler.reset();
-              }
-              payloads.add(new SPacketSyncCurios(player.getId(), handler.getCurios()));
-
-              if (player.containerMenu instanceof ICuriosMenu curiosContainer) {
-                curiosContainer.resetSlots();
-              }
-            });
-    payloads.add(createIcons(player));
-    return NetworkHandler.sendBundle(player, payloads);
-  }
-
-  private static SPacketSetIcons createIcons(ServerPlayer player) {
-    Collection<ISlotType> slotTypes = CuriosApi.getPlayerSlots(player).values();
-    Map<String, ResourceLocation> icons = new HashMap<>();
-    slotTypes.forEach(type -> icons.put(type.getIdentifier(), type.getIcon()));
-    return new SPacketSetIcons(icons);
+    CuriosSyncService.defer(player);
   }
 
   private static void retryPendingSync(net.minecraft.server.MinecraftServer server) {
-    if (PENDING_SYNC.isEmpty()) {
-      return;
-    }
-    for (UUID playerId : PENDING_SYNC.keySet()) {
-      ServerPlayer player = server.getPlayerList().getPlayer(playerId);
-      if (player == null) {
-        PENDING_SYNC.remove(playerId);
-        continue;
-      }
-      if (syncPlayer(player)) {
-        continue;
-      }
-      int attempts = PENDING_SYNC.merge(playerId, 1, Integer::sum);
-      if (attempts >= MAX_SYNC_ATTEMPTS) {
-        PENDING_SYNC.remove(playerId);
-        CuriosFabricConstants.LOG.warn(
-            "Gave up syncing curios to {} after {} Gemini handshake attempts",
-            player.getScoreboardName(), attempts);
-      }
-    }
+    CuriosSyncService.retry(server);
   }
 
   private static void mendingPickup(PlayerXpPickupEvent event) {
@@ -353,7 +270,9 @@ public class CuriosFabricEventHandler {
 
                 if (livingEntity instanceof Player) {
                   keepInventory =
-                      livingEntity.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY);
+                      livingEntity.level() instanceof
+                          net.minecraft.server.level.ServerLevel serverLevel
+                          && serverLevel.getGameRules().get(GameRules.KEEP_INVENTORY);
 
                   CuriosFabricConfig.KeepCurios keepCurios =
                       CuriosFabricConfig.SERVER.value().keepCurios;
@@ -451,16 +370,16 @@ public class CuriosFabricEventHandler {
                              ItemEntity entity) {
   }
 
-  private static InteractionResultHolder<ItemStack> curioRightClick(Player player, Level level,
-                                                                    InteractionHand hand) {
+  private static InteractionResult curioRightClick(Player player, Level level,
+                                                   InteractionHand hand) {
     ItemStack stack = player.getItemInHand(hand);
     if (CuriosFabricConfig.isRightClickEquipBlocked(stack)) {
-      return InteractionResultHolder.pass(stack);
+      return InteractionResult.PASS;
     }
     Optional<ICurio> possibleCurio = CuriosApi.getCurio(stack);
 
     if (possibleCurio.isEmpty()) {
-      return InteractionResultHolder.pass(stack);
+      return InteractionResult.PASS;
     }
 
     return CuriosApi.getCuriosInventory(player)
@@ -520,11 +439,11 @@ public class CuriosFabricEventHandler {
                 } else {
                   player.setItemInHand(hand, target.present().copy());
                 }
-                return InteractionResultHolder.success(stack);
+                return InteractionResult.SUCCESS;
               }
-              return InteractionResultHolder.pass(stack);
+              return InteractionResult.PASS;
             })
-        .orElse(InteractionResultHolder.pass(stack));
+        .orElse(InteractionResult.PASS);
   }
 
   /** Computes the extra experience a broken block yields because of curio fortune bonuses. */
@@ -659,14 +578,18 @@ public class CuriosFabricEventHandler {
                   Optional<ICurio> currentCurio = CuriosApi.getCurio(stack);
 
                   if (functional && !stack.isEmpty()) {
-                    stack.inventoryTick(livingEntity.level(), livingEntity, -1, false);
+                    stack.inventoryTick(livingEntity.level(), livingEntity, null);
                     currentCurio.ifPresent(curio -> curio.curioTick(slotContext));
                   }
 
-                  if (!livingEntity.level().isClientSide) {
+                  if (!livingEntity.level().isClientSide()) {
                     ItemStack prevStack = stackHandler.getPreviousStackInSlot(i);
 
                     if (!ItemStack.matches(stack, prevStack)) {
+                      boolean sameItem =
+                          !prevStack.isEmpty()
+                              && !stack.isEmpty()
+                              && ItemStack.isSameItem(prevStack, stack);
                       Optional<ICurio> prevCurio = CuriosApi.getCurio(prevStack);
                       syncCurios(
                           livingEntity,
@@ -680,9 +603,16 @@ public class CuriosFabricEventHandler {
                           HandlerType.EQUIPMENT);
 
                       if (functional) {
-                        CuriosEventBus.post(
-                            new CurioChangeEvent(livingEntity, identifier, i, prevStack, stack));
-                        ResourceLocation id = CuriosApi.getSlotId(slotContext);
+                        CurioChangeEvent changeEvent =
+                            !prevStack.isEmpty()
+                                    && !stack.isEmpty()
+                                    && ItemStack.isSameItem(prevStack, stack)
+                                ? new CurioChangeEvent.State(
+                                    livingEntity, slotContext, prevStack, stack)
+                                : new CurioChangeEvent.Item(
+                                    livingEntity, slotContext, prevStack, stack);
+                        CuriosEventBus.post(changeEvent);
+                        Identifier id = CuriosApi.getSlotId(slotContext);
                         AttributeMap attributeMap = livingEntity.getAttributes();
 
                         if (!prevStack.isEmpty()) {
@@ -711,7 +641,9 @@ public class CuriosFabricEventHandler {
                                 }
                               });
                           handler.removeSlotModifiers(slots);
-                          prevCurio.ifPresent(curio -> curio.onUnequip(slotContext, stack));
+                          if (!sameItem) {
+                            prevCurio.ifPresent(curio -> curio.onUnequip(slotContext, stack));
+                          }
                         }
 
                         if (!stack.isEmpty()) {
@@ -740,13 +672,19 @@ public class CuriosFabricEventHandler {
                                 }
                               });
                           handler.addTransientSlotModifiers(slots);
-                          currentCurio.ifPresent(curio -> curio.onEquip(slotContext, prevStack));
+                          if (!sameItem) {
+                            currentCurio.ifPresent(curio -> curio.onEquip(slotContext, prevStack));
+                          }
 
-                          if (livingEntity instanceof ServerPlayer serverPlayer) {
+                          if (!sameItem && livingEntity instanceof ServerPlayer serverPlayer) {
                             CuriosFabricRegistry.EQUIP_TRIGGER
                                 .get()
                                 .trigger(slotContext, serverPlayer, stack);
                           }
+                        }
+                        if (sameItem) {
+                          currentCurio.ifPresent(
+                              curio -> curio.onStateChange(slotContext, prevStack));
                         }
                       }
                       stackHandler.setPreviousStackInSlot(i, stack.copy());

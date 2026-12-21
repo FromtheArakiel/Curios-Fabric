@@ -3,18 +3,17 @@ package dev.arakiel.curiosfabric.common.network.server.sync;
 import javax.annotation.Nonnull;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 
 public class SPacketSyncData implements CustomPacketPayload {
 
   public static final Type<SPacketSyncData> TYPE =
-      new Type<>(ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "sync_data"));
+      new Type<>(Identifier.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "sync_data"));
   public static final StreamCodec<RegistryFriendlyByteBuf, SPacketSyncData> STREAM_CODEC =
       new StreamCodec<>() {
         @Nonnull
@@ -44,8 +43,8 @@ public class SPacketSyncData implements CustomPacketPayload {
     CompoundTag tag = buf.readNbt();
 
     if (tag != null) {
-      this.slotData = tag.getList("SlotData", Tag.TAG_COMPOUND);
-      this.entityData = tag.getList("EntityData", Tag.TAG_COMPOUND);
+      this.slotData = tag.getListOrEmpty("SlotData");
+      this.entityData = tag.getListOrEmpty("EntityData");
     } else {
       this.slotData = new ListTag();
       this.entityData = new ListTag();

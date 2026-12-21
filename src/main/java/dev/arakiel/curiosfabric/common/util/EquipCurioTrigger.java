@@ -4,11 +4,11 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.Optional;
 import javax.annotation.Nonnull;
-import net.minecraft.advancements.critereon.ContextAwarePredicate;
-import net.minecraft.advancements.critereon.EntityPredicate;
-import net.minecraft.advancements.critereon.ItemPredicate;
-import net.minecraft.advancements.critereon.LocationPredicate;
-import net.minecraft.advancements.critereon.SimpleCriterionTrigger;
+import net.minecraft.advancements.criterion.ContextAwarePredicate;
+import net.minecraft.advancements.criterion.EntityPredicate;
+import net.minecraft.advancements.criterion.ItemPredicate;
+import net.minecraft.advancements.criterion.LocationPredicate;
+import net.minecraft.advancements.criterion.SimpleCriterionTrigger;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
@@ -38,7 +38,7 @@ public class EquipCurioTrigger extends SimpleCriterionTrigger<EquipCurioTrigger.
   }
 
   public void trigger(ServerPlayer serverPlayer, ItemStack stack) {
-    LootParams lootparams = new LootParams.Builder(serverPlayer.serverLevel())
+    LootParams lootparams = new LootParams.Builder(serverPlayer.level())
         .withParameter(LootContextParams.ORIGIN, serverPlayer.blockPosition().getCenter())
         .withParameter(LootContextParams.THIS_ENTITY, serverPlayer)
         .withParameter(LootContextParams.BLOCK_STATE, serverPlayer.getBlockStateOn())
@@ -49,7 +49,7 @@ public class EquipCurioTrigger extends SimpleCriterionTrigger<EquipCurioTrigger.
   }
 
   public void trigger(SlotContext slotContext, ServerPlayer serverPlayer, ItemStack stack) {
-    LootParams lootparams = new LootParams.Builder(serverPlayer.serverLevel())
+    LootParams lootparams = new LootParams.Builder(serverPlayer.level())
         .withParameter(LootContextParams.ORIGIN, serverPlayer.blockPosition().getCenter())
         .withParameter(LootContextParams.THIS_ENTITY, serverPlayer)
         .withParameter(LootContextParams.BLOCK_STATE, serverPlayer.getBlockStateOn())
@@ -72,14 +72,14 @@ public class EquipCurioTrigger extends SimpleCriterionTrigger<EquipCurioTrigger.
                     .forGetter(TriggerInstance::item),
                 LocationPredicate.CODEC.optionalFieldOf("location").forGetter(
                     TriggerInstance::location),
-                SlotPredicate.CODEC.optionalFieldOf("curios:slot")
+                SlotPredicate.CODEC.optionalFieldOf("curiosfabric:slot")
                     .forGetter(TriggerInstance::slot)
             )
             .apply(instance, TriggerInstance::new)
     );
 
     public boolean matches(SlotContext slotContext, ItemStack stack, LootContext lootContext) {
-      Vec3 vec3 = lootContext.getParam(LootContextParams.ORIGIN);
+      Vec3 vec3 = lootContext.getParameter(LootContextParams.ORIGIN);
 
       if (slotContext != null &&
           this.slot().map(slotPredicate -> !slotPredicate.matches(slotContext)).orElse(false)) {

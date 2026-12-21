@@ -2,14 +2,14 @@ package dev.arakiel.curiosfabric.common.extension;
 
 import dev.arakiel.curiosfabric.api.SlotContext;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
-import dev.arakiel.curiosfabric.api.type.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
 import dev.arakiel.curiosfabric.api.type.capability.ICurioItem;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagLoader;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -26,7 +26,7 @@ public interface CurioExtension {
   default void invalidate(boolean client, String reason) {
   }
 
-  default void mirrorTags(Map<ResourceLocation, List<TagLoader.EntryWithSource>> tags,
+  default void mirrorTags(Map<Identifier, List<TagLoader.EntryWithSource>> tags,
                           boolean client) {
   }
 
@@ -72,10 +72,10 @@ public interface CurioExtension {
     return false;
   }
 
-  default Collection<ResourceLocation> resourceDependencies() {
+  default Collection<Identifier> resourceDependencies() {
     return List.of();
   }
 
-  default void iconsUpdated(Map<String, ResourceLocation> icons) {
+  default void iconsUpdated(Map<String, Identifier> icons) {
   }
 }

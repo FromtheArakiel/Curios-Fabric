@@ -2,8 +2,6 @@ package dev.arakiel.curiosfabric.common.data;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -15,7 +13,6 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -29,45 +26,40 @@ import javax.annotation.Nonnull;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.IoSupplier;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.util.GsonHelper;
-import net.minecraft.util.profiling.ProfilerFiller;
-import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
+import net.fabricmc.fabric.api.resource.v1.reloader.SimpleReloadListener;
 import org.apache.commons.lang3.EnumUtils;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
-import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
-import dev.arakiel.curiosfabric.api.type.SlotSource;
-import dev.arakiel.curiosfabric.api.type.capability.ICurio;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
+import dev.arakiel.curiosfabric.api.common.DropRule;
 import dev.arakiel.curiosfabric.common.CuriosFabricConfig;
 import dev.arakiel.curiosfabric.common.extension.CurioExtensions;
 import dev.arakiel.curiosfabric.common.extension.SlotDataDirectory;
 import dev.arakiel.curiosfabric.common.util.CuriosConditions;
 import dev.arakiel.curiosfabric.common.slottype.CuriosSlotTypeRegistry;
 import dev.arakiel.curiosfabric.common.slottype.SlotType;
+import dev.arakiel.curiosfabric.common.slottype.SlotTypeMetadata;
 
-public class CuriosSlotManager extends SimpleJsonResourceReloadListener
-    implements IdentifiableResourceReloadListener {
+public class CuriosSlotManager extends SimpleReloadListener<Void> {
 
   /** The id under which this listener is registered with the Fabric resource loader. */
-  public static final ResourceLocation ID =
-      ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "slots");
+  public static final Identifier ID =
+      Identifier.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "slots");
 
-  private static final Gson GSON =
-      (new GsonBuilder()).setPrettyPrinting().disableHtmlEscaping().create();
   public static CuriosSlotManager SERVER = new CuriosSlotManager();
   public static CuriosSlotManager CLIENT = new CuriosSlotManager();
   private Map<String, ISlotType> slots = ImmutableMap.of();
   private Set<String> configSlots = ImmutableSet.of();
-  private Map<String, ResourceLocation> icons = ImmutableMap.of();
+  private Map<String, Identifier> icons = ImmutableMap.of();
   private Map<String, Set<String>> idToMods = ImmutableMap.of();
 
   public CuriosSlotManager() {
-    super(GSON, CuriosFabricConstants.MOD_ID + "/slots");
   }
 
   /** CuriosFabric-owned data plus slot directories contributed by compatibility bridges. */
@@ -101,27 +93,30 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
   }
 
   @Override
-  public ResourceLocation getFabricId() {
-    return ID;
+  protected Void prepare(@Nonnull PreparableReloadListener.SharedState state) {
+    return null;
   }
 
-  protected void apply(@Nonnull Map<ResourceLocation, JsonElement> pObject,
-                       @Nonnull ResourceManager pResourceManager,
-                       @Nonnull ProfilerFiller pProfiler) {
+  @Override
+  protected void apply(Void ignored, @Nonnull PreparableReloadListener.SharedState state) {
+    this.apply(state.resourceManager());
+  }
+
+  private void apply(@Nonnull ResourceManager pResourceManager) {
     CuriosSlotTypeRegistry.buildEntrypointSlots();
     Map<String, SlotType.Builder> map = new HashMap<>();
     Map<String, ImmutableSet.Builder<String>> modMap = new HashMap<>();
-    Map<ResourceLocation, JsonElement> sorted = new LinkedHashMap<>();
-    Map<ResourceLocation, SlotSource> sourceMap = new HashMap<>();
-    Map<ResourceLocation, Boolean> nativeMap = new HashMap<>();
+    Map<Identifier, JsonElement> sorted = new LinkedHashMap<>();
+    Map<Identifier, SlotSource> sourceMap = new HashMap<>();
+    Map<Identifier, Boolean> nativeMap = new HashMap<>();
     for (DataDirectory directory : directories()) {
-      Map<ResourceLocation, Resource> resources = pResourceManager.listResources(directory.path(),
+      Map<Identifier, Resource> resources = pResourceManager.listResources(directory.path(),
           resource -> resource.getPath().endsWith(".json"));
       CuriosFabricConstants.LOG.info(
           "Found {} slot resources in {}", resources.size(), directory.path());
       resources.forEach((resourceLocation, resource) -> {
             String path = resourceLocation.getPath();
-            ResourceLocation slot = ResourceLocation.fromNamespaceAndPath(
+            Identifier slot = Identifier.fromNamespaceAndPath(
                 resourceLocation.getNamespace(),
                 path.substring(directory.path().length() + 1,
                     path.length() - ".json".length()));
@@ -134,8 +129,8 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
           });
     }
 
-    for (Map.Entry<ResourceLocation, JsonElement> entry : sorted.entrySet()) {
-      ResourceLocation resourcelocation = entry.getKey();
+    for (Map.Entry<Identifier, JsonElement> entry : sorted.entrySet()) {
+      Identifier resourcelocation = entry.getKey();
 
       if (resourcelocation.getNamespace().equals(CuriosFabricConstants.MOD_ID)) {
 
@@ -184,8 +179,8 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
           .addAll(entry.getValue());
     }
 
-    for (Map.Entry<ResourceLocation, JsonElement> entry : sorted.entrySet()) {
-      ResourceLocation resourcelocation = entry.getKey();
+    for (Map.Entry<Identifier, JsonElement> entry : sorted.entrySet()) {
+      Identifier resourcelocation = entry.getKey();
 
       if (resourcelocation.getPath().startsWith("_") ||
           resourcelocation.getNamespace().equals(CuriosFabricConstants.MOD_ID)) {
@@ -239,13 +234,20 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
     CuriosFabricConstants.LOG.info("Loaded {} curio slots ({})", map.size(),
         Arrays.stream(SlotSource.values())
             .map(source -> source.id() + "=" + this.slots.values().stream()
-                .filter(slot -> slot.getSource() == source)
+                .filter(slot -> SlotTypeMetadata.source(slot) == source)
                 .count())
             .collect(Collectors.joining(", ")));
   }
 
   public Map<String, ISlotType> getSlots() {
     return this.slots;
+  }
+
+  /** Adds a slot definition supplied inline by an entity data file. */
+  public void mergeSlot(ISlotType slot) {
+    Map<String, ISlotType> updated = new LinkedHashMap<>(this.slots);
+    updated.put(slot.getIdentifier(), slot);
+    this.slots = ImmutableMap.copyOf(updated);
   }
 
   /** Adds dynamically discovered compatibility slots without replacing data-defined slots. */
@@ -329,7 +331,7 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
     if (exact != null) {
       return Optional.of(exact);
     }
-    ResourceLocation location = ResourceLocation.tryParse(id);
+    Identifier location = Identifier.tryParse(id);
     if (location != null) {
       String externalSuffix = externalSlotId(location.getNamespace(), location.getPath());
       for (ISlotType slot : this.slots.values()) {
@@ -346,7 +348,7 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
       }
     }
     return this.slots.values().stream()
-        .filter(slot -> slot.getMappingIdentifier().equals(id))
+        .filter(slot -> SlotTypeMetadata.mappingId(slot).equals(id))
         .findFirst();
   }
 
@@ -354,7 +356,7 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
     ListTag tag = new ListTag();
 
     for (Map.Entry<String, ISlotType> entry : SERVER.slots.entrySet()) {
-      tag.add(entry.getValue().writeNbt());
+      tag.add(SlotTypeMetadata.writeNbt(entry.getValue()));
     }
     return tag;
   }
@@ -372,7 +374,7 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
     CLIENT.slots = map.build();
   }
 
-  public void setIcons(Map<String, ResourceLocation> icons) {
+  public void setIcons(Map<String, Identifier> icons) {
     this.icons = ImmutableMap.copyOf(icons);
   }
 
@@ -380,13 +382,14 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
     return this.configSlots;
   }
 
-  public Map<String, ResourceLocation> getIcons() {
+  public Map<String, Identifier> getIcons() {
     return this.icons;
   }
 
-  public ResourceLocation getIcon(String identifier) {
+  public Identifier getIcon(String identifier) {
     return this.icons.getOrDefault(identifier,
-        ResourceLocation.fromNamespaceAndPath(CuriosApi.MODID, "slot/empty_curio_slot"));
+        Identifier.fromNamespaceAndPath(
+            dev.arakiel.curiosfabric.CuriosFabricConstants.MOD_ID, "slot/empty_curio_slot"));
   }
 
   public Map<String, Set<String>> getModsFromSlots() {
@@ -432,7 +435,7 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
       }
       String dropRule = entry.getOrDefault("drop_rule", "");
 
-      if (!dropRule.isEmpty() && !EnumUtils.isValidEnum(ICurio.DropRule.class, dropRule)) {
+      if (!dropRule.isEmpty() && !EnumUtils.isValidEnum(DropRule.class, dropRule)) {
         throw new IllegalArgumentException(dropRule + " is not a valid drop rule!");
       }
       results.add(id);
@@ -454,7 +457,7 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
       }
 
       if (!icon.isEmpty()) {
-        builder.icon(ResourceLocation.parse(icon));
+        builder.icon(Identifier.parse(icon));
       }
 
       if (!dropRule.isEmpty()) {
@@ -494,7 +497,7 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
     }
     String jsonDropRule = GsonHelper.getAsString(jsonObject, "drop_rule", "");
 
-    if (!jsonDropRule.isEmpty() && !EnumUtils.isValidEnum(ICurio.DropRule.class, jsonDropRule)) {
+    if (!jsonDropRule.isEmpty() && !EnumUtils.isValidEnum(DropRule.class, jsonDropRule)) {
       throw new IllegalArgumentException(jsonDropRule + " is not a valid drop rule!");
     }
     boolean replace = GsonHelper.getAsBoolean(jsonObject, "replace", false);
@@ -516,7 +519,7 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
     }
 
     if (!jsonIcon.isEmpty()) {
-      builder.icon(ResourceLocation.parse(jsonIcon));
+      builder.icon(Identifier.parse(jsonIcon));
     }
 
     if (!jsonDropRule.isEmpty()) {
@@ -542,7 +545,26 @@ public class CuriosSlotManager extends SimpleJsonResourceReloadListener
     if (jsonSlotResultPredicate != null) {
 
       for (JsonElement jsonElement : jsonSlotResultPredicate) {
-        builder.validator(ResourceLocation.parse(jsonElement.getAsString()));
+        builder.validator(Identifier.parse(jsonElement.getAsString()));
+      }
+    }
+    JsonArray entities = jsonObject.has("entities")
+        ? GsonHelper.getAsJsonArray(jsonObject, "entities") : null;
+    if (entities != null) {
+      for (JsonElement element : entities) {
+        String value = element.getAsString();
+        if (value.startsWith("#")) {
+          var tag = net.minecraft.tags.TagKey.create(
+              net.minecraft.core.registries.Registries.ENTITY_TYPE,
+              Identifier.parse(value.substring(1)));
+          net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
+              .getTagOrEmpty(tag)
+              .forEach(holder -> builder.entity(holder.value()));
+        } else {
+          net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
+              .getOptional(Identifier.parse(value))
+              .ifPresent(builder::entity);
+        }
       }
     }
   }

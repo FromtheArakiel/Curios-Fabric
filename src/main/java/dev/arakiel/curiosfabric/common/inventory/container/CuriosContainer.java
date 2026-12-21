@@ -1,6 +1,5 @@
 package dev.arakiel.curiosfabric.common.inventory.container;
 
-import com.mojang.datafixers.util.Pair;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -9,18 +8,18 @@ import java.util.Optional;
 import javax.annotation.Nonnull;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.player.StackedContents;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.entity.player.StackedItemContents;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.inventory.RecipeBookMenu;
+import net.minecraft.world.inventory.AbstractCraftingMenu;
 import net.minecraft.world.inventory.RecipeBookType;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.ResultSlot;
@@ -47,10 +46,10 @@ import dev.arakiel.curiosfabric.common.network.NetworkHandler;
 import dev.arakiel.curiosfabric.common.network.server.SPacketPage;
 import dev.arakiel.curiosfabric.common.network.server.SPacketQuickMove;
 
-public class CuriosContainer extends RecipeBookMenu<RecipeInput, Recipe<RecipeInput>>
+public class CuriosContainer extends AbstractCraftingMenu
     implements ICuriosMenu {
 
-  private static final ResourceLocation[] ARMOR_SLOT_TEXTURES = new ResourceLocation[] {
+  private static final Identifier[] ARMOR_SLOT_TEXTURES = new Identifier[] {
       InventoryMenu.EMPTY_ARMOR_SLOT_BOOTS, InventoryMenu.EMPTY_ARMOR_SLOT_LEGGINGS,
       InventoryMenu.EMPTY_ARMOR_SLOT_CHESTPLATE, InventoryMenu.EMPTY_ARMOR_SLOT_HELMET};
   private static final EquipmentSlot[] VALID_EQUIPMENT_SLOTS = new EquipmentSlot[] {
@@ -79,11 +78,21 @@ public class CuriosContainer extends RecipeBookMenu<RecipeInput, Recipe<RecipeIn
   }
 
   public CuriosContainer(int windowId, Inventory playerInventory) {
-    super(CuriosFabricRegistry.CURIO_MENU.get(), windowId);
+    super(CuriosFabricRegistry.CURIO_MENU.get(), windowId, 2, 2);
     this.player = playerInventory.player;
-    this.isLocalWorld = this.player.level().isClientSide;
+    this.isLocalWorld = this.player.level().isClientSide();
     this.curiosHandler = CuriosApi.getCuriosInventory(this.player).orElse(null);
     this.resetSlots();
+  }
+
+  @Override
+  public Slot getResultSlot() {
+    return this.slots.getFirst();
+  }
+
+  @Override
+  public List<Slot> getInputGridSlots() {
+    return this.slots.subList(1, 5);
   }
 
   public void setPage(int page) {
@@ -145,9 +154,8 @@ public class CuriosContainer extends RecipeBookMenu<RecipeInput, Recipe<RecipeIn
 
 
         @Override
-        public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
-          return Pair.of(InventoryMenu.BLOCK_ATLAS,
-                         ARMOR_SLOT_TEXTURES[equipmentslottype.getIndex()]);
+        public Identifier getNoItemIcon() {
+          return ARMOR_SLOT_TEXTURES[equipmentslottype.getIndex()];
         }
       });
     }
@@ -166,9 +174,8 @@ public class CuriosContainer extends RecipeBookMenu<RecipeInput, Recipe<RecipeIn
     }
     this.addSlot(new Slot(player.getInventory(), 40, 77, 62) {
       @Override
-      public Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
-        return Pair
-            .of(InventoryMenu.BLOCK_ATLAS, InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD);
+      public Identifier getNoItemIcon() {
+        return InventoryMenu.EMPTY_ARMOR_SLOT_SHIELD;
       }
     });
 
@@ -297,7 +304,7 @@ public class CuriosContainer extends RecipeBookMenu<RecipeInput, Recipe<RecipeIn
   @Override
   public void slotsChanged(@Nonnull Container inventoryIn) {
 
-    if (!this.player.level().isClientSide) {
+    if (!this.player.level().isClientSide()) {
       ServerPlayer serverplayer = (ServerPlayer) this.player;
       ItemStack itemstack = ItemStack.EMPTY;
       Optional<RecipeHolder<CraftingRecipe>> optional =
@@ -309,14 +316,12 @@ public class CuriosContainer extends RecipeBookMenu<RecipeInput, Recipe<RecipeIn
         RecipeHolder<CraftingRecipe> recipeholder = optional.get();
         CraftingRecipe craftingrecipe = recipeholder.value();
 
-        if (this.craftResult.setRecipeUsed(this.player.level(), serverplayer, recipeholder)) {
-          ItemStack itemstack1 =
-              craftingrecipe.assemble(this.craftMatrix.asCraftInput(),
-                                      this.player.level().registryAccess());
+        this.craftResult.setRecipeUsed(recipeholder);
+        ItemStack itemstack1 =
+            craftingrecipe.assemble(this.craftMatrix.asCraftInput());
 
-          if (itemstack1.isItemEnabled(this.player.level().enabledFeatures())) {
-            itemstack = itemstack1;
-          }
+        if (itemstack1.isItemEnabled(this.player.level().enabledFeatures())) {
+          itemstack = itemstack1;
         }
       }
       this.craftResult.setItem(0, itemstack);
@@ -332,7 +337,7 @@ public class CuriosContainer extends RecipeBookMenu<RecipeInput, Recipe<RecipeIn
     super.removed(playerIn);
     this.craftResult.clearContent();
 
-    if (!playerIn.level().isClientSide) {
+    if (!playerIn.level().isClientSide()) {
       this.clearContainer(playerIn, this.craftMatrix);
     }
   }
@@ -504,28 +509,24 @@ public class CuriosContainer extends RecipeBookMenu<RecipeInput, Recipe<RecipeIn
     return RecipeBookType.CRAFTING;
   }
 
-  @Override
   public boolean shouldMoveToInventory(int index) {
     return index != this.getResultSlotIndex();
   }
 
   @Override
-  public void fillCraftSlotsStackedContents(@Nonnull StackedContents itemHelperIn) {
+  public void fillCraftSlotsStackedContents(@Nonnull StackedItemContents itemHelperIn) {
     this.craftMatrix.fillStackedContents(itemHelperIn);
   }
 
-  @Override
   public void clearCraftingContent() {
     this.craftMatrix.clearContent();
     this.craftResult.clearContent();
   }
 
-  @Override
   public boolean recipeMatches(RecipeHolder<Recipe<RecipeInput>> recipeHolder) {
     return recipeHolder.value().matches(this.craftMatrix.asCraftInput(), this.player.level());
   }
 
-  @Override
   public int getResultSlotIndex() {
     return 0;
   }
@@ -540,7 +541,10 @@ public class CuriosContainer extends RecipeBookMenu<RecipeInput, Recipe<RecipeIn
     return this.craftMatrix.getHeight();
   }
 
-  @Override
+  protected Player owner() {
+    return this.player;
+  }
+
   public int getSize() {
     return 5;
   }
@@ -568,17 +572,16 @@ public class CuriosContainer extends RecipeBookMenu<RecipeInput, Recipe<RecipeIn
   }
 
   @Override
-  public void clicked(int slotId, int button, @Nonnull ClickType clickType,
+  public void clicked(int slotId, int button, @Nonnull ContainerInput clickType,
                       @Nonnull Player player) {
     if (slotId >= this.slots.size()) {
       return;
     }
     Slot slot = slotId >= 0 ? this.slots.get(slotId) : null;
 
-    if (slot instanceof CurioSlot curioSlot && clickType == ClickType.CLONE
+    if (slot instanceof CurioSlot curioSlot && clickType == ContainerInput.CLONE
         && player.hasInfiniteMaterials() && this.getCarried().isEmpty()) {
-      ItemStack stack = curioSlot.getSlotExtension()
-          .getCloneStack(curioSlot.getSlotContext(), curioSlot.getItem());
+      ItemStack stack = curioSlot.getItem();
 
       if (!stack.isEmpty()) {
         this.setCarried(stack.copyWithCount(stack.getMaxStackSize()));

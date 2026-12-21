@@ -65,12 +65,15 @@ public interface IDynamicStackHandler extends IItemHandlerModifiable {
    *
    * @return A {@link CompoundTag} representing the serialized data
    */
-  CompoundTag serializeNBT(HolderLookup.Provider provider);
+  default CompoundTag serializeNBT(HolderLookup.Provider provider) {
+    return new CompoundTag();
+  }
 
   /**
    * Reads the data into this handler.
    *
    * @param nbt A {@link CompoundTag} representing the serialized data
    */
-  void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt);
+  default void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
+  }
 }

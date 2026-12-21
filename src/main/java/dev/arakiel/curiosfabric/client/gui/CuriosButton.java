@@ -2,17 +2,15 @@ package dev.arakiel.curiosfabric.client.gui;
 
 import javax.annotation.Nonnull;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Tuple;
 import net.minecraft.world.item.ItemStack;
-import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.api.client.ICuriosScreen;
 import dev.arakiel.curiosfabric.common.network.NetworkHandler;
 import dev.arakiel.curiosfabric.common.network.client.CPacketOpenCurios;
@@ -21,11 +19,18 @@ import dev.arakiel.curiosfabric.common.network.client.CPacketOpenVanilla;
 public class CuriosButton extends ImageButton {
 
   public static final WidgetSprites BIG =
-      new WidgetSprites(ResourceLocation.fromNamespaceAndPath(CuriosApi.MODID, "button"),
-          ResourceLocation.fromNamespaceAndPath(CuriosApi.MODID, "button_highlighted"));
+      new WidgetSprites(
+          Identifier.fromNamespaceAndPath(
+              dev.arakiel.curiosfabric.CuriosFabricConstants.MOD_ID, "button"),
+          Identifier.fromNamespaceAndPath(
+              dev.arakiel.curiosfabric.CuriosFabricConstants.MOD_ID, "button_highlighted"));
   public static final WidgetSprites SMALL =
-      new WidgetSprites(ResourceLocation.fromNamespaceAndPath(CuriosApi.MODID, "button_small"),
-          ResourceLocation.fromNamespaceAndPath(CuriosApi.MODID, "button_small_highlighted"));
+      new WidgetSprites(
+          Identifier.fromNamespaceAndPath(
+              dev.arakiel.curiosfabric.CuriosFabricConstants.MOD_ID, "button_small"),
+          Identifier.fromNamespaceAndPath(
+              dev.arakiel.curiosfabric.CuriosFabricConstants.MOD_ID,
+              "button_small_highlighted"));
   private final AbstractContainerScreen<?> parentGui;
 
   CuriosButton(AbstractContainerScreen<?> parentGui, int xIn, int yIn, int widthIn, int heightIn,
@@ -45,13 +50,6 @@ public class CuriosButton extends ImageButton {
               NetworkHandler.sendToServer(new CPacketOpenVanilla(stack));
             } else {
 
-              if (parentGui instanceof InventoryScreen inventory) {
-                RecipeBookComponent recipeBookGui = inventory.getRecipeBookComponent();
-
-                if (recipeBookGui.isVisible()) {
-                  recipeBookGui.toggleVisibility();
-                }
-              }
               NetworkHandler.sendToServer(new CPacketOpenCurios(stack));
             }
           }
@@ -60,8 +58,8 @@ public class CuriosButton extends ImageButton {
   }
 
   @Override
-  public void renderWidget(@Nonnull GuiGraphics guiGraphics, int mouseX, int mouseY,
-                           float partialTicks) {
+  public void extractContents(@Nonnull GuiGraphicsExtractor guiGraphics,
+                              int mouseX, int mouseY, float partialTicks) {
     Tuple<Integer, Integer> offsets =
         CuriosScreen.getButtonOffset(parentGui instanceof CreativeModeInventoryScreen);
     this.setX(parentGui.leftPos + offsets.getA() + 2);
@@ -76,6 +74,6 @@ public class CuriosButton extends ImageButton {
         return;
       }
     }
-    super.renderWidget(guiGraphics, mouseX, mouseY, partialTicks);
+    super.extractContents(guiGraphics, mouseX, mouseY, partialTicks);
   }
 }

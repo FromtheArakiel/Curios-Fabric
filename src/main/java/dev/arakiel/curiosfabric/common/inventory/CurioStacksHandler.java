@@ -14,8 +14,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -32,7 +31,7 @@ import dev.arakiel.curiosfabric.api.event.CurioChangeEvent;
 import dev.arakiel.curiosfabric.api.event.SlotModifiersUpdatedEvent;
 import dev.arakiel.curiosfabric.api.event.CuriosEventBus;
 import dev.arakiel.curiosfabric.api.type.ICuriosMenu;
-import dev.arakiel.curiosfabric.api.type.capability.ICurio;
+import dev.arakiel.curiosfabric.api.common.DropRule;
 import dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler;
 import dev.arakiel.curiosfabric.api.type.inventory.ICurioStacksHandler;
 import dev.arakiel.curiosfabric.api.type.inventory.IDynamicStackHandler;
@@ -42,14 +41,14 @@ import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncActiveStat
 
 public class CurioStacksHandler implements ICurioStacksHandler {
 
-  private static final ResourceLocation STORED_SLOT_SIZE_ID =
-      ResourceLocation.fromNamespaceAndPath(CuriosApi.MODID, "neoforge");
+  private static final Identifier STORED_SLOT_SIZE_ID =
+      Identifier.fromNamespaceAndPath(CuriosApi.MODID, "neoforge");
 
   private final ICuriosItemHandler itemHandler;
   private final String identifier;
-  private final Map<ResourceLocation, AttributeModifier> modifiers = new HashMap<>();
-  private final Map<ResourceLocation, AttributeModifier> persistentModifiers = new HashMap<>();
-  private final Map<ResourceLocation, AttributeModifier> cachedModifiers = new HashMap<>();
+  private final Map<Identifier, AttributeModifier> modifiers = new HashMap<>();
+  private final Map<Identifier, AttributeModifier> persistentModifiers = new HashMap<>();
+  private final Map<Identifier, AttributeModifier> cachedModifiers = new HashMap<>();
   private final Multimap<AttributeModifier.Operation, AttributeModifier> modifiersByOperation =
       HashMultimap.create();
 
@@ -59,7 +58,7 @@ public class CurioStacksHandler implements ICurioStacksHandler {
   private boolean visible;
   private boolean cosmetic;
   private boolean canToggleRender;
-  private ICurio.DropRule dropRule;
+  private DropRule dropRule;
   private boolean update;
   private NonNullList<Boolean> renderHandler;
   private NonNullList<Boolean> activeStates;
@@ -68,7 +67,7 @@ public class CurioStacksHandler implements ICurioStacksHandler {
   private int clearCacheTick = -1;
 
   public CurioStacksHandler(ICuriosItemHandler itemHandler, String identifier) {
-    this(itemHandler, identifier, 1, true, false, true, ICurio.DropRule.DEFAULT);
+    this(itemHandler, identifier, 1, true, false, true, DropRule.DEFAULT);
   }
 
   public CurioStacksHandler(
@@ -78,7 +77,7 @@ public class CurioStacksHandler implements ICurioStacksHandler {
       boolean visible,
       boolean cosmetic,
       boolean canToggleRender,
-      ICurio.DropRule dropRule) {
+      DropRule dropRule) {
     this.baseSize = size;
     this.visible = visible;
     this.cosmetic = cosmetic;
@@ -176,8 +175,8 @@ public class CurioStacksHandler implements ICurioStacksHandler {
     IDynamicStackHandler stacks = this.getStacks();
     ItemStack stack = stacks.getStackInSlot(index);
     CuriosEventBus.post(
-        new CurioChangeEvent(livingEntity, identifier, index, stack, ItemStack.EMPTY));
-    ResourceLocation id = CuriosApi.getSlotId(slotContext);
+        new CurioChangeEvent.Item(livingEntity, identifier, index, stack, ItemStack.EMPTY));
+    Identifier id = CuriosApi.getSlotId(slotContext);
     AttributeMap attributeMap = livingEntity.getAttributes();
 
     if (!stack.isEmpty()) {
@@ -227,8 +226,8 @@ public class CurioStacksHandler implements ICurioStacksHandler {
     IDynamicStackHandler stacks = this.getStacks();
     ItemStack stack = stacks.getStackInSlot(index);
     CuriosEventBus.post(
-        new CurioChangeEvent(livingEntity, identifier, index, ItemStack.EMPTY, stack));
-    ResourceLocation id = CuriosApi.getSlotId(slotContext);
+        new CurioChangeEvent.Item(livingEntity, identifier, index, ItemStack.EMPTY, stack));
+    Identifier id = CuriosApi.getSlotId(slotContext);
     AttributeMap attributeMap = livingEntity.getAttributes();
 
     if (!stack.isEmpty()) {
@@ -273,7 +272,7 @@ public class CurioStacksHandler implements ICurioStacksHandler {
   }
 
   @Override
-  public ICurio.DropRule getDropRule() {
+  public DropRule getDropRule() {
     return this.dropRule;
   }
 
@@ -284,6 +283,10 @@ public class CurioStacksHandler implements ICurioStacksHandler {
   }
 
   @Override
+  public int getBaseSize() {
+    return this.baseSize;
+  }
+
   public int getSizeShift() {
     return 0;
   }
@@ -298,7 +301,6 @@ public class CurioStacksHandler implements ICurioStacksHandler {
     return this.cosmetic;
   }
 
-  @Override
   public void grow(int amount) {
     amount = Math.max(0, amount);
 
@@ -307,7 +309,6 @@ public class CurioStacksHandler implements ICurioStacksHandler {
     }
   }
 
-  @Override
   public void shrink(int amount) {
     amount = Math.max(0, amount);
 
@@ -381,7 +382,7 @@ public class CurioStacksHandler implements ICurioStacksHandler {
       ListTag list = new ListTag();
 
       for (AttributeModifier attributeModifier : this.persistentModifiers.values()) {
-        list.add(attributeModifier.save());
+        list.add(saveModifier(attributeModifier));
       }
       compoundNBT.put("PersistentModifiers", list);
     }
@@ -391,7 +392,7 @@ public class CurioStacksHandler implements ICurioStacksHandler {
       this.modifiers.forEach(
           (uuid, modifier) -> {
             if (!this.persistentModifiers.containsKey(modifier.id())) {
-              list.add(modifier.save());
+              list.add(saveModifier(modifier));
             }
           });
       compoundNBT.put("CachedModifiers", list);
@@ -403,80 +404,80 @@ public class CurioStacksHandler implements ICurioStacksHandler {
   public void deserializeNBT(CompoundTag nbt) {
 
     if (nbt.contains("SavedBaseSize")) {
-      this.baseSize = nbt.getInt("SavedBaseSize");
+      this.baseSize = nbt.getIntOr("SavedBaseSize", this.baseSize);
     }
 
     if (nbt.contains("Stacks")) {
       this.stackHandler.deserializeNBT(
-          this.itemHandler.getWearer().registryAccess(), nbt.getCompound("Stacks"));
+          this.itemHandler.getWearer().registryAccess(), nbt.getCompoundOrEmpty("Stacks"));
     }
 
     if (nbt.contains("Cosmetics")) {
       this.cosmeticStackHandler.deserializeNBT(
-          this.itemHandler.getWearer().registryAccess(), nbt.getCompound("Cosmetics"));
+          this.itemHandler.getWearer().registryAccess(), nbt.getCompoundOrEmpty("Cosmetics"));
     }
 
     if (nbt.contains("Renders")) {
-      CompoundTag tag = nbt.getCompound("Renders");
+      CompoundTag tag = nbt.getCompoundOrEmpty("Renders");
       this.renderHandler =
           NonNullList.withSize(
-              nbt.contains("Size", Tag.TAG_INT) ? nbt.getInt("Size") : this.stackHandler.getSlots(),
+              tag.getIntOr("Size", this.stackHandler.getSlots()),
               true);
-      ListTag tagList = tag.getList("Renders", Tag.TAG_COMPOUND);
+      ListTag tagList = tag.getListOrEmpty("Renders");
 
       for (int i = 0; i < tagList.size(); i++) {
-        CompoundTag tags = tagList.getCompound(i);
-        int slot = tags.getInt("Slot");
+        CompoundTag tags = tagList.getCompoundOrEmpty(i);
+        int slot = tags.getIntOr("Slot", -1);
 
         if (slot >= 0 && slot < this.renderHandler.size()) {
-          this.renderHandler.set(slot, tags.getBoolean("Render"));
+          this.renderHandler.set(slot, tags.getBooleanOr("Render", false));
         }
       }
     }
 
     if (nbt.contains("ActiveStates")) {
-      CompoundTag tag = nbt.getCompound("ActiveStates");
+      CompoundTag tag = nbt.getCompoundOrEmpty("ActiveStates");
       this.activeStates = NonNullList.withSize(
-          nbt.contains("Size", Tag.TAG_INT) ? nbt.getInt("Size") : this.stackHandler.getSlots(),
+          tag.getIntOr("Size", this.stackHandler.getSlots()),
           true);
       this.previousActiveStates = NonNullList.withSize(
-          nbt.contains("Size", Tag.TAG_INT) ? nbt.getInt("Size") : this.stackHandler.getSlots(),
+          tag.getIntOr("Size", this.stackHandler.getSlots()),
           true);
-      ListTag tagList = tag.getList("ActiveStates", Tag.TAG_COMPOUND);
+      ListTag tagList = tag.getListOrEmpty("ActiveStates");
 
       for (int i = 0; i < tagList.size(); i++) {
-        CompoundTag tags = tagList.getCompound(i);
-        int slot = tags.getInt("Slot");
+        CompoundTag tags = tagList.getCompoundOrEmpty(i);
+        int slot = tags.getIntOr("Slot", -1);
 
         if (slot >= 0 && slot < this.activeStates.size()) {
-          this.activeStates.set(slot, tags.getBoolean("ActiveState"));
-          this.previousActiveStates.set(slot, tags.getBoolean("ActiveState"));
+          this.activeStates.set(slot, tags.getBooleanOr("ActiveState", false));
+          this.previousActiveStates.set(slot, tags.getBooleanOr("ActiveState", false));
         }
       }
     }
 
     if (nbt.contains("SizeShift")) {
-      int sizeShift = nbt.getInt("SizeShift");
+      int sizeShift = nbt.getIntOr("SizeShift", 0);
 
       if (sizeShift != 0) {
         this.addNeoforgeChange(sizeShift);
       }
     }
-    this.cosmetic = nbt.contains("HasCosmetic") ? nbt.getBoolean("HasCosmetic") : this.cosmetic;
-    this.visible = nbt.contains("Visible") ? nbt.getBoolean("Visible") : this.visible;
+    this.cosmetic = nbt.getBooleanOr("HasCosmetic", this.cosmetic);
+    this.visible = nbt.getBooleanOr("Visible", this.visible);
     this.canToggleRender =
-        nbt.contains("RenderToggle") ? nbt.getBoolean("RenderToggle") : this.canToggleRender;
+        nbt.getBooleanOr("RenderToggle", this.canToggleRender);
 
     if (nbt.contains("DropRule")) {
       this.dropRule =
-          EnumUtils.getEnum(ICurio.DropRule.class, nbt.getString("DropRule"), this.dropRule);
+          EnumUtils.getEnum(DropRule.class, nbt.getStringOr("DropRule", ""), this.dropRule);
     }
 
-    if (nbt.contains("PersistentModifiers", 9)) {
-      ListTag list = nbt.getList("PersistentModifiers", 10);
+    if (nbt.contains("PersistentModifiers")) {
+      ListTag list = nbt.getListOrEmpty("PersistentModifiers");
 
       for (int i = 0; i < list.size(); ++i) {
-        AttributeModifier attributeModifier = AttributeModifier.load(list.getCompound(i));
+        AttributeModifier attributeModifier = loadModifier(list.getCompoundOrEmpty(i));
 
         if (attributeModifier != null) {
           this.addPermanentModifier(attributeModifier);
@@ -484,11 +485,11 @@ public class CurioStacksHandler implements ICurioStacksHandler {
       }
     }
 
-    if (nbt.contains("CachedModifiers", 9)) {
-      ListTag list = nbt.getList("CachedModifiers", 10);
+    if (nbt.contains("CachedModifiers")) {
+      ListTag list = nbt.getListOrEmpty("CachedModifiers");
 
       for (int i = 0; i < list.size(); ++i) {
-        AttributeModifier attributeModifier = AttributeModifier.load(list.getCompound(i));
+        AttributeModifier attributeModifier = loadModifier(list.getCompoundOrEmpty(i));
 
         if (attributeModifier != null) {
           this.cachedModifiers.put(attributeModifier.id(), attributeModifier);
@@ -545,8 +546,8 @@ public class CurioStacksHandler implements ICurioStacksHandler {
     if (!this.modifiers.isEmpty()) {
       ListTag list = new ListTag();
 
-      for (Map.Entry<ResourceLocation, AttributeModifier> modifier : this.modifiers.entrySet()) {
-        list.add(modifier.getValue().save());
+      for (Map.Entry<Identifier, AttributeModifier> modifier : this.modifiers.entrySet()) {
+        list.add(saveModifier(modifier.getValue()));
       }
       compoundNBT.put("Modifiers", list);
     }
@@ -556,85 +557,81 @@ public class CurioStacksHandler implements ICurioStacksHandler {
   public void applySyncTag(CompoundTag tag) {
 
     if (tag.contains("BaseSize")) {
-      this.baseSize = tag.getInt("BaseSize");
+      this.baseSize = tag.getIntOr("BaseSize", this.baseSize);
     }
 
     if (tag.contains("Stacks")) {
       this.stackHandler.deserializeNBT(
-          this.itemHandler.getWearer().registryAccess(), tag.getCompound("Stacks"));
+          this.itemHandler.getWearer().registryAccess(), tag.getCompoundOrEmpty("Stacks"));
     }
 
     if (tag.contains("Cosmetics")) {
       this.cosmeticStackHandler.deserializeNBT(
-          this.itemHandler.getWearer().registryAccess(), tag.getCompound("Cosmetics"));
+          this.itemHandler.getWearer().registryAccess(), tag.getCompoundOrEmpty("Cosmetics"));
     }
 
     if (tag.contains("Renders")) {
-      CompoundTag compoundNBT = tag.getCompound("Renders");
+      CompoundTag compoundNBT = tag.getCompoundOrEmpty("Renders");
       this.renderHandler =
           NonNullList.withSize(
-              compoundNBT.contains("Size", Tag.TAG_INT)
-                  ? compoundNBT.getInt("Size")
-                  : this.stackHandler.getSlots(),
+              compoundNBT.getIntOr("Size", this.stackHandler.getSlots()),
               true);
-      ListTag tagList = compoundNBT.getList("Renders", Tag.TAG_COMPOUND);
+      ListTag tagList = compoundNBT.getListOrEmpty("Renders");
 
       for (int i = 0; i < tagList.size(); i++) {
-        CompoundTag tags = tagList.getCompound(i);
-        int slot = tags.getInt("Slot");
+        CompoundTag tags = tagList.getCompoundOrEmpty(i);
+        int slot = tags.getIntOr("Slot", -1);
 
         if (slot >= 0 && slot < this.renderHandler.size()) {
-          this.renderHandler.set(slot, tags.getBoolean("Render"));
+          this.renderHandler.set(slot, tags.getBooleanOr("Render", false));
         }
       }
     }
 
     if (tag.contains("ActiveStates")) {
-      CompoundTag compoundNBT = tag.getCompound("ActiveStates");
+      CompoundTag compoundNBT = tag.getCompoundOrEmpty("ActiveStates");
       this.activeStates = NonNullList.withSize(
-          compoundNBT.contains("Size", Tag.TAG_INT) ? compoundNBT.getInt("Size") :
-              this.stackHandler.getSlots(), true);
+          compoundNBT.getIntOr("Size", this.stackHandler.getSlots()), true);
       this.previousActiveStates = NonNullList.withSize(
-          compoundNBT.contains("Size", Tag.TAG_INT) ? compoundNBT.getInt("Size") :
-              this.stackHandler.getSlots(), true);
-      ListTag tagList = compoundNBT.getList("ActiveStates", Tag.TAG_COMPOUND);
+          compoundNBT.getIntOr("Size", this.stackHandler.getSlots()), true);
+      ListTag tagList = compoundNBT.getListOrEmpty("ActiveStates");
 
       for (int i = 0; i < tagList.size(); i++) {
-        CompoundTag tags = tagList.getCompound(i);
-        int slot = tags.getInt("Slot");
+        CompoundTag tags = tagList.getCompoundOrEmpty(i);
+        int slot = tags.getIntOr("Slot", -1);
 
         if (slot >= 0 && slot < this.activeStates.size()) {
-          this.activeStates.set(slot, tags.getBoolean("ActiveState"));
-          this.previousActiveStates.set(slot, tags.getBoolean("ActiveState"));
+          this.activeStates.set(slot, tags.getBooleanOr("ActiveState", false));
+          this.previousActiveStates.set(slot, tags.getBooleanOr("ActiveState", false));
         }
       }
     }
 
     if (tag.contains("SizeShift")) {
-      int sizeShift = tag.getInt("SizeShift");
+      int sizeShift = tag.getIntOr("SizeShift", 0);
 
       if (sizeShift != 0) {
         this.addNeoforgeChange(sizeShift);
       }
     }
-    this.cosmetic = tag.contains("HasCosmetic") ? tag.getBoolean("HasCosmetic") : this.cosmetic;
-    this.visible = tag.contains("Visible") ? tag.getBoolean("Visible") : this.visible;
+    this.cosmetic = tag.getBooleanOr("HasCosmetic", this.cosmetic);
+    this.visible = tag.getBooleanOr("Visible", this.visible);
     this.canToggleRender =
-        tag.contains("RenderToggle") ? tag.getBoolean("RenderToggle") : this.canToggleRender;
+        tag.getBooleanOr("RenderToggle", this.canToggleRender);
 
     if (tag.contains("DropRule")) {
       this.dropRule =
-          EnumUtils.getEnum(ICurio.DropRule.class, tag.getString("DropRule"), this.dropRule);
+          EnumUtils.getEnum(DropRule.class, tag.getStringOr("DropRule", ""), this.dropRule);
     }
     this.modifiers.clear();
     this.persistentModifiers.clear();
     this.modifiersByOperation.clear();
 
-    if (tag.contains("Modifiers", 9)) {
-      ListTag list = tag.getList("Modifiers", 10);
+    if (tag.contains("Modifiers")) {
+      ListTag list = tag.getListOrEmpty("Modifiers");
 
       for (int i = 0; i < list.size(); ++i) {
-        AttributeModifier attributeModifier = AttributeModifier.load(list.getCompound(i));
+        AttributeModifier attributeModifier = loadModifier(list.getCompoundOrEmpty(i));
 
         if (attributeModifier != null) {
           this.addTransientModifier(attributeModifier);
@@ -663,7 +660,7 @@ public class CurioStacksHandler implements ICurioStacksHandler {
     this.update();
   }
 
-  public Map<ResourceLocation, AttributeModifier> getModifiers() {
+  public Map<Identifier, AttributeModifier> getModifiers() {
     return this.modifiers;
   }
 
@@ -693,7 +690,7 @@ public class CurioStacksHandler implements ICurioStacksHandler {
     this.persistentModifiers.put(modifier.id(), modifier);
   }
 
-  public void removeModifier(ResourceLocation id) {
+  public void removeModifier(Identifier id) {
     AttributeModifier modifier = this.modifiers.remove(id);
 
     if (modifier != null) {
@@ -721,9 +718,9 @@ public class CurioStacksHandler implements ICurioStacksHandler {
   }
 
   public void clearModifiers() {
-    Set<ResourceLocation> ids = new HashSet<>(this.modifiers.keySet());
+    Set<Identifier> ids = new HashSet<>(this.modifiers.keySet());
 
-    for (ResourceLocation id : ids) {
+    for (Identifier id : ids) {
       this.removeModifier(id);
     }
   }
@@ -862,7 +859,7 @@ public class CurioStacksHandler implements ICurioStacksHandler {
       if (!stack.isEmpty()) {
         drops.add(stack.copy());
         if (!cosmetic) {
-          ResourceLocation id = CuriosApi.getSlotId(slotContext);
+          Identifier id = CuriosApi.getSlotId(slotContext);
           Multimap<Holder<Attribute>, AttributeModifier> map =
               CuriosApi.getAttributeModifiers(slotContext, id, stack);
           Multimap<String, AttributeModifier> slots = HashMultimap.create();
@@ -916,4 +913,14 @@ public class CurioStacksHandler implements ICurioStacksHandler {
   public int hashCode() {
     return Objects.hash(identifier);
   }
+  private static CompoundTag saveModifier(AttributeModifier modifier) {
+    CompoundTag tag = new CompoundTag();
+    tag.store("Modifier", AttributeModifier.CODEC, modifier);
+    return tag;
+  }
+
+  private static AttributeModifier loadModifier(CompoundTag tag) {
+    return tag.read("Modifier", AttributeModifier.CODEC).orElse(null);
+  }
+
 }

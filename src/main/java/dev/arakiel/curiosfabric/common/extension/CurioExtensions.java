@@ -3,7 +3,7 @@ package dev.arakiel.curiosfabric.common.extension;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.SlotContext;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
-import dev.arakiel.curiosfabric.api.type.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
 import dev.arakiel.curiosfabric.api.type.capability.ICurioItem;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -15,7 +15,7 @@ import java.util.Optional;
 import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
 import java.util.Set;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagLoader;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -84,7 +84,7 @@ public final class CurioExtensions {
   }
 
   public static void mirrorTags(
-      Map<ResourceLocation, List<TagLoader.EntryWithSource>> tags, boolean client) {
+      Map<Identifier, List<TagLoader.EntryWithSource>> tags, boolean client) {
     all().forEach(extension -> safely(() -> extension.mirrorTags(tags, client)));
   }
 
@@ -167,13 +167,13 @@ public final class CurioExtensions {
         safelyValue(() -> extension.render(slotType, stack, context, arguments), false));
   }
 
-  public static Collection<ResourceLocation> resourceDependencies() {
-    Set<ResourceLocation> result = new LinkedHashSet<>();
+  public static Collection<Identifier> resourceDependencies() {
+    Set<Identifier> result = new LinkedHashSet<>();
     all().forEach(extension -> safely(() -> result.addAll(extension.resourceDependencies())));
     return List.copyOf(result);
   }
 
-  public static void iconsUpdated(Map<String, ResourceLocation> icons) {
+  public static void iconsUpdated(Map<String, Identifier> icons) {
     all().forEach(extension -> safely(() -> extension.iconsUpdated(icons)));
   }
 

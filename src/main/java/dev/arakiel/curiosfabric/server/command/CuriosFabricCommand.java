@@ -17,11 +17,12 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.item.ItemArgument;
 import net.minecraft.commands.arguments.item.ItemInput;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.permissions.Permissions;
+import dev.arakiel.curiosfabric.common.inventory.CurioStacksHandler;
+import dev.arakiel.curiosfabric.common.slottype.SlotTypeMetadata;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.CuriosApi;
-import dev.arakiel.curiosfabric.api.CuriosTags;
 import dev.arakiel.curiosfabric.api.type.inventory.ICurioStacksHandler;
 import dev.arakiel.curiosfabric.common.data.CuriosEntityManager;
 import dev.arakiel.curiosfabric.common.data.CuriosSlotManager;
@@ -38,25 +39,11 @@ public class CuriosFabricCommand {
 
     LiteralArgumentBuilder<CommandSourceStack> curiosFabricCommand =
         Commands.literal(COMMAND_NAME)
-        .requires(player -> player.hasPermission(2));
-
-//    curiosFabricCommand.then(Commands.literal("debug1").executes(context -> {
-//      ServerPlayer serverPlayer = context.getSource().getPlayer();
-//      CuriosApi.getCuriosInventory(serverPlayer).ifPresent(inventory -> {
-//        inventory.setSlotActive("necklace", 0, !inventory.isSlotActive("necklace", 0));
-//        CuriosFabricConstants.LOG.info(String.valueOf(
-//            inventory.findFirstCurio(stack -> stack.is(CuriosTags.NECKLACE)).isPresent()));
-//        CuriosFabricConstants.LOG.info(String.valueOf(
-//            CuriosApi.getCuriosHelper().findFirstCurio(serverPlayer, stack -> stack.is(CuriosTags.NECKLACE)).isPresent()));
-//        CuriosFabricConstants.LOG.info(String.valueOf(
-//            CuriosApi.getCuriosHelper().findEquippedCurio(stack -> stack.is(CuriosTags.NECKLACE), serverPlayer).isPresent()));
-//      });
-//      return Command.SINGLE_SUCCESS;
-//    }));
+        .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER));
 
     curiosFabricCommand.then(Commands.literal("list").executes(context -> {
       List<String> ordered = SlotOrdering.order(CuriosSlotManager.SERVER.getSlots().values()).stream()
-          .map(slot -> slot.getIdentifier() + "(" + slot.getSource().id() + ")")
+          .map(slot -> slot.getIdentifier() + "(" + SlotTypeMetadata.source(slot).id() + ")")
           .toList();
       context.getSource().sendSuccess(
           () -> Component.literal("order: " + String.join(" -> ", ordered)),
@@ -184,8 +171,9 @@ public class CuriosFabricCommand {
   private static int replaceItemForPlayer(CommandSourceStack source, ServerPlayer player,
                                           String slot, int index, ItemInput item, int count)
       throws CommandSyntaxException {
-    ItemStack stack = item.createItemStack(count, false);
-    CuriosApi.getCuriosHelper().setEquippedCurio(player, slot, index, stack);
+    ItemStack stack = item.createItemStack(count);
+    CuriosApi.getCuriosInventory(player)
+        .ifPresent(handler -> handler.setEquippedCurio(slot, index, stack));
     source.sendSuccess(() -> Component.translatable("commands.curiosfabric.replace.success", slot,
                                                     player.getDisplayName(),
                                                     stack.getDisplayName()), true);
@@ -194,10 +182,14 @@ public class CuriosFabricCommand {
 
   private static int setSlotsForPlayer(CommandSourceStack source, ServerPlayer playerMP,
                                        String slot, int amount) {
-    CuriosApi.getSlotHelper().setSlotsForType(slot, playerMP, amount);
+    CuriosApi.getCuriosInventory(playerMP)
+        .flatMap(handler -> handler.getStacksHandler(slot))
+        .ifPresent(stacksHandler -> resize(stacksHandler, amount - stacksHandler.getSlots()));
     source.sendSuccess(() -> Component.translatable("commands.curiosfabric.set.success", slot,
-                                                    CuriosApi.getSlotHelper()
-                                                        .getSlotsForType(playerMP, slot),
+                                                    CuriosApi.getCuriosInventory(playerMP)
+                                                        .flatMap(handler -> handler.getStacksHandler(slot))
+                                                        .map(ICurioStacksHandler::getSlots)
+                                                        .orElse(0),
                                                     playerMP.getDisplayName()),
                        true);
     return Command.SINGLE_SUCCESS;
@@ -205,7 +197,9 @@ public class CuriosFabricCommand {
 
   private static int growSlotForPlayer(CommandSourceStack source, ServerPlayer playerMP,
                                        String slot, int amount) {
-    CuriosApi.getSlotHelper().growSlotType(slot, amount, playerMP);
+    CuriosApi.getCuriosInventory(playerMP)
+        .flatMap(handler -> handler.getStacksHandler(slot))
+        .ifPresent(stacksHandler -> resize(stacksHandler, amount));
     source.sendSuccess(() -> Component.translatable("commands.curiosfabric.add.success", amount, slot,
                                                     playerMP.getDisplayName()), true);
     return Command.SINGLE_SUCCESS;
@@ -213,7 +207,9 @@ public class CuriosFabricCommand {
 
   private static int shrinkSlotForPlayer(CommandSourceStack source, ServerPlayer playerMP,
                                          String slot, int amount) {
-    CuriosApi.getSlotHelper().shrinkSlotType(slot, amount, playerMP);
+    CuriosApi.getCuriosInventory(playerMP)
+        .flatMap(handler -> handler.getStacksHandler(slot))
+        .ifPresent(stacksHandler -> resize(stacksHandler, -amount));
     source.sendSuccess(() -> Component.translatable("commands.curiosfabric.remove.success", amount, slot,
                                                     playerMP.getDisplayName()), true);
     return Command.SINGLE_SUCCESS;
@@ -222,7 +218,7 @@ public class CuriosFabricCommand {
   private static int dropSlotsForPlayer(CommandSourceStack source, ServerPlayer playerMP,
                                         String slot) {
 
-    CuriosApi.getCuriosHelper().getCuriosHandler(playerMP).ifPresent(handler -> {
+    CuriosApi.getCuriosInventory(playerMP).ifPresent(handler -> {
       Map<String, ICurioStacksHandler> curios = handler.getCurios();
 
       if (!slot.isEmpty() && curios.get(slot) != null) {
@@ -266,7 +262,7 @@ public class CuriosFabricCommand {
   private static int clearSlotsForPlayer(CommandSourceStack source, ServerPlayer playerMP,
                                          String slot) {
 
-    CuriosApi.getCuriosHelper().getCuriosHandler(playerMP).ifPresent(handler -> {
+    CuriosApi.getCuriosInventory(playerMP).ifPresent(handler -> {
       Map<String, ICurioStacksHandler> curios = handler.getCurios();
 
       if (!slot.isEmpty() && curios.get(slot) != null) {
@@ -290,7 +286,7 @@ public class CuriosFabricCommand {
   }
 
   private static int resetSlotsForPlayer(CommandSourceStack source, ServerPlayer playerMP) {
-    CuriosApi.getCuriosHelper().getCuriosHandler(playerMP).ifPresent(handler -> {
+    CuriosApi.getCuriosInventory(playerMP).ifPresent(handler -> {
       handler.reset();
       NetworkHandler.sendToTrackingAndSelf(playerMP,
                                            new SPacketSyncCurios(playerMP.getId(),
@@ -307,6 +303,16 @@ public class CuriosFabricCommand {
     for (int i = 0; i < stacksHandler.getSlots(); i++) {
       stacksHandler.getStacks().setStackInSlot(i, ItemStack.EMPTY);
       stacksHandler.getCosmeticStacks().setStackInSlot(i, ItemStack.EMPTY);
+    }
+  }
+  private static void resize(ICurioStacksHandler stacksHandler, int amount) {
+    if (!(stacksHandler instanceof CurioStacksHandler concrete) || amount == 0) {
+      return;
+    }
+    if (amount > 0) {
+      concrete.grow(amount);
+    } else {
+      concrete.shrink(-amount);
     }
   }
 }

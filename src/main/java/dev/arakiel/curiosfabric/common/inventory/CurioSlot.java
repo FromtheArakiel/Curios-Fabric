@@ -5,16 +5,17 @@ import javax.annotation.Nonnull;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.api.SlotContext;
 import dev.arakiel.curiosfabric.api.extensions.ICurioSlotExtension;
+import dev.arakiel.curiosfabric.api.type.ICurioSlot;
 import dev.arakiel.curiosfabric.api.type.inventory.IDynamicStackHandler;
+import dev.arakiel.curiosfabric.common.slottype.SlotTypeMetadata;
 import dev.arakiel.curiosfabric.client.SlotLanguage;
 import dev.arakiel.curiosfabric.mixin.core.AccessorEntity;
 
-public class CurioSlot extends SlotItemHandler {
+public class CurioSlot extends SlotItemHandler implements ICurioSlot {
 
   private final String identifier;
   private final Player player;
@@ -66,9 +67,9 @@ public class CurioSlot extends SlotItemHandler {
             this instanceof CosmeticCurioSlot,
             this instanceof CosmeticCurioSlot || renders.get(index));
     CuriosApi.getSlot(identifier, player.level())
-        .ifPresent(slotType -> this.setBackground(InventoryMenu.BLOCK_ATLAS, slotType.getIcon()));
+        .ifPresent(slotType -> this.setBackground(slotType.getIcon()));
     String mappingId = CuriosApi.getSlot(identifier, player.level())
-        .map(type -> type.getMappingIdentifier()).orElse(identifier);
+        .map(SlotTypeMetadata::mappingId).orElse(identifier);
     this.extension = ICurioSlotExtension.from(mappingId);
   }
 

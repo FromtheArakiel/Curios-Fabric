@@ -7,6 +7,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
@@ -115,7 +116,7 @@ public class CuriosUtilMixinHooks {
   }
 
   public static int getFortuneLevel(LootContext lootContext) {
-    Entity entity = lootContext.getParamOrNull(LootContextParams.THIS_ENTITY);
+    Entity entity = lootContext.getOptionalParameter(LootContextParams.THIS_ENTITY);
 
     if (entity instanceof LivingEntity livingEntity) {
       return CuriosApi.getCuriosInventory(livingEntity)
@@ -125,7 +126,7 @@ public class CuriosUtilMixinHooks {
   }
 
   public static int getLootingLevel(LootContext lootContext) {
-    Entity entity = lootContext.getParamOrNull(LootContextParams.ATTACKING_ENTITY);
+    Entity entity = lootContext.getOptionalParameter(LootContextParams.ATTACKING_ENTITY);
 
     if (entity instanceof LivingEntity livingEntity) {
       return CuriosApi.getCuriosInventory(livingEntity)
@@ -152,7 +153,7 @@ public class CuriosUtilMixinHooks {
   public static CompoundTag mergeCuriosInventory(CompoundTag compoundTag, Entity entity) {
 
     if (entity instanceof LivingEntity livingEntity) {
-      ListTag list = compoundTag.getList("Inventory", Tag.TAG_COMPOUND);
+      ListTag list = compoundTag.getListOrEmpty("Inventory");
       return CuriosApi.getCuriosInventory(livingEntity).map(inv -> {
         IItemHandler handler = inv.getEquippedCurios();
 
@@ -160,9 +161,12 @@ public class CuriosUtilMixinHooks {
           ItemStack stack = handler.getStackInSlot(i);
 
           if (!stack.isEmpty()) {
-            CompoundTag tag = new CompoundTag();
-            tag.putByte("Slot", (byte) (4444 + i));
-            list.add(stack.save(livingEntity.registryAccess(), tag));
+            Tag encoded =
+                ItemStack.CODEC.encodeStart(NbtOps.INSTANCE, stack).result().orElse(null);
+            if (encoded instanceof CompoundTag tag) {
+              tag.putByte("Slot", (byte) (4444 + i));
+              list.add(tag);
+            }
           }
         }
         return compoundTag;

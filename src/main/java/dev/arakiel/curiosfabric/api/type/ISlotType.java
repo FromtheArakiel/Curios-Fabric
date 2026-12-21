@@ -1,103 +1,128 @@
 package dev.arakiel.curiosfabric.api.type;
 
-import java.util.OptionalInt;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.HashSet;
 import java.util.Set;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.ApiStatus;
-import dev.arakiel.curiosfabric.api.type.capability.ICurio;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
+import dev.arakiel.curiosfabric.api.CuriosResources;
+import dev.arakiel.curiosfabric.api.CuriosSlotTypes;
+import dev.arakiel.curiosfabric.api.SlotContext;
+import dev.arakiel.curiosfabric.api.common.DropRule;
 
 public interface ISlotType extends Comparable<ISlotType> {
 
-  /**
-   * @return The identifier for this slot type
-   */
+  Identifier GENERIC_ICON = CuriosResources.resource("textures/gui/generic_icon.png");
+
+  private static Set<EntityType<?>> decodeEntities(java.util.List<String> encoded) {
+    Set<EntityType<?>> entities = new HashSet<>();
+    for (String value : encoded) {
+      if (value.startsWith("#")) {
+        TagKey<EntityType<?>> tag = TagKey.create(
+            Registries.ENTITY_TYPE, Identifier.parse(value.substring(1)));
+        BuiltInRegistries.ENTITY_TYPE.get(tag)
+            .ifPresent(holders -> holders.forEach(holder -> entities.add(holder.value())));
+      } else {
+        BuiltInRegistries.ENTITY_TYPE.get(Identifier.parse(value))
+            .ifPresent(holder -> entities.add(holder.value()));
+      }
+    }
+    return Set.copyOf(entities);
+  }
+
+  private static java.util.List<String> encodeEntities(Set<EntityType<?>> entities) {
+    java.util.List<String> result = new java.util.ArrayList<>();
+    for (EntityType<?> type : entities) {
+      Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(type);
+      if (id != null) {
+        result.add(id.toString());
+      }
+    }
+    return result;
+  }
+
+  Codec<ISlotType> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+          Codec.STRING.fieldOf("id").forGetter(ISlotType::getId),
+          Codec.INT.optionalFieldOf("order", 0).forGetter(ISlotType::getOrder),
+          Codec.INT.optionalFieldOf("size", 1).forGetter(ISlotType::getSize),
+          Codec.BOOL.optionalFieldOf("use_native_gui", true).forGetter(ISlotType::useNativeGui),
+          Codec.BOOL.optionalFieldOf("add_cosmetic", false).forGetter(ISlotType::hasCosmetic),
+          Identifier.CODEC.optionalFieldOf("icon", GENERIC_ICON).forGetter(ISlotType::getIcon),
+          DropRule.CODEC.optionalFieldOf("drop_rule", DropRule.DEFAULT)
+              .forGetter(ISlotType::getDropRule),
+          Codec.BOOL.optionalFieldOf("render_toggle", true)
+              .forGetter(ISlotType::canToggleRendering),
+          Identifier.CODEC.listOf().fieldOf("validators").forGetter(type ->
+              type.getValidators().stream().toList()),
+          Codec.STRING.listOf()
+              .xmap(ISlotType::decodeEntities, ISlotType::encodeEntities)
+              .fieldOf("entities")
+              .forGetter(ISlotType::getDefaultEntityTypes))
+      .apply(instance, (id, order, size, nativeGui, cosmetic, icon, dropRule, renderToggle,
+                        validators, entities) -> {
+        var builder = new dev.arakiel.curiosfabric.common.slottype.SlotType.Builder(id)
+            .order(order)
+            .size(size)
+            .useNativeGui(nativeGui)
+            .hasCosmetic(cosmetic)
+            .renderToggle(renderToggle)
+            .icon(icon)
+            .dropRule(dropRule);
+        validators.forEach(builder::validator);
+        entities.forEach(builder::entity);
+        return builder.build();
+      }));
+
+  StreamCodec<RegistryFriendlyByteBuf, ISlotType> STREAM_CODEC = StreamCodec.of(
+      (buffer, type) -> ByteBufCodecs.fromCodec(CODEC).encode(buffer, type),
+      buffer -> ByteBufCodecs.fromCodec(CODEC).decode(buffer));
+
+  static ISlotType get(String id) {
+    return CuriosSlotTypes.getSlotType(id);
+  }
+
+  default String getId() {
+    return this.getIdentifier();
+  }
+
   String getIdentifier();
 
-  /**
-   * @return The semantic identifier used by item tags and compatibility mappings
-   */
-  default String getMappingIdentifier() {
-    return getIdentifier();
-  }
+  Identifier getIcon();
 
-  /**
-   * @return The accessory implementation that provided this slot definition
-   */
-  default SlotSource getSource() {
-    return SlotSource.CURIOSFABRIC;
-  }
+  int getOrder();
 
-  /**
-   * @return The {@link ResourceLocation} for the icon associated with this slot type
-   */
-  ResourceLocation getIcon();
-
-  /**
-   * @return The explicitly declared ordering priority, or empty when this type belongs in the queue
-   */
-  OptionalInt getOrder();
-
-  /**
-   * @return The number of slots to give by default for this slot type
-   */
   int getSize();
 
-  /**
-   * @return True if the slot type appears in the native Curios GUI, false otherwise
-   */
   boolean useNativeGui();
 
-  /**
-   * @return True if the slot type has active cosmetic slots, false otherwise
-   */
   boolean hasCosmetic();
 
-  /**
-   * @return True if the slot type can toggle rendering on entities, false otherwise
-   */
   boolean canToggleRendering();
 
-  /**
-   * @return The {@link ICurio.DropRule} associated with this slot type
-   */
-  ICurio.DropRule getDropRule();
+  DropRule getDropRule();
 
-  /**
-   * @return The set of {@link ResourceLocation} keyed to the validator predicates on this slot type
-   */
-  default Set<ResourceLocation> getValidators() {
-    return Set.of();
+  Set<Identifier> getValidators();
+
+  Set<EntityType<?>> getDefaultEntityTypes();
+
+  default boolean isItemValid(SlotContext slotContext, net.minecraft.world.item.ItemStack stack) {
+    return CuriosSlotTypes.testPredicates(slotContext, stack, this.getValidators());
   }
 
-  default CompoundTag writeNbt() {
-    return new CompoundTag();
+  default int compareTo(ISlotType other) {
+    if (this.getId().equals(other.getId())) {
+      return 0;
+    }
+    int comparison = Integer.compare(this.getOrder(), other.getOrder());
+    return comparison != 0 ? comparison : this.getId().compareTo(other.getId());
   }
 
-  /**
-   * @deprecated Check if {@link ISlotType#getSize()} returns 0
-   */
-  @Deprecated(forRemoval = true)
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.21")
-  default boolean isLocked() {
-    return this.getSize() == 0;
-  }
-
-  /**
-   * @deprecated Use {@link ISlotType#getOrder()}
-   */
-  @Deprecated(since = "1.20.1", forRemoval = true)
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.22")
-  default int getPriority() {
-    return this.getOrder().orElse(0);
-  }
-
-  /**
-   * @deprecated Use {@link ISlotType#useNativeGui()}
-   */
-  @Deprecated(since = "1.20.1", forRemoval = true)
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.22")
-  default boolean isVisible() {
-    return this.useNativeGui();
-  }
 }
+

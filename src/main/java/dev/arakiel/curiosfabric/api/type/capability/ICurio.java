@@ -3,7 +3,7 @@ package dev.arakiel.curiosfabric.api.type.capability;
 import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
 import java.util.List;
-import java.util.UUID;
+import java.util.Map;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
@@ -12,7 +12,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
@@ -29,6 +29,12 @@ import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.ApiStatus;
 import dev.arakiel.curiosfabric.api.SlotContext;
+import dev.arakiel.curiosfabric.api.CurioAttributeModifiers;
+import dev.arakiel.curiosfabric.api.CuriosDataComponents;
+import dev.arakiel.curiosfabric.api.CuriosResources;
+import dev.arakiel.curiosfabric.api.CuriosSlotTypes;
+import dev.arakiel.curiosfabric.api.common.DropRule;
+import dev.arakiel.curiosfabric.api.type.ISlotType;
 import dev.arakiel.curiosfabric.platform.Services;
 
 public interface ICurio {
@@ -39,11 +45,6 @@ public interface ICurio {
    * @return The ItemStack associated with the instance
    */
   ItemStack getStack();
-
-  /** Maximum stack count accepted while equipped. */
-  default int getMaxStackSize() {
-    return this.getStack().getMaxStackSize();
-  }
 
   /**
    * Called every tick on both client and server while the ItemStack is equipped.
@@ -61,6 +62,13 @@ public interface ICurio {
    * @param prevStack   The previous ItemStack in the slot
    */
   default void onEquip(SlotContext slotContext, ItemStack prevStack) {
+
+  }
+
+  /**
+   * Called when the item in an equipped slot changes state without changing identity.
+   */
+  default void onStateChange(SlotContext slotContext, ItemStack previousStack) {
 
   }
 
@@ -105,29 +113,22 @@ public interface ICurio {
    * @return A list of ITextComponent to display as curio slot information
    */
   default List<Component> getSlotsTooltip(List<Component> tooltips, Item.TooltipContext context) {
-    return getSlotsTooltip(tooltips);
-  }
-
-  @Deprecated(forRemoval = true, since = "1.22")
-  default List<Component> getSlotsTooltip(List<Component> tooltips) {
     return tooltips;
   }
 
   /**
-   * Retrieves a map of attribute modifiers for the curio.
-   * <br>
-   * Note that only the identifier is guaranteed to be present in the slot context. For instances
-   * where the ItemStack may not be in a curio slot, such as when retrieving item tooltips, the
-   * index is -1 and the wearer may be null.
-   *
-   * @param slotContext Context about the slot that the ItemStack is in
-   * @param uuid        Slot-unique UUID
-   * @return A map of attribute modifiers to apply
+   * Returns the modifier definition declared by the item itself.
    */
-  @Deprecated(forRemoval = true, since = "1.21")
-  default Multimap<Holder<Attribute>, AttributeModifier> getAttributeModifiers(
-      SlotContext slotContext, UUID uuid) {
-    return LinkedHashMultimap.create();
+  default CurioAttributeModifiers getDefaultCurioAttributeModifiers() {
+    Map<String, ISlotType> slotTypes =
+        CuriosSlotTypes.getItemSlotTypes(this.getStack(), true);
+    CurioAttributeModifiers.Builder builder = CurioAttributeModifiers.builder();
+    for (String id : slotTypes.keySet()) {
+      SlotContext slotContext = new SlotContext(id, null, -1, false, true);
+      this.getAttributeModifiers(slotContext, CuriosResources.resource(id))
+          .forEach((attribute, modifier) -> builder.addModifier(attribute, modifier, id));
+    }
+    return builder.build();
   }
 
   /**
@@ -142,7 +143,7 @@ public interface ICurio {
    * @return A map of attribute modifiers to apply
    */
   default Multimap<Holder<Attribute>, AttributeModifier> getAttributeModifiers(
-      SlotContext slotContext, ResourceLocation id) {
+      SlotContext slotContext, Identifier id) {
     return LinkedHashMultimap.create();
   }
 
@@ -242,30 +243,12 @@ public interface ICurio {
    */
   @Nonnull
   default DropRule getDropRule(SlotContext slotContext, DamageSource source, boolean recentlyHit) {
-    return getDropRule(slotContext, source, 0, recentlyHit);
-  }
-
-  /**
-   * @param slotContext  Context about the slot that the ItemStack is attempting to equip into
-   * @param source       The damage source that killed the wearer and triggered the drop
-   * @param lootingLevel The level of looting that triggered the drop
-   * @param recentlyHit  Whether the wearer was recently hit
-   * @return The {@link DropRule} that applies to this curio
-   * @deprecated See {@link ICurio#getDropRule(SlotContext, DamageSource, boolean)},
-   * Determines if the ItemStack should drop on death and persist through respawn. This will persist
-   * the ItemStack in the curio slot to the respawned player if applicable.
-   */
-  @Deprecated(forRemoval = true, since = "1.21.1")
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.22")
-  @Nonnull
-  default DropRule getDropRule(SlotContext slotContext, DamageSource source, int lootingLevel,
-                               boolean recentlyHit) {
     return DropRule.DEFAULT;
   }
 
   /**
    * Retrieves a list of tooltips when displaying curio attribute modifier information returned by
-   * {@link ICurio#getAttributeModifiers(SlotContext, ResourceLocation)}. By default, this will display a list
+   * {@link ICurio#getAttributeModifiers(SlotContext, Identifier)}. By default, this will display a list
    * similar to the vanilla attribute modifier tooltips.
    *
    * @param tooltips A list of {@link Component} with the attribute modifier information
@@ -274,11 +257,6 @@ public interface ICurio {
    */
   default List<Component> getAttributesTooltip(List<Component> tooltips,
                                                Item.TooltipContext context) {
-    return getAttributesTooltip(tooltips);
-  }
-
-  @Deprecated(forRemoval = true, since = "1.22")
-  default List<Component> getAttributesTooltip(List<Component> tooltips) {
     return tooltips;
   }
 
@@ -349,21 +327,6 @@ public interface ICurio {
     }
   }
 
-  /**
-   * Used by {@link ICurio#getDropRule(SlotContext, DamageSource, boolean)} to determine drop on death behavior.
-   * <br>
-   * DEFAULT - normal vanilla behavior with drops dictated by the Keep Inventory game rule
-   * <br>
-   * ALWAYS_DROP - always drop regardless of game rules
-   * <br>
-   * ALWAYS_KEEP - always keep regardless of game rules
-   * <br>
-   * DESTROY - destroy the item upon death
-   */
-  enum DropRule {
-    DEFAULT, ALWAYS_DROP, ALWAYS_KEEP, DESTROY
-  }
-
   /*
    * Copy of vanilla implementation for breaking items client-side
    */
@@ -372,8 +335,8 @@ public interface ICurio {
       if (!livingEntity.isSilent()) {
         livingEntity.level()
             .playLocalSound(livingEntity.getX(), livingEntity.getY(), livingEntity.getZ(),
-                SoundEvents.ITEM_BREAK, livingEntity.getSoundSource(), 0.8F,
-                0.8F + livingEntity.level().random.nextFloat() * 0.4F, false);
+                SoundEvents.ITEM_BREAK.value(), livingEntity.getSoundSource(), 0.8F,
+                0.8F + livingEntity.getRandom().nextFloat() * 0.4F, false);
       }
 
       for (int i = 0; i < 5; ++i) {
@@ -389,7 +352,8 @@ public interface ICurio {
         vec3d1 = vec3d1.add(livingEntity.getX(),
             livingEntity.getY() + livingEntity.getEyeHeight(), livingEntity.getZ());
         livingEntity.level()
-            .addParticle(new ItemParticleOption(ParticleTypes.ITEM, stack), vec3d1.x, vec3d1.y,
+            .addParticle(new ItemParticleOption(ParticleTypes.ITEM, stack.getItem()),
+                vec3d1.x, vec3d1.y,
                 vec3d1.z, vec3d.x, vec3d.y + 0.05D, vec3d.z);
       }
     }

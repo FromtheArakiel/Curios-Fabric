@@ -20,7 +20,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -42,6 +42,7 @@ import dev.arakiel.curiosfabric.api.type.inventory.ICurioStacksHandler;
 import dev.arakiel.curiosfabric.api.type.inventory.IDynamicStackHandler;
 import dev.arakiel.curiosfabric.common.inventory.CombinedInvWrapper;
 import dev.arakiel.curiosfabric.common.inventory.ItemStackHandler;
+import dev.arakiel.curiosfabric.common.slottype.SlotTypeMetadata;
 import dev.arakiel.gemini.component.GeminiComponents;
 import dev.arakiel.gemini.util.GeminiItems;
 
@@ -56,6 +57,9 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
 
     if (this.curioInventory.markDeserialized) {
       this.reset();
+    } else if (this.curioInventory.curiosItemHandler == null
+        || this.curioInventory.curiosItemHandler.getWearer() != livingEntity) {
+      this.curioInventory.init(this);
     }
   }
 
@@ -101,7 +105,7 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
     }
     for (Map.Entry<String, ICurioStacksHandler> entry : this.curioInventory.asMap().entrySet()) {
       ISlotType slot = CuriosApi.getSlot(entry.getKey(), this.livingEntity.level()).orElse(null);
-      if (slot != null && slot.getMappingIdentifier().equals(identifier)) {
+      if (slot != null && SlotTypeMetadata.mappingId(slot).equals(identifier)) {
         return Optional.of(entry.getValue());
       }
     }
@@ -352,21 +356,6 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
     this.curioInventory.replace(curios);
   }
 
-  @Override
-  public void growSlotType(String identifier, int amount) {
-
-    if (amount > 0) {
-      this.getStacksHandler(identifier).ifPresent(stackHandler -> stackHandler.grow(amount));
-    }
-  }
-
-  @Override
-  public void shrinkSlotType(String identifier, int amount) {
-
-    if (amount > 0) {
-      this.getStacksHandler(identifier).ifPresent(stackHandler -> stackHandler.shrink(amount));
-    }
-  }
 
   @Nullable
   @Override
@@ -397,7 +386,10 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
       } else {
         this.curioInventory.invalidStacks.forEach(
             drop -> {
-              ItemEntity ent = this.livingEntity.spawnAtLocation(drop, 1.0F);
+              ItemEntity ent = this.livingEntity.level() instanceof
+                  net.minecraft.server.level.ServerLevel serverLevel
+                  ? this.livingEntity.spawnAtLocation(serverLevel, drop, 1.0F)
+                  : null;
               RandomSource rand = this.livingEntity.getRandom();
 
               if (ent != null) {
@@ -504,12 +496,12 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
     if (data != null) {
 
       for (int i = 0; i < data.size(); i++) {
-        CompoundTag tag = data.getCompound(i);
-        String identifier = tag.getString("Identifier");
+        CompoundTag tag = data.getCompoundOrEmpty(i);
+        String identifier = tag.getStringOr("Identifier", "");
         ICurioStacksHandler stacksHandler = this.curioInventory.asMap().get(identifier);
 
         if (stacksHandler != null) {
-          CompoundTag stacksData = tag.getCompound("Stacks");
+          CompoundTag stacksData = tag.getCompoundOrEmpty("Stacks");
           ItemStackHandler loaded = new ItemStackHandler();
           IDynamicStackHandler stacks = stacksHandler.getStacks();
 
@@ -517,7 +509,7 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
             loaded.deserializeNBT(this.livingEntity.level().registryAccess(), stacksData);
             loadStacks(stacksHandler, loaded, stacks);
           }
-          stacksData = tag.getCompound("Cosmetics");
+          stacksData = tag.getCompoundOrEmpty("Cosmetics");
 
           if (!stacksData.isEmpty()) {
             loaded.deserializeNBT(this.livingEntity.level().registryAccess(), stacksData);
@@ -536,7 +528,7 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
 
   @Override
   public void addTransientSlotModifier(
-      String slot, ResourceLocation id, double amount, AttributeModifier.Operation operation) {
+      String slot, Identifier id, double amount, AttributeModifier.Operation operation) {
     Multimap<String, AttributeModifier> map = LinkedHashMultimap.create();
     map.put(slot, new AttributeModifier(id, amount, operation));
     this.addTransientSlotModifiers(map);
@@ -560,7 +552,7 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
 
   @Override
   public void addPermanentSlotModifier(
-      String slot, ResourceLocation id, double amount, AttributeModifier.Operation operation) {
+      String slot, Identifier id, double amount, AttributeModifier.Operation operation) {
     Multimap<String, AttributeModifier> map = LinkedHashMultimap.create();
     map.put(slot, new AttributeModifier(id, amount, operation));
     this.addPermanentSlotModifiers(map);
@@ -583,7 +575,7 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
   }
 
   @Override
-  public void removeSlotModifier(String slot, ResourceLocation id) {
+  public void removeSlotModifier(String slot, Identifier id) {
     Multimap<String, AttributeModifier> map = LinkedHashMultimap.create();
     map.put(slot, new AttributeModifier(id, 0, AttributeModifier.Operation.ADD_VALUE));
     this.removeSlotModifiers(map);
@@ -697,6 +689,18 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
         stacks.setStackInSlot(j, loadedStack);
       }
     }
+  }
+
+  @Override
+  public void loadDatapacks() {
+    if (this.livingEntity.level() == null) {
+      return;
+    }
+    CompoundTag snapshot =
+        this.curioInventory.serializeNBT(this.livingEntity.level().registryAccess());
+    this.curioInventory.deserializeNBT(
+        this.livingEntity.level().registryAccess(), snapshot);
+    this.reset();
   }
 
   @Override

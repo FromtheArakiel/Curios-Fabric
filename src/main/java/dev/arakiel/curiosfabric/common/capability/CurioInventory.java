@@ -15,7 +15,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import dev.arakiel.curiosfabric.api.CuriosApi;
@@ -42,11 +41,39 @@ public class CurioInventory implements RespawnableComponent<CurioInventory> {
   Set<ICurioStacksHandler> updates = new HashSet<>();
   CompoundTag deserialized = new CompoundTag();
   boolean markDeserialized = false;
+  private transient LivingEntity wearer;
 
   final Cache<String, Pair<Long, Optional<SlotResult>>> firstCurioCache =
       CacheBuilder.newBuilder().maximumSize(100).expireAfterWrite(1, TimeUnit.SECONDS).build();
   final Cache<String, Pair<Long, List<SlotResult>>> findCuriosCache =
       CacheBuilder.newBuilder().maximumSize(100).expireAfterWrite(1, TimeUnit.SECONDS).build();
+
+  public CurioInventory() {
+  }
+
+  public CurioInventory(LivingEntity wearer) {
+    this.wearer = wearer;
+  }
+
+  /**
+   * Returns the component-backed capability view for this component's current entity.
+   * The handler is only materialized when the entity actually has slots.
+   */
+  public ICuriosItemHandler capability() {
+    if (this.wearer == null || CuriosApi.getEntitySlots(this.wearer).isEmpty()) {
+      return null;
+    }
+    if (!(this.curiosItemHandler instanceof CurioInventoryCapability handler)
+        || handler.getWearer() != this.wearer) {
+      new CurioInventoryCapability(this.wearer);
+    }
+    return this.curiosItemHandler;
+  }
+
+  public dev.arakiel.curiosfabric.api.type.inventory.IItemHandler itemHandler() {
+    ICuriosItemHandler handler = this.capability();
+    return handler == null ? null : handler.getEquippedCurios();
+  }
 
   @Override
   public boolean shouldCopyForRespawn(boolean lossless, boolean keepInventory,
@@ -78,7 +105,7 @@ public class CurioInventory implements RespawnableComponent<CurioInventory> {
     } else {
       this.markDeserialized = false;
 
-      ListTag tagList = this.deserialized.getList("Curios", Tag.TAG_COMPOUND);
+      ListTag tagList = this.deserialized.getListOrEmpty("Curios");
       Map<String, ICurioStacksHandler> curios = new LinkedHashMap<>();
       Map<ISlotType, ICurioStacksHandler> sortedCurios = new LinkedHashMap<>();
       List<ISlotType> sorted =
@@ -98,11 +125,11 @@ public class CurioInventory implements RespawnableComponent<CurioInventory> {
       }
 
       for (int i = 0; i < tagList.size(); i++) {
-        CompoundTag tag = tagList.getCompound(i);
-        String identifier = tag.getString("Identifier");
+        CompoundTag tag = tagList.getCompoundOrEmpty(i);
+        String identifier = tag.getStringOr("Identifier", "");
         CurioStacksHandler prevStacksHandler =
             new CurioStacksHandler(curiosItemHandler, identifier);
-        prevStacksHandler.deserializeNBT(tag.getCompound("StacksHandler"));
+        prevStacksHandler.deserializeNBT(tag.getCompoundOrEmpty("StacksHandler"));
 
         Optional<ISlotType> optionalType =
             Optional.ofNullable(CuriosApi.getEntitySlots(livingEntity).get(identifier));
@@ -228,6 +255,7 @@ public class CurioInventory implements RespawnableComponent<CurioInventory> {
   }
 
   public void deserializeNBT(@Nonnull HolderLookup.Provider provider, @Nonnull CompoundTag nbt) {
+    this.curiosItemHandler = null;
     this.deserialized = nbt;
     this.markDeserialized = true;
   }

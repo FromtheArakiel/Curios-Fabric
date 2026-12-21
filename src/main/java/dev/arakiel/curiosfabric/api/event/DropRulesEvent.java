@@ -9,7 +9,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import dev.arakiel.curiosfabric.api.type.capability.ICurio;
-import dev.arakiel.curiosfabric.api.type.capability.ICurio.DropRule;
+import dev.arakiel.curiosfabric.api.common.DropRule;
 import dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler;
 
 /**
@@ -64,7 +64,7 @@ public class DropRulesEvent implements ICuriosEvent {
   }
 
   /**
-   * Adds an override {@link ICurio.DropRule} for the given
+   * Adds an override {@link DropRule} for the given
    * predicate. Each predicate will be applied to each ItemStack and those that pass will be given
    * the paired DropRule.
    *

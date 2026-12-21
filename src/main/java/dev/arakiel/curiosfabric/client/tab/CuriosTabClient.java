@@ -9,7 +9,7 @@ import dev.arakiel.gemini.tab.TabDefinition;
 import dev.arakiel.gemini.tab.TabIcon;
 import dev.arakiel.gemini.tab.TabOrder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Registers the Curios entry in Gemini's shared inventory tab bar. */
 public final class CuriosTabClient {
@@ -19,7 +19,7 @@ public final class CuriosTabClient {
 
   public static void register() {
     GeminiTabs.registry().register(TabDefinition.builder(
-            ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "curios"))
+            Identifier.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "curios"))
         .owner(CuriosFabricConstants.MOD_ID)
         .title(Component.translatable("menu.tabs.curios"))
         .icon(TabIcon.sprite(CuriosGuiTextures.TAB_ICON))

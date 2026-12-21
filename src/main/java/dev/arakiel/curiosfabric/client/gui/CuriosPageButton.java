@@ -2,8 +2,9 @@ package dev.arakiel.curiosfabric.client.gui;
 
 import dev.arakiel.curiosfabric.common.inventory.container.CuriosTabLayout;
 import javax.annotation.Nonnull;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 
 /** Resource-backed Curios list page button with persistent enabled and disabled states. */
@@ -26,14 +27,14 @@ public final class CuriosPageButton extends Button {
   }
 
   @Override
-  protected void renderWidget(@Nonnull GuiGraphics graphics, int mouseX, int mouseY,
-                              float partialTick) {
+  public void extractContents(@Nonnull GuiGraphicsExtractor graphics,
+                              int mouseX, int mouseY, float partialTick) {
     graphics.blit(
+        RenderPipelines.GUI_TEXTURED,
         CuriosGuiTextures.pageButton(next, isHoveredOrFocused(), available),
         getX(), getY(), 0, 0, width, height, width, height);
     if (isHovered()) {
-      graphics.renderTooltip(
-          net.minecraft.client.Minecraft.getInstance().font, pageTooltip, mouseX, mouseY);
+      graphics.setTooltipForNextFrame(pageTooltip, mouseX, mouseY);
     }
   }
 }

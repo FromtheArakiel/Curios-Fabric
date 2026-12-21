@@ -7,19 +7,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.arakiel.curiosfabric.client.CuriosFabricClientConfig;
 import dev.arakiel.curiosfabric.client.CuriosFabricClientConfig.ButtonCorner;
 import java.util.List;
-import net.minecraft.SharedConstants;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import dev.arakiel.curiosfabric.TestBootstrap;
 
 class CuriosFabricConfigTest {
 
   @BeforeAll
   static void bootstrapMinecraft() {
-    SharedConstants.tryDetectVersion();
-    Bootstrap.bootStrap();
+    TestBootstrap.bootStrap();
   }
 
   @Test

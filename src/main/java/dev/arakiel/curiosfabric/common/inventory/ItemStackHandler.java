@@ -6,6 +6,8 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 
@@ -171,13 +173,12 @@ public class ItemStackHandler implements IItemHandlerModifiable {
     for (int i = 0; i < this.stacks.size(); i++) {
 
       if (!this.stacks.get(i).isEmpty()) {
-        CompoundTag itemTag = new CompoundTag();
-        itemTag.putInt("Slot", i);
-        // 1.21 encodes an ItemStack through its codec. The two argument overload takes the tag as
-        // the prefix to merge into and returns the resulting tag, so the return value is the one
-        // that actually carries the item data. Adding the prefix again would persist a bare
-        // {"Slot":n}, which is unreadable and made every equipped curio disappear on load.
-        nbtTagList.add(this.stacks.get(i).save(provider, itemTag));
+        Tag encoded = ItemStack.CODEC.encodeStart(
+            NbtOps.INSTANCE, this.stacks.get(i)).result().orElse(null);
+        if (encoded instanceof CompoundTag itemTag) {
+          itemTag.putInt("Slot", i);
+          nbtTagList.add(itemTag);
+        }
       }
     }
     CompoundTag nbt = new CompoundTag();
@@ -187,15 +188,16 @@ public class ItemStackHandler implements IItemHandlerModifiable {
   }
 
   public void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
-    this.setSize(nbt.contains("Size", Tag.TAG_INT) ? nbt.getInt("Size") : this.stacks.size());
-    ListTag tagList = nbt.getList("Items", Tag.TAG_COMPOUND);
+    this.setSize(nbt.getIntOr("Size", this.stacks.size()));
+    ListTag tagList = nbt.getListOrEmpty("Items");
 
     for (int i = 0; i < tagList.size(); i++) {
-      CompoundTag itemTags = tagList.getCompound(i);
-      int slot = itemTags.getInt("Slot");
+      CompoundTag itemTags = tagList.getCompoundOrEmpty(i);
+      int slot = itemTags.getIntOr("Slot", -1);
 
       if (slot >= 0 && slot < this.stacks.size()) {
-        ItemStack.parse(provider, itemTags).ifPresent(stack -> this.stacks.set(slot, stack));
+        ItemStack.CODEC.parse(NbtOps.INSTANCE, itemTags).result()
+            .ifPresent(stack -> this.stacks.set(slot, stack));
       }
     }
     this.onLoad();

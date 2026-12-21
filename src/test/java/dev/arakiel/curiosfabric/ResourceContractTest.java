@@ -22,6 +22,7 @@ class ResourceContractTest {
 
   @Test
   void everyLanguageUsesCuriosFabricTranslationKeys() throws Exception {
+    assertFalse(Files.exists(Path.of("src/main/resources/assets/curios")));
     try (var files = Files.list(Path.of("src/main/resources/assets/curiosfabric/lang"))) {
       for (Path file : files.filter(path -> path.toString().endsWith(".json")).toList()) {
         try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
@@ -46,7 +47,7 @@ class ResourceContractTest {
     String metadata = Files.readString(
         Path.of("src/main/resources/fabric.mod.json"), StandardCharsets.UTF_8);
 
-    assertTrue(metadata.contains("\"gemini\": \">=1.0.6\""));
+    assertTrue(metadata.contains("\"gemini\": \">=2.0.0\""));
     assertTrue(metadata.contains("\"curiosfabric:inventory\""));
     assertTrue(metadata.contains("\"curiosfabric\": []"));
     assertFalse(metadata.contains("\"curios\": []"));

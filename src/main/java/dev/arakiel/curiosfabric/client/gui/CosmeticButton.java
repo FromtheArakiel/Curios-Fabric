@@ -1,24 +1,32 @@
 package dev.arakiel.curiosfabric.client.gui;
 
 import javax.annotation.Nonnull;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ImageButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.WidgetSprites;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import dev.arakiel.curiosfabric.api.CuriosApi;
+import net.minecraft.resources.Identifier;
 import dev.arakiel.curiosfabric.common.network.NetworkHandler;
 import dev.arakiel.curiosfabric.common.network.client.CPacketToggleCosmetics;
 
 public class CosmeticButton extends ImageButton {
 
   public static final WidgetSprites OFF =
-      new WidgetSprites(ResourceLocation.fromNamespaceAndPath(CuriosApi.MODID, "cosmetic_off"),
-          ResourceLocation.fromNamespaceAndPath(CuriosApi.MODID, "cosmetic_off_highlighted"));
+      new WidgetSprites(
+          Identifier.fromNamespaceAndPath(
+              dev.arakiel.curiosfabric.CuriosFabricConstants.MOD_ID, "cosmetic_off"),
+          Identifier.fromNamespaceAndPath(
+              dev.arakiel.curiosfabric.CuriosFabricConstants.MOD_ID,
+              "cosmetic_off_highlighted"));
   public static final WidgetSprites ON =
-      new WidgetSprites(ResourceLocation.fromNamespaceAndPath(CuriosApi.MODID, "cosmetic_on"),
-          ResourceLocation.fromNamespaceAndPath(CuriosApi.MODID, "cosmetic_on_highlighted"));
+      new WidgetSprites(
+          Identifier.fromNamespaceAndPath(
+              dev.arakiel.curiosfabric.CuriosFabricConstants.MOD_ID, "cosmetic_on"),
+          Identifier.fromNamespaceAndPath(
+              dev.arakiel.curiosfabric.CuriosFabricConstants.MOD_ID,
+              "cosmetic_on_highlighted"));
 
   private final CuriosScreen parentGui;
 
@@ -34,7 +42,8 @@ public class CosmeticButton extends ImageButton {
   }
 
   @Override
-  public void renderWidget(@Nonnull GuiGraphics guiGraphics, int x, int y, float partialTicks) {
+  public void extractContents(@Nonnull GuiGraphicsExtractor guiGraphics,
+                              int x, int y, float partialTicks) {
     WidgetSprites sprites1;
 
     if (this.parentGui.getMenu().isViewingCosmetics) {
@@ -44,7 +53,13 @@ public class CosmeticButton extends ImageButton {
     }
     this.setX(this.parentGui.leftPos - 27);
     this.setY(this.parentGui.topPos - 18);
-    ResourceLocation resourcelocation = sprites1.get(this.isActive(), this.isHoveredOrFocused());
-    guiGraphics.blitSprite(resourcelocation, this.getX(), this.getY(), this.width, this.height);
+    Identifier resourcelocation = sprites1.get(this.isActive(), this.isHoveredOrFocused());
+    guiGraphics.blitSprite(
+        RenderPipelines.GUI_TEXTURED,
+        resourcelocation,
+        this.getX(),
+        this.getY(),
+        this.width,
+        this.height);
   }
 }

@@ -1,12 +1,12 @@
 package dev.arakiel.curiosfabric.client.gui;
 
 import javax.annotation.Nonnull;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.common.network.NetworkHandler;
 import dev.arakiel.curiosfabric.common.network.client.CPacketPage;
@@ -15,8 +15,8 @@ public class PageButton extends Button {
 
   private final CuriosScreen parentGui;
   private final Type type;
-  private static final ResourceLocation CURIO_INVENTORY =
-      ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID,
+  private static final Identifier CURIO_INVENTORY =
+      Identifier.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID,
           "textures/gui/curios/inventory.png");
 
   public PageButton(CuriosScreen parentGui, int xIn, int yIn, int widthIn, int heightIn,
@@ -30,7 +30,8 @@ public class PageButton extends Button {
   }
 
   @Override
-  public void renderWidget(@Nonnull GuiGraphics guiGraphics, int x, int y, float partialTicks) {
+  public void extractContents(@Nonnull GuiGraphicsExtractor guiGraphics,
+                              int x, int y, float partialTicks) {
     int xText = type == Type.NEXT ? 43 : 32;
     int yText = 25;
 
@@ -49,12 +50,21 @@ public class PageButton extends Button {
     }
 
     if (this.isHovered()) {
-      guiGraphics.renderTooltip(Minecraft.getInstance().font,
+      guiGraphics.setTooltipForNextFrame(
           Component.translatable("gui.curiosfabric.page", this.parentGui.getMenu().currentPage + 1,
               this.parentGui.getMenu().totalPages), x, y);
     }
-    guiGraphics.blit(CURIO_INVENTORY, this.getX(), this.getY(), xText, yText, this.width,
-        this.height);
+    guiGraphics.blit(
+        RenderPipelines.GUI_TEXTURED,
+        CURIO_INVENTORY,
+        this.getX(),
+        this.getY(),
+        xText,
+        yText,
+        this.width,
+        this.height,
+        256,
+        256);
   }
 
   public enum Type {

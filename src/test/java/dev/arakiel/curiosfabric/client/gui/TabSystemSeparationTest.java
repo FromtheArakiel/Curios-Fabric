@@ -32,7 +32,7 @@ class TabSystemSeparationTest {
     String tabScreen = source(
         "src/main/java/dev/arakiel/curiosfabric/client/gui/CuriosTabScreen.java");
     assertFalse(tabScreen.contains("renderEntityInInventoryFollowsMouse"));
-    assertTrue(tabScreen.contains("CuriosGuiTextures.tabBackground(menu.rows())"));
+    assertTrue(tabScreen.contains("CuriosGuiTextures.tabBackground(this.menu.rows())"));
     assertTrue(tabScreen.contains("CurioSlotIcons.render"));
   }
 
@@ -75,19 +75,19 @@ class TabSystemSeparationTest {
         "src/main/java/dev/arakiel/curiosfabric/client/gui/CuriosTabScreen.java");
     assertTrue(tabScreen.contains("new RenderButton("));
     assertTrue(tabScreen.contains("new CPacketToggleRender("));
-    assertTrue(tabScreen.contains("findCurioSlotAt(mouseX, mouseY)"));
+    assertTrue(tabScreen.contains("hoveredSlot instanceof CurioSlot"));
     assertTrue(tabScreen.contains("gui.curiosfabric.toggle"));
-    assertTrue(tabScreen.contains("renderTooltip(graphics, mouseX, mouseY);"));
+    assertTrue(tabScreen.contains("graphics.setTooltipForNextFrame("));
     assertTrue(tabScreen.contains("menu.getCarried().isEmpty()"));
-    assertTrue(tabScreen.contains("super.renderTooltip(graphics, mouseX, mouseY)"));
+    assertTrue(tabScreen.contains("super.extractTooltip(graphics, mouseX, mouseY)"));
   }
 
   @Test
   void listPagingUsesTheL2ButtonGeometry() throws Exception {
     String tabScreen = source(
         "src/main/java/dev/arakiel/curiosfabric/client/gui/CuriosTabScreen.java");
-    assertTrue(tabScreen.contains("CuriosTabLayout.previousPageButtonX(font.width(title))"));
-    assertTrue(tabScreen.contains("CuriosTabLayout.nextPageButtonX(font.width(title))"));
+    assertTrue(tabScreen.contains("CuriosTabLayout.previousPageButtonX(this.font.width(this.title))"));
+    assertTrue(tabScreen.contains("CuriosTabLayout.nextPageButtonX(this.font.width(this.title))"));
     assertTrue(tabScreen.contains("new CuriosPageButton("));
     assertTrue(tabScreen.contains("previous.setAvailable("));
     assertTrue(tabScreen.contains("next.setAvailable("));

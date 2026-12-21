@@ -6,13 +6,13 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Opens the independent 54-slot Curios list at the requested page. */
 public record CPacketOpenCuriosTab(int page) implements CustomPacketPayload {
 
   public static final Type<CPacketOpenCuriosTab> TYPE =
-      new Type<>(ResourceLocation.fromNamespaceAndPath(
+      new Type<>(Identifier.fromNamespaceAndPath(
           CuriosFabricConstants.MOD_ID, "open_curios_tab"));
   public static final StreamCodec<RegistryFriendlyByteBuf, CPacketOpenCuriosTab> STREAM_CODEC =
       StreamCodec.composite(

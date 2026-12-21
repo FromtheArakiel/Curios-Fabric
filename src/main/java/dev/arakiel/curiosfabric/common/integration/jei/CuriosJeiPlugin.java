@@ -4,7 +4,7 @@ import javax.annotation.Nonnull;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.client.gui.CuriosScreen;
 import dev.arakiel.gemini.integration.GeminiIntegration;
@@ -16,8 +16,8 @@ public class CuriosJeiPlugin implements IModPlugin {
 
   @Override
   @Nonnull
-  public ResourceLocation getPluginUid() {
-    return ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "jei");
+  public Identifier getPluginUid() {
+    return Identifier.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "jei");
   }
 
   @Override

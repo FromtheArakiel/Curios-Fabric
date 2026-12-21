@@ -4,7 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import dev.arakiel.curiosfabric.api.type.ISlotType;
-import dev.arakiel.curiosfabric.api.type.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotTypeMetadata;
 import dev.arakiel.curiosfabric.common.data.CuriosSlotManager;
 import dev.arakiel.curiosfabric.common.slottype.SlotType;
 import java.util.Optional;
@@ -42,7 +43,7 @@ class SlotLanguageTest {
         .mappingIdentifier("awa")
         .build();
     ListTag sync = new ListTag();
-    sync.add(slot.writeNbt());
+    sync.add(SlotTypeMetadata.writeNbt(slot));
     CuriosSlotManager.applySyncPacket(sync);
     try {
       assertEquals("curios.identifier.awa",

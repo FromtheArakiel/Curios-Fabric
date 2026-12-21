@@ -1,9 +1,9 @@
 package dev.arakiel.curiosfabric.api.event;
 
 import javax.annotation.Nullable;
+import net.minecraft.util.TriState;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import dev.arakiel.curiosfabric.api.TriState;
 import dev.arakiel.curiosfabric.api.SlotContext;
 
 /**
@@ -23,11 +23,21 @@ public class CurioCanUnequipEvent implements ICuriosEvent {
 
   private final SlotContext slotContext;
   private final ItemStack stack;
+  private final boolean originalUnequipResult;
   private TriState result;
 
-  public CurioCanUnequipEvent(ItemStack stack, SlotContext slotContext) {
+  public CurioCanUnequipEvent(ItemStack stack, SlotContext slotContext, boolean result) {
     this.slotContext = slotContext;
     this.stack = stack;
+    this.originalUnequipResult = result;
+    this.result = TriState.from(result);
+  }
+
+  public CurioCanUnequipEvent(ItemStack stack, SlotContext slotContext, TriState result) {
+    this.slotContext = slotContext;
+    this.stack = stack;
+    this.originalUnequipResult = result.toBoolean(false);
+    this.result = result;
   }
 
   /** The entity involved in this event, may be null when there is no wearer. */
@@ -38,6 +48,14 @@ public class CurioCanUnequipEvent implements ICuriosEvent {
 
   public TriState getUnequipResult() {
     return this.result;
+  }
+
+  public boolean getOriginalUnequipResult() {
+    return this.originalUnequipResult;
+  }
+
+  public void setUnequipResult(boolean result) {
+    this.result = TriState.from(result);
   }
 
   public void setUnequipResult(TriState result) {

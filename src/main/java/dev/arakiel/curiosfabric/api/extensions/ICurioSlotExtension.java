@@ -5,6 +5,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import dev.arakiel.curiosfabric.api.SlotContext;
+import dev.arakiel.curiosfabric.common.extension.CuriosExtensions;
 
 /**
  * An interface for defining additional behavior for curio slots. Registration occurs in {@link
@@ -42,18 +43,6 @@ public interface ICurioSlotExtension {
   }
 
   /**
-   * Gets the stack to clone into the inventory when a user uses the Creative pick item button on a
-   * curio slot.
-   *
-   * @param slotContext  The slot context for the slot the item is in
-   * @param defaultStack The stack that is currently in the slot
-   * @return A ItemStack to add to the player's inventory, empty stack if nothing should be added.
-   */
-  default ItemStack getCloneStack(SlotContext slotContext, ItemStack defaultStack) {
-    return defaultStack;
-  }
-
-  /**
    * Gets the tooltip to display for a given {@link SlotContext}.
    *
    * <p>This is only fired on the logical client, and will override the default tooltip for the slot
@@ -68,5 +57,10 @@ public interface ICurioSlotExtension {
    */
   default List<Component> getSlotTooltip(SlotContext slotContext, TooltipFlag tooltipFlag) {
     return List.of();
+  }
+
+  default List<Component> getSlotTooltip(
+      SlotContext slotContext, List<Component> tooltips, TooltipFlag tooltipFlag) {
+    return tooltips;
   }
 }

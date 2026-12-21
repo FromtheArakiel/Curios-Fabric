@@ -7,7 +7,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -16,6 +16,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import dev.arakiel.curiosfabric.api.SlotContext;
+import dev.arakiel.curiosfabric.api.CurioAttributeModifiers;
+import dev.arakiel.curiosfabric.api.common.DropRule;
 import dev.arakiel.curiosfabric.api.type.capability.ICurio;
 import dev.arakiel.curiosfabric.api.type.capability.ICurioItem;
 
@@ -31,11 +33,6 @@ public class ItemizedCurioCapability implements ICurio {
   @Override
   public ItemStack getStack() {
     return this.stack;
-  }
-
-  @Override
-  public int getMaxStackSize() {
-    return this.curioItem.getMaxStackSize(this.stack);
   }
 
   @Override
@@ -56,11 +53,6 @@ public class ItemizedCurioCapability implements ICurio {
   @Override
   public List<Component> getSlotsTooltip(List<Component> tooltips, Item.TooltipContext context) {
     return this.curioItem.getSlotsTooltip(tooltips, context, this.getStack());
-  }
-
-  @Override
-  public List<Component> getSlotsTooltip(List<Component> tooltips) {
-    return this.curioItem.getSlotsTooltip(tooltips, this.getStack());
   }
 
   @Override
@@ -86,22 +78,19 @@ public class ItemizedCurioCapability implements ICurio {
 
   @Nonnull
   @Override
-  public DropRule getDropRule(SlotContext slotContext, DamageSource source, int lootingLevel,
-                              boolean recentlyHit) {
-    return this.curioItem.getDropRule(slotContext, source, lootingLevel, recentlyHit,
-        this.getStack());
+  public DropRule getDropRule(SlotContext slotContext, DamageSource source, boolean recentlyHit) {
+    return this.curioItem.getDropRule(slotContext, source, recentlyHit, this.getStack());
+  }
+
+  @Override
+  public CurioAttributeModifiers getDefaultCurioAttributeModifiers() {
+    return this.curioItem.getDefaultCurioAttributeModifiers(this.getStack());
   }
 
   @Override
   public List<Component> getAttributesTooltip(List<Component> tooltips,
                                               Item.TooltipContext context) {
     return this.curioItem.getAttributesTooltip(tooltips, context, this.getStack());
-  }
-
-  @Override
-  public List<Component> getAttributesTooltip(List<Component> tooltips) {
-    return this.curioItem.getAttributesTooltip(tooltips, Item.TooltipContext.EMPTY,
-        this.getStack());
   }
 
   @Override
@@ -116,7 +105,7 @@ public class ItemizedCurioCapability implements ICurio {
 
   @Override
   public Multimap<Holder<Attribute>, AttributeModifier> getAttributeModifiers(
-      SlotContext slotContext, ResourceLocation id) {
+      SlotContext slotContext, Identifier id) {
     return this.curioItem.getAttributeModifiers(slotContext, id, this.getStack());
   }
 
@@ -133,6 +122,11 @@ public class ItemizedCurioCapability implements ICurio {
   @Override
   public void onEquip(SlotContext slotContext, ItemStack prevStack) {
     this.curioItem.onEquip(slotContext, prevStack, this.getStack());
+  }
+
+  @Override
+  public void onStateChange(SlotContext slotContext, ItemStack previousStack) {
+    this.curioItem.onStateChange(slotContext, previousStack, this.getStack());
   }
 
   @Override

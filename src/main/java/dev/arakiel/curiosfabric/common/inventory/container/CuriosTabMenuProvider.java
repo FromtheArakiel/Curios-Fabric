@@ -1,7 +1,7 @@
 package dev.arakiel.curiosfabric.common.inventory.container;
 
 import javax.annotation.Nonnull;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -9,7 +9,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Server-side page-carrying provider for the independent Curios list menu. */
-public record CuriosTabMenuProvider(int page) implements ExtendedScreenHandlerFactory<Integer> {
+public record CuriosTabMenuProvider(int page) implements ExtendedMenuProvider<Integer> {
 
   @Nonnull
   @Override

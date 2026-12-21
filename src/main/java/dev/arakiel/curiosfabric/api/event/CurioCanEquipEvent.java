@@ -1,9 +1,9 @@
 package dev.arakiel.curiosfabric.api.event;
 
 import javax.annotation.Nullable;
+import net.minecraft.util.TriState;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import dev.arakiel.curiosfabric.api.TriState;
 import dev.arakiel.curiosfabric.api.SlotContext;
 
 /**
@@ -23,11 +23,20 @@ public class CurioCanEquipEvent implements ICuriosEvent {
 
   private final SlotContext slotContext;
   private final ItemStack stack;
+  private final boolean originalEquipResult;
   private TriState result;
+
+  public CurioCanEquipEvent(ItemStack stack, SlotContext slotContext, boolean result) {
+    this.slotContext = slotContext;
+    this.stack = stack;
+    this.originalEquipResult = result;
+    this.result = TriState.from(result);
+  }
 
   public CurioCanEquipEvent(ItemStack stack, SlotContext slotContext, TriState result) {
     this.slotContext = slotContext;
     this.stack = stack;
+    this.originalEquipResult = result.toBoolean(false);
     this.result = result;
   }
 
@@ -44,6 +53,14 @@ public class CurioCanEquipEvent implements ICuriosEvent {
 
   public TriState getEquipResult() {
     return this.result;
+  }
+
+  public boolean getOriginalEquipResult() {
+    return this.originalEquipResult;
+  }
+
+  public void setEquipResult(boolean result) {
+    this.result = TriState.from(result);
   }
 
   public void setEquipResult(TriState result) {

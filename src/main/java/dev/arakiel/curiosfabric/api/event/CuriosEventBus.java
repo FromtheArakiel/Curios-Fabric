@@ -2,6 +2,7 @@ package dev.arakiel.curiosfabric.api.event;
 
 import dev.arakiel.gemini.event.GeminiEvent;
 import dev.arakiel.gemini.event.GeminiEvents;
+import dev.arakiel.gemini.event.Subscription;
 import java.util.function.Consumer;
 
 /**
@@ -16,13 +17,17 @@ public final class CuriosEventBus {
   private CuriosEventBus() {
   }
 
-  public static <T extends ICuriosEvent> void register(Class<T> eventType,
-                                                       Consumer<T> listener) {
-    GeminiEvents.listen(CuriosEventEnvelope.class, envelope -> {
+  public static <T extends ICuriosEvent> Subscription register(Class<T> eventType,
+                                                               Consumer<T> listener) {
+    return GeminiEvents.listen(CuriosEventEnvelope.class, envelope -> {
       if (eventType.isInstance(envelope.event)) {
         listener.accept(eventType.cast(envelope.event));
       }
     });
+  }
+
+  public static void unregister(Subscription subscription) {
+    subscription.close();
   }
 
   public static <T extends ICuriosEvent> T post(T event) {

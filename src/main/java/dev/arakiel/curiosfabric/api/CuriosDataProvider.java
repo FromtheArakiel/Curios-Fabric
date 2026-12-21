@@ -8,10 +8,19 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import javax.annotation.Nonnull;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.data.tags.TagAppender;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagBuilder;
+import net.minecraft.tags.TagFile;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.type.data.IEntitiesData;
 import dev.arakiel.curiosfabric.api.type.data.ISlotData;
 import dev.arakiel.curiosfabric.common.data.EntitiesData;
@@ -28,18 +37,21 @@ import dev.arakiel.curiosfabric.common.data.SlotData;
 public abstract class CuriosDataProvider implements DataProvider {
   private final PackOutput.PathProvider entitiesPathProvider;
   private final PackOutput.PathProvider slotsPathProvider;
+  private final PackOutput.PathProvider itemTagsPathProvider;
   private final CompletableFuture<HolderLookup.Provider> registries;
   private final String modId;
   private final Map<String, ISlotData> slotBuilders = new HashMap<>();
   private final Map<String, IEntitiesData> entitiesBuilders = new HashMap<>();
+  private final Map<TagKey<Item>, TagBuilder> itemTagBuilders = new HashMap<>();
 
   public CuriosDataProvider(String modId, PackOutput output,
                             CompletableFuture<HolderLookup.Provider> registries) {
     this.modId = modId;
     this.entitiesPathProvider =
-        output.createPathProvider(PackOutput.Target.DATA_PACK, "curios/entities");
+        output.createPathProvider(PackOutput.Target.DATA_PACK, "curiosfabric/entities");
     this.slotsPathProvider =
-        output.createPathProvider(PackOutput.Target.DATA_PACK, "curios/slots");
+        output.createPathProvider(PackOutput.Target.DATA_PACK, "curiosfabric/slots");
+    this.itemTagsPathProvider = output.createRegistryTagsPathProvider(Registries.ITEM);
     this.registries = registries;
   }
 
@@ -52,21 +64,30 @@ public abstract class CuriosDataProvider implements DataProvider {
       this.generate(registryProvider);
       this.slotBuilders.forEach((slot, slotBuilder) -> {
         Path path =
-            this.slotsPathProvider.json(ResourceLocation.fromNamespaceAndPath(this.modId, slot));
+            this.slotsPathProvider.json(Identifier.fromNamespaceAndPath(this.modId, slot));
         list.add(DataProvider.saveStable(pOutput, slotBuilder.serialize(registryProvider), path));
       });
       this.entitiesBuilders.forEach((entities, entitiesBuilder) -> {
         Path path = this.entitiesPathProvider.json(
-            ResourceLocation.fromNamespaceAndPath(this.modId, entities));
+            Identifier.fromNamespaceAndPath(this.modId, entities));
         list.add(
             DataProvider.saveStable(pOutput, entitiesBuilder.serialize(registryProvider), path));
+      });
+      this.itemTagBuilders.forEach((tagKey, builder) -> {
+        Path path = this.itemTagsPathProvider.json(tagKey.location());
+        TagFile file = new TagFile(builder.build(), builder.shouldReplace());
+        list.add(DataProvider.saveStable(pOutput, TagFile.CODEC, file, path));
       });
       return CompletableFuture.allOf(list.toArray(CompletableFuture[]::new));
     });
   }
 
   public final ISlotData createSlot(String id) {
-    return this.slotBuilders.computeIfAbsent(id, (k) -> createSlotData());
+    return this.slotBuilders.computeIfAbsent(id, CuriosDataProvider::createSlotData);
+  }
+
+  public final ISlotData getSlot(String id) {
+    return this.slotBuilders.getOrDefault(id, createSlotData(id));
   }
 
   public final ISlotData copySlot(String id, String copyId) {
@@ -74,8 +95,13 @@ public abstract class CuriosDataProvider implements DataProvider {
     if (id.equals(copyId)) {
       return createSlot(id);
     }
-    return this.slotBuilders.computeIfAbsent(id,
-        (k) -> this.slotBuilders.getOrDefault(copyId, createSlotData()));
+    return this.slotBuilders.computeIfAbsent(id, key -> {
+      ISlotData source = this.slotBuilders.get(copyId);
+      if (source instanceof SlotData slotData) {
+        return slotData.copy(id);
+      }
+      return createSlotData(id);
+    });
   }
 
   public final IEntitiesData createEntities(String id) {
@@ -87,8 +113,32 @@ public abstract class CuriosDataProvider implements DataProvider {
     if (id.equals(copyId)) {
       return createEntities(id);
     }
-    return this.entitiesBuilders.computeIfAbsent(id,
-        (k) -> this.entitiesBuilders.getOrDefault(copyId, createEntitiesData()));
+    return this.entitiesBuilders.computeIfAbsent(id, key -> {
+      IEntitiesData source = this.entitiesBuilders.get(copyId);
+      return source instanceof EntitiesData entitiesData
+          ? entitiesData.copy()
+          : createEntitiesData();
+    });
+  }
+
+  public final TagAppender<Item, Item> tag(TagKey<Item> tag) {
+    return tagAppender(tag);
+  }
+
+  public final TagAppender<Item, Item> tag(String id) {
+    return this.tag(TagKey.create(
+        Registries.ITEM,
+        Identifier.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, id)));
+  }
+
+  public final TagAppender<Item, Item> tag(ISlotData slot) {
+    return this.tag(slot.getId());
+  }
+
+  private TagAppender<Item, Item> tagAppender(TagKey<Item> tag) {
+    TagBuilder builder = this.itemTagBuilders.computeIfAbsent(tag, ignored -> TagBuilder.create());
+    TagAppender<ResourceKey<Item>, Item> appender = TagAppender.forBuilder(builder);
+    return appender.map(item -> BuiltInRegistries.ITEM.getResourceKey(item).orElseThrow());
   }
 
   @Nonnull
@@ -96,8 +146,8 @@ public abstract class CuriosDataProvider implements DataProvider {
     return "Curios for " + this.modId;
   }
 
-  private static ISlotData createSlotData() {
-    return new SlotData();
+  private static ISlotData createSlotData(String id) {
+    return new SlotData(id);
   }
 
   private static IEntitiesData createEntitiesData() {

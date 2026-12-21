@@ -6,9 +6,9 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import dev.arakiel.curiosfabric.api.type.capability.ICurio;
+import dev.arakiel.curiosfabric.api.common.DropRule;
 
 public interface ICurioStacksHandler {
 
@@ -57,15 +57,15 @@ public interface ICurioStacksHandler {
 
   /**
    * Gets the drop rule that determines behavior for the contents upon death.
-   * See {@link ICurio.DropRule} for possible values.
+   * See {@link DropRule} for possible values.
    * <br>
-   * {@link ICurio.DropRule#DEFAULT} will defer to the drop behavior defined by the Curios
+   * {@link DropRule#DEFAULT} will defer to the drop behavior defined by the Curios
    * configuration.
    *
-   * @return The {@link ICurio.DropRule} to use for drop behavior
+   * @return The {@link DropRule} to use for drop behavior
    */
-  default ICurio.DropRule getDropRule() {
-    return ICurio.DropRule.DEFAULT;
+  default DropRule getDropRule() {
+    return DropRule.DEFAULT;
   }
 
   /**
@@ -76,6 +76,8 @@ public interface ICurioStacksHandler {
    * @return The number of slots for equipped curio stacks.
    */
   int getSlots();
+
+  int getBaseSize();
 
   /**
    * Gets whether this stack handler should be visible. This does not lock the stack handler
@@ -98,14 +100,17 @@ public interface ICurioStacksHandler {
    *
    * @return A {@link CompoundTag} representing the serialized data
    */
-  CompoundTag serializeNBT();
+  default CompoundTag serializeNBT() {
+    return new CompoundTag();
+  }
 
   /**
    * Reads the data into this handler.
    *
    * @param nbt A {@link CompoundTag} representing the serialized data
    */
-  void deserializeNBT(CompoundTag nbt);
+  default void deserializeNBT(CompoundTag nbt) {
+  }
 
   /**
    * Retrieves the slot identifier associated with the handler.
@@ -117,9 +122,9 @@ public interface ICurioStacksHandler {
   /**
    * Retrieves all the slot modifiers on the handler.
    *
-   * @return A map of modifiers with the ResourceLocation as keys and {@link AttributeModifier} as values
+   * @return A map of modifiers with the Identifier as keys and {@link AttributeModifier} as values
    */
-  Map<ResourceLocation, AttributeModifier> getModifiers();
+  Map<Identifier, AttributeModifier> getModifiers();
 
   /**
    * Retrieves all the permanent slot modifiers on the handler.
@@ -168,7 +173,7 @@ public interface ICurioStacksHandler {
    *
    * @param id id of the modifier to remove
    */
-  void removeModifier(ResourceLocation id);
+  void removeModifier(Identifier id);
 
   /**
    * Removes all the slot modifiers on the handler.
@@ -200,7 +205,9 @@ public interface ICurioStacksHandler {
    *
    * @return The data represented as a {@link CompoundTag}
    */
-  CompoundTag getSyncTag();
+  default CompoundTag getSyncTag() {
+    return new CompoundTag();
+  }
 
   /**
    * Applies the NBT data synced to clients.
@@ -209,27 +216,7 @@ public interface ICurioStacksHandler {
    *
    * @param tag The data represented as a {@link CompoundTag}
    */
-  void applySyncTag(CompoundTag tag);
+  default void applySyncTag(CompoundTag tag) {
+  }
 
-  // ============ DEPRECATED ================
-
-  /**
-   * @deprecated See {@link ICurioStacksHandler#getModifiers()}
-   */
-  @Deprecated
-  int getSizeShift();
-
-  /**
-   * @deprecated See {@link dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler#addTransientSlotModifiers(Multimap)}
-   * and {@link dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler#addPermanentSlotModifiers(Multimap)}
-   */
-  @Deprecated
-  void grow(int amount);
-
-  /**
-   * @deprecated See {@link dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler#addTransientSlotModifiers(Multimap)}
-   * and {@link dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler#addPermanentSlotModifiers(Multimap)}
-   */
-  @Deprecated
-  void shrink(int amount);
 }

@@ -9,18 +9,16 @@ import dev.arakiel.curiosfabric.api.type.ISlotType;
 import dev.arakiel.curiosfabric.common.slottype.SlotType;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.SharedConstants;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.world.entity.EntityType;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import dev.arakiel.curiosfabric.TestBootstrap;
 
 class CompatibilitySlotMergeTest {
 
   @BeforeAll
   static void bootstrapMinecraftRegistries() {
-    SharedConstants.tryDetectVersion();
-    Bootstrap.bootStrap();
+    TestBootstrap.bootStrap();
   }
 
   @Test

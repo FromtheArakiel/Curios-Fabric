@@ -7,7 +7,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import dev.arakiel.curiosfabric.api.TriState;
+import net.minecraft.util.TriState;
 import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.api.SlotContext;
 import dev.arakiel.curiosfabric.api.event.CurioCanEquipEvent;
@@ -53,30 +53,24 @@ public class DynamicStackHandler extends ItemStackHandler implements IDynamicSta
   }
 
   @Override
-  protected int getStackLimit(int slot, @Nonnull ItemStack stack) {
-    int behaviorLimit = CuriosApi.getCurio(stack)
-        .map(curio -> curio.getMaxStackSize())
-        .orElse(stack.getMaxStackSize());
-    return Math.min(super.getStackLimit(slot, stack), behaviorLimit);
-  }
-
-  @Override
   public @Nonnull ItemStack extractItem(int slot, int amount, boolean simulate) {
     ItemStack existing = this.stacks.get(slot);
     SlotContext ctx = ctxBuilder.apply(slot);
-    CurioCanUnequipEvent unequipEvent = new CurioCanUnequipEvent(existing, ctx);
+    boolean canUnequip =
+        existing.isEmpty() || ctx.entity() instanceof Player player && player.isCreative()
+            || !EnchantmentHelper.has(existing, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE)
+                && CuriosApi.getCurio(existing)
+                    .map(curio -> curio.canUnequip(ctx))
+                    .orElse(true);
+    CurioCanUnequipEvent unequipEvent =
+        new CurioCanUnequipEvent(existing, ctx, canUnequip);
     CuriosEventBus.post(unequipEvent);
     TriState result = unequipEvent.getUnequipResult();
 
     if (result == TriState.FALSE) {
       return ItemStack.EMPTY;
     }
-    boolean isCreative = ctx.entity() instanceof Player player && player.isCreative();
-
-    if (result == TriState.TRUE ||
-        ((existing.isEmpty() || isCreative ||
-            !EnchantmentHelper.has(existing, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE)) &&
-            CuriosApi.getCurio(existing).map(curio -> curio.canUnequip(ctx)).orElse(true))) {
+    if (result == TriState.TRUE) {
       return super.extractItem(slot, amount, simulate);
     }
     return ItemStack.EMPTY;

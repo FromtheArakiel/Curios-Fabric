@@ -43,7 +43,7 @@
   "curiosfabric.modifiers.charm": "When worn as charm:",
   "curiosfabric.modifiers.hands": "When on hands:",
   "curiosfabric.modifiers.bracelet": "When worn as bracelet:",
-  "key.curiosfabric.category": "Curios",
+  "key.category.curiosfabric.category": "Curios",
   "key.curiosfabric.open.desc": "Open/Close Curios Inventory",
   "gui.curiosfabric.toggle": "Toggle Visibility",
   "gui.curiosfabric.toggle.cosmetics": "Toggle Cosmetics",

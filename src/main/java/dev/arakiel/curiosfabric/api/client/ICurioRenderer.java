@@ -1,133 +1,296 @@
 package dev.arakiel.curiosfabric.api.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexMultiConsumer;
+import dev.arakiel.curiosfabric.api.SlotContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.Model;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import dev.arakiel.curiosfabric.api.SlotContext;
+import com.mojang.math.Axis;
 
 public interface ICurioRenderer {
 
-  /**
-   * Performs rendering of the curio.
-   *
-   * @param slotContext The slot context of the curio that is being rendered
-   */
-  <T extends LivingEntity, M extends EntityModel<T>> void render(ItemStack stack,
-                                                                 SlotContext slotContext,
-                                                                 PoseStack matrixStack,
-                                                                 RenderLayerParent<T, M> renderLayerParent,
-                                                                 MultiBufferSource renderTypeBuffer,
-                                                                 int light, float limbSwing,
-                                                                 float limbSwingAmount,
-                                                                 float partialTicks,
-                                                                 float ageInTicks, float netHeadYaw,
-                                                                 float headPitch);
+  ICurioRenderer DEFAULT = new ICurioRenderer() {
+  };
 
-  /**
-   * Translates the rendering for the curio if the entity is sneaking.
-   *
-   * @param livingEntity The wearer of the curio
-   */
-  static void translateIfSneaking(final PoseStack matrixStack, final LivingEntity livingEntity) {
+  static void register(net.minecraft.world.item.Item item,
+                       java.util.function.Supplier<ICurioRenderer> renderer) {
+    CuriosRendererRegistry.register(item, renderer);
+  }
 
-    if (livingEntity.isCrouching()) {
-      matrixStack.translate(0.0F, 0.1875F, 0.0F);
+  static ICurioRenderer get(ItemStack stack) {
+    return get(stack.getItem());
+  }
+
+  static ICurioRenderer get(net.minecraft.world.item.Item item) {
+    return CuriosRendererRegistry.getRenderer(item).orElse(DEFAULT);
+  }
+
+  static ICurioRenderer getOrNull(ItemStack stack) {
+    return getOrNull(stack.getItem());
+  }
+
+  static ICurioRenderer getOrNull(net.minecraft.world.item.Item item) {
+    return CuriosRendererRegistry.getRenderer(item).orElse(null);
+  }
+
+  default <S extends LivingEntityRenderState, M extends EntityModel<? super S>> void render(
+      ItemStack stack,
+      SlotContext slotContext,
+      PoseStack poseStack,
+      SubmitNodeCollector collector,
+      int light,
+      S renderState,
+      RenderLayerParent<S, M> renderLayerParent,
+      EntityRendererProvider.Context context,
+      float partialTick,
+      float ageInTicks
+  ) {
+  }
+
+  default void renderFirstPersonHand(
+      ItemStack stack,
+      SlotContext slotContext,
+      HumanoidArm arm,
+      PoseStack poseStack,
+      SubmitNodeCollector collector,
+      AvatarRenderState renderState,
+      AbstractClientPlayer player,
+      int light
+  ) {
+  }
+
+  static void renderModel(
+      Model<?> model,
+      Identifier texture,
+      PoseStack poseStack,
+      MultiBufferSource bufferSource,
+      int light,
+      RenderType glintType
+  ) {
+    RenderType baseType = model.renderType(texture);
+    VertexConsumer consumer = glintType != null
+        ? VertexMultiConsumer.create(
+            bufferSource.getBuffer(glintType),
+            bufferSource.getBuffer(baseType))
+        : bufferSource.getBuffer(baseType);
+    model.renderToBuffer(poseStack, consumer, light, OverlayTexture.NO_OVERLAY);
+  }
+
+  static void setupHumanoidAnimations(
+      EntityModel<? extends HumanoidRenderState> model,
+      LivingEntityRenderState renderState
+  ) {
+    if (renderState instanceof HumanoidRenderState humanoidState) {
+      @SuppressWarnings("rawtypes")
+      EntityModel rawModel = model;
+      rawModel.setupAnim(humanoidState);
     }
   }
 
-  /**
-   * Rotates the rendering for the curio if the entity is sneaking. The rotation angle is based on
-   * the body of a player model when sneaking, so this is typically used for items being rendered
-   * on the body.
-   *
-   * @param livingEntity The wearer of the curio
-   */
-  static void rotateIfSneaking(final PoseStack matrixStack, final LivingEntity livingEntity) {
-
-    if (livingEntity.isCrouching()) {
-      EntityRenderer<? super LivingEntity> render =
-          Minecraft.getInstance().getEntityRenderDispatcher()
-              .getRenderer(livingEntity);
-
-      if (render instanceof LivingEntityRenderer) {
-        @SuppressWarnings("unchecked") LivingEntityRenderer<LivingEntity, EntityModel<LivingEntity>>
-            livingRenderer = (LivingEntityRenderer<LivingEntity, EntityModel<LivingEntity>>) render;
-        EntityModel<LivingEntity> model = livingRenderer.getModel();
-
-        if (model instanceof HumanoidModel) {
-          matrixStack.mulPose(Axis.XP.rotation(((HumanoidModel<LivingEntity>) model).body.xRot));
-        }
-      }
+  static void translateIfSneaking(PoseStack poseStack, LivingEntity entity) {
+    if (entity.isCrouching()) {
+      poseStack.translate(0.0F, 0.1875F, 0.0F);
     }
   }
 
-  /**
-   * Rotates the rendering for the model renderers based on the entity's head movement. This will
-   * align the model renderers with the movements and rotations of the head. This will do nothing
-   * if the entity render object does not implement {@link LivingEntityRenderer} or if the model
-   * does not have a head (does not implement {@link HumanoidModel}).
-   *
-   * @param livingEntity The wearer of the curio
-   * @param renderers    The list of model renderers to align to the head movement
-   */
-  static void followHeadRotations(final LivingEntity livingEntity,
-                                  final ModelPart... renderers) {
-
-    EntityRenderer<? super LivingEntity> render =
-        Minecraft.getInstance().getEntityRenderDispatcher()
-            .getRenderer(livingEntity);
-
-    if (render instanceof LivingEntityRenderer) {
-      @SuppressWarnings("unchecked") LivingEntityRenderer<LivingEntity, EntityModel<LivingEntity>>
-          livingRenderer = (LivingEntityRenderer<LivingEntity, EntityModel<LivingEntity>>) render;
-      EntityModel<LivingEntity> model = livingRenderer.getModel();
-
-      if (model instanceof HumanoidModel) {
-
-        for (ModelPart renderer : renderers) {
-          renderer.copyFrom(((HumanoidModel<LivingEntity>) model).head);
-        }
-      }
+  static void rotateIfSneaking(PoseStack poseStack, LivingEntity entity) {
+    if (!entity.isCrouching()) {
+      return;
+    }
+    EntityRenderer renderer = Minecraft.getInstance().getEntityRenderDispatcher()
+        .getRenderer(entity);
+    if (!(renderer instanceof LivingEntityRenderer<?, ?, ?> livingRenderer)) {
+      return;
+    }
+    EntityModel<?> model = livingRenderer.getModel();
+    if (model instanceof HumanoidModel<?> humanoidModel) {
+      poseStack.mulPose(Axis.XP.rotation(humanoidModel.body.xRot));
     }
   }
 
-  /**
-   * Rotates the rendering for the models based on the entity's poses and movements. This will do
-   * nothing if the entity render object does not implement {@link LivingEntityRenderer} or if the
-   * model does not implement {@link HumanoidModel}).
-   *
-   * @param livingEntity The wearer of the curio
-   * @param models       The list of models to align to the body movement
-   */
-  @SafeVarargs
-  static void followBodyRotations(final LivingEntity livingEntity,
-                                  final HumanoidModel<LivingEntity>... models) {
+  interface ModelRender<S extends LivingEntityRenderState,
+      M extends EntityModel<? super S>> extends ICurioRenderer {
 
-    EntityRenderer<? super LivingEntity> render =
-        Minecraft.getInstance().getEntityRenderDispatcher()
-            .getRenderer(livingEntity);
+    M getModel(ItemStack stack, SlotContext slotContext);
 
-    if (render instanceof LivingEntityRenderer) {
-      @SuppressWarnings("unchecked") LivingEntityRenderer<LivingEntity, EntityModel<LivingEntity>>
-          livingRenderer = (LivingEntityRenderer<LivingEntity, EntityModel<LivingEntity>>) render;
-      EntityModel<LivingEntity> entityModel = livingRenderer.getModel();
+    Identifier getModelTexture(ItemStack stack, SlotContext slotContext);
 
-      if (entityModel instanceof HumanoidModel) {
-
-        for (HumanoidModel<LivingEntity> model : models) {
-          HumanoidModel<LivingEntity> bipedModel = (HumanoidModel<LivingEntity>) entityModel;
-          bipedModel.copyPropertiesTo(model);
-        }
+    default void renderModel(
+        ItemStack stack,
+        SlotContext slotContext,
+        PoseStack poseStack,
+        SubmitNodeCollector collector,
+        int light,
+        S renderState,
+        RenderLayerParent<S, M> renderLayerParent,
+        EntityRendererProvider.Context context,
+        float partialTick,
+        float ageInTicks
+    ) {
+      M model = getModel(stack, slotContext);
+      collector.order(1).submitModel(
+          model,
+          renderState,
+          poseStack,
+          RenderTypes.armorCutoutNoCull(getModelTexture(stack, slotContext)),
+          light,
+          OverlayTexture.NO_OVERLAY,
+          -1,
+          null,
+          renderState.outlineColor,
+          null);
+      if (stack.hasFoil()) {
+        collector.order(2).submitModel(
+            model,
+            renderState,
+            poseStack,
+            RenderTypes.armorEntityGlint(),
+            light,
+            OverlayTexture.NO_OVERLAY,
+            -1,
+            null,
+            renderState.outlineColor,
+            null);
       }
     }
+
+    default void prepareModel(
+        ItemStack stack,
+        SlotContext slotContext,
+        PoseStack poseStack,
+        SubmitNodeCollector collector,
+        int light,
+        S renderState,
+        RenderLayerParent<S, M> renderLayerParent,
+        EntityRendererProvider.Context context,
+        float partialTick,
+        float ageInTicks
+    ) {
+    }
+
+    @Override
+    default <L extends LivingEntityRenderState,
+        T extends EntityModel<? super L>> void render(
+        ItemStack stack,
+        SlotContext slotContext,
+        PoseStack poseStack,
+        SubmitNodeCollector collector,
+        int light,
+        L renderState,
+        RenderLayerParent<L, T> renderLayerParent,
+        EntityRendererProvider.Context context,
+        float partialTick,
+        float ageInTicks
+    ) {
+      @SuppressWarnings("unchecked")
+      S state = (S) renderState;
+      @SuppressWarnings("unchecked")
+      RenderLayerParent<S, M> parent = (RenderLayerParent<S, M>) (Object) renderLayerParent;
+      prepareModel(
+          stack,
+          slotContext,
+          poseStack,
+          collector,
+          light,
+          state,
+          parent,
+          context,
+          partialTick,
+          ageInTicks);
+      renderModel(
+          stack,
+          slotContext,
+          poseStack,
+          collector,
+          light,
+          state,
+          parent,
+          context,
+          partialTick,
+          ageInTicks);
+    }
+  }
+
+  interface HumanoidRender
+      extends ModelRender<HumanoidRenderState,
+              EntityModel<HumanoidRenderState>> {
+
+    @Override
+    default void prepareModel(
+        ItemStack stack,
+        SlotContext slotContext,
+        PoseStack poseStack,
+        SubmitNodeCollector collector,
+        int light,
+        HumanoidRenderState renderState,
+        RenderLayerParent<HumanoidRenderState,
+            EntityModel<HumanoidRenderState>> renderLayerParent,
+        EntityRendererProvider.Context context,
+        float partialTick,
+        float ageInTicks
+    ) {
+      setupHumanoidAnimations(getModel(stack, slotContext), renderState);
+    }
+
+    @Override
+    default void renderFirstPersonHand(
+        ItemStack stack,
+        SlotContext slotContext,
+        HumanoidArm arm,
+        PoseStack poseStack,
+        SubmitNodeCollector collector,
+        AvatarRenderState renderState,
+        AbstractClientPlayer player,
+        int light
+    ) {
+      EntityModel<HumanoidRenderState> model = getModel(stack, slotContext);
+      setupHumanoidAnimations(model, renderState);
+      model.resetPose();
+      collector.order(1).submitModel(
+          model,
+          renderState,
+          poseStack,
+          RenderTypes.armorCutoutNoCull(getModelTexture(stack, slotContext)),
+          light,
+          OverlayTexture.NO_OVERLAY,
+          -1,
+          null,
+          renderState.outlineColor,
+          null);
+      if (stack.hasFoil()) {
+        collector.order(2).submitModel(
+            model,
+            renderState,
+            poseStack,
+            RenderTypes.armorEntityGlint(),
+            light,
+            OverlayTexture.NO_OVERLAY,
+            -1,
+            null,
+            renderState.outlineColor,
+            null);
+      }
+    }
+
   }
 }

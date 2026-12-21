@@ -1,10 +1,12 @@
 package dev.arakiel.curiosfabric.api;
 
+import java.util.Optional;
 import javax.annotation.Nonnull;
 import net.minecraft.advancements.Criterion;
 import net.minecraft.advancements.CriterionTriggerInstance;
-import net.minecraft.advancements.critereon.ItemPredicate;
-import net.minecraft.advancements.critereon.LocationPredicate;
+import net.minecraft.advancements.criterion.ItemPredicate;
+import net.minecraft.advancements.criterion.LocationPredicate;
+import dev.arakiel.curiosfabric.common.util.EquipCurioTrigger;
 
 public class CuriosTriggers {
 
@@ -17,26 +19,6 @@ public class CuriosTriggers {
   @Nonnull
   public static EquipBuilder equip() {
     return new EquipBuilder();
-  }
-
-  /**
-   * @deprecated Use {@link CuriosTriggers#equip()} to build the needed parameters
-   */
-  @Deprecated
-  @Nonnull
-  public static Criterion<? extends CriterionTriggerInstance> equip(
-      ItemPredicate.Builder itemPredicate) {
-    return new Criterion<>(null, null);
-  }
-
-  /**
-   * @deprecated Use {@link CuriosTriggers#equip()} to build the needed parameters
-   */
-  @Deprecated
-  @Nonnull
-  public static Criterion<? extends CriterionTriggerInstance> equipAtLocation(
-      ItemPredicate.Builder itemPredicate, LocationPredicate.Builder locationPredicate) {
-    return new Criterion<>(null, null);
   }
 
   public static final class EquipBuilder {
@@ -64,7 +46,13 @@ public class CuriosTriggers {
     }
 
     public Criterion<? extends CriterionTriggerInstance> build() {
-      return new Criterion<>(null, null);
+      return new Criterion<>(
+          EquipCurioTrigger.INSTANCE,
+          new EquipCurioTrigger.TriggerInstance(
+              Optional.empty(),
+              Optional.ofNullable(this.itemPredicate).map(ItemPredicate.Builder::build),
+              Optional.ofNullable(this.locationPredicate).map(LocationPredicate.Builder::build),
+              Optional.ofNullable(this.slotPredicate).map(SlotPredicate.Builder::build)));
     }
   }
 }

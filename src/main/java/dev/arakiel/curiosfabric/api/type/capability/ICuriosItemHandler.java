@@ -1,7 +1,7 @@
 package dev.arakiel.curiosfabric.api.type.capability;
 
 import com.google.common.collect.Multimap;
-import com.mojang.logging.LogUtils;
+
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -12,22 +12,20 @@ import javax.annotation.Nullable;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import org.jetbrains.annotations.ApiStatus;
-import org.slf4j.Logger;
+
 import dev.arakiel.curiosfabric.api.SlotResult;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
 import dev.arakiel.curiosfabric.api.type.inventory.IItemHandlerModifiable;
 import dev.arakiel.curiosfabric.api.type.inventory.ICurioStacksHandler;
 
 public interface ICuriosItemHandler {
-
-  Logger LOGGER = LogUtils.getLogger();
 
   /**
    * A map of the current curios, keyed by the {@link ISlotType} identifier.
@@ -278,9 +276,11 @@ public interface ICuriosItemHandler {
    * @param amount    Amount for the attribute modifier
    * @param operation Operation for the attribute modifier
    */
-  default void addTransientSlotModifier(String slot, ResourceLocation id, double amount,
+  default void addTransientSlotModifier(String slot, Identifier id, double amount,
                                         AttributeModifier.Operation operation) {
-    LOGGER.error("Missing method implementation!");
+    Multimap<String, AttributeModifier> modifiers = com.google.common.collect.LinkedHashMultimap.create();
+    modifiers.put(slot, new AttributeModifier(id, amount, operation));
+    this.addTransientSlotModifiers(modifiers);
   }
 
   /**
@@ -302,9 +302,11 @@ public interface ICuriosItemHandler {
    * @param amount    Amount for the attribute modifier
    * @param operation Operation for the attribute modifier
    */
-  default void addPermanentSlotModifier(String slot, ResourceLocation id, double amount,
+  default void addPermanentSlotModifier(String slot, Identifier id, double amount,
                                         AttributeModifier.Operation operation) {
-    LOGGER.error("Missing method implementation!");
+    Multimap<String, AttributeModifier> modifiers = com.google.common.collect.LinkedHashMultimap.create();
+    modifiers.put(slot, new AttributeModifier(id, amount, operation));
+    this.addPermanentSlotModifiers(modifiers);
   }
 
   /**
@@ -320,8 +322,10 @@ public interface ICuriosItemHandler {
    * @param slot Identifier of the {@link ISlotType} to remove the modifier from
    * @param id   id of the {@link AttributeModifier} to remove
    */
-  default void removeSlotModifier(String slot, ResourceLocation id) {
-    LOGGER.error("Missing method implementation!");
+  default void removeSlotModifier(String slot, Identifier id) {
+    Multimap<String, AttributeModifier> modifiers = com.google.common.collect.LinkedHashMultimap.create();
+    modifiers.put(slot, new AttributeModifier(id, 0.0D, AttributeModifier.Operation.ADD_VALUE));
+    this.removeSlotModifiers(modifiers);
   }
 
   /**
@@ -343,6 +347,8 @@ public interface ICuriosItemHandler {
    */
   Multimap<String, AttributeModifier> getModifiers();
 
+  void loadDatapacks();
+
   /**
    * Serializes the curios inventory data
    */
@@ -361,67 +367,4 @@ public interface ICuriosItemHandler {
    */
   void clearCachedSlotModifiers();
 
-  // =============== DEPRECATED =================
-
-  /**
-   * @deprecated Lock states are no longer used
-   */
-  @Deprecated(forRemoval = true)
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.21")
-  default Set<String> getLockedSlots() {
-    return new HashSet<>();
-  }
-
-  /**
-   * @deprecated See {@link ICuriosItemHandler#addTransientSlotModifiers(Multimap)}
-   * and {@link ICuriosItemHandler#addPermanentSlotModifiers(Multimap)}
-   */
-  @Deprecated(forRemoval = true)
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.21")
-  default void unlockSlotType(String identifier, int amount, boolean visible, boolean cosmetic) {
-    growSlotType(identifier, amount);
-  }
-
-  /**
-   * @deprecated See {@link ICuriosItemHandler#addTransientSlotModifiers(Multimap)}
-   * and {@link ICuriosItemHandler#addPermanentSlotModifiers(Multimap)}
-   */
-  @Deprecated(forRemoval = true)
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.21")
-  default void lockSlotType(String identifier) {
-    shrinkSlotType(identifier, 1);
-  }
-
-  /**
-   * @deprecated Lock states are no longer used
-   */
-  @Deprecated(forRemoval = true)
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.21")
-  default void processSlots() {
-  }
-
-  /**
-   * @deprecated See {@link ICuriosItemHandler#getFortuneLevel(LootContext)}
-   */
-  @Deprecated(forRemoval = true)
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.21")
-  default int getFortuneBonus() {
-    return 0;
-  }
-
-  /**
-   * @deprecated See {@link ICuriosItemHandler#addTransientSlotModifiers(Multimap)}
-   * and {@link ICuriosItemHandler#addPermanentSlotModifiers(Multimap)}
-   */
-  @Deprecated(forRemoval = true)
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.21")
-  void growSlotType(String identifier, int amount);
-
-  /**
-   * @deprecated See {@link ICuriosItemHandler#addTransientSlotModifiers(Multimap)}
-   * and {@link ICuriosItemHandler#addPermanentSlotModifiers(Multimap)}
-   */
-  @Deprecated(forRemoval = true)
-  @ApiStatus.ScheduledForRemoval(inVersion = "1.21")
-  void shrinkSlotType(String identifier, int amount);
 }

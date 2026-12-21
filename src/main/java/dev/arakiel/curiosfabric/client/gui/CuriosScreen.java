@@ -1,33 +1,28 @@
 package dev.arakiel.curiosfabric.client.gui;
 
-import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import javax.annotation.Nonnull;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.ImageButton;
-import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
-import net.minecraft.client.gui.screens.recipebook.RecipeUpdateListener;
-import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.gui.screens.recipebook.CraftingRecipeBookComponent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.api.client.ICuriosScreen;
 import dev.arakiel.curiosfabric.client.CuriosFabricClientConfig;
@@ -42,548 +37,348 @@ import dev.arakiel.curiosfabric.common.network.client.CPacketPage;
 import dev.arakiel.curiosfabric.common.network.client.CPacketToggleCosmetics;
 import dev.arakiel.curiosfabric.common.network.client.CPacketToggleRender;
 
-public class CuriosScreen extends EffectRenderingInventoryScreen<CuriosContainer>
-    implements RecipeUpdateListener, ICuriosScreen {
+public class CuriosScreen extends AbstractRecipeBookScreen<CuriosContainer>
+    implements ICuriosScreen {
 
-  static final ResourceLocation CURIO_INVENTORY =
-      CuriosGuiTextures.INVENTORY;
+  static final Identifier CURIO_INVENTORY = CuriosGuiTextures.INVENTORY;
 
-  private final RecipeBookComponent recipeBookGui = new RecipeBookComponent();
-  private final Map<String, List<ItemStack>> indexedDisplays = new HashMap<>();
-  public boolean widthTooNarrow;
-
-  private ImageButton recipeBookButton;
+  private final List<AbstractWidget> ownedWidgets = new ArrayList<>();
+  private final List<RenderButton> renderButtons = new ArrayList<>();
   private CuriosButton buttonCurios;
-  private CosmeticButton cosmeticButton;
   private PageButton nextPage;
   private PageButton prevPage;
   private boolean buttonClicked;
   private boolean isRenderButtonHovered;
-  public int panelWidth = 0;
+  public int panelWidth;
+  private static int scrollCooldown;
 
-  public CuriosScreen(CuriosContainer curiosContainer, Inventory playerInventory, Component title) {
-    super(curiosContainer, playerInventory, title);
+  public CuriosScreen(CuriosContainer menu, Inventory inventory, Component title) {
+    super(menu, new CraftingRecipeBookComponent(menu), inventory, title);
   }
 
   public static Tuple<Integer, Integer> getButtonOffset(boolean isCreative) {
     Client client = CuriosFabricClientConfig.CLIENT.value();
     ButtonCorner corner = client.buttonCorner;
-    int x = 0;
-    int y = 0;
-
+    int x = corner.getXoffset() + client.buttonXOffset;
+    int y = corner.getYoffset() + client.buttonYOffset;
     if (isCreative) {
-      x += corner.getCreativeXoffset() + client.creativeButtonXOffset;
-      y += corner.getCreativeYoffset() + client.creativeButtonYOffset;
-    } else {
-      x += corner.getXoffset() + client.buttonXOffset;
-      y += corner.getYoffset() + client.buttonYOffset;
+      x = corner.getCreativeXoffset() + client.creativeButtonXOffset;
+      y = corner.getCreativeYoffset() + client.creativeButtonYOffset;
     }
     return new Tuple<>(x, y);
   }
 
   @Override
-  public void init() {
-
-    if (this.minecraft != null) {
-      this.panelWidth = this.menu.panelWidth;
-      this.leftPos = (this.width - this.imageWidth) / 2;
-      this.topPos = (this.height - this.imageHeight) / 2;
-      this.widthTooNarrow = true;
-      this.recipeBookGui.init(this.width, this.height, this.minecraft, true, this.menu);
-      this.addWidget(this.recipeBookGui);
-      this.setInitialFocus(this.recipeBookGui);
-
-      /*
-       This may not be a perfect workaround as it doesn't return the book upon switching back
-       to survival mode. Creative inventory doesn't have this problem because it doesn't have
-       recipe book at all, but here we only have one Screen and must toggle it circumstantially,
-       and sadly Curios' recipe book isn't and must not be an independent object. I can't think
-       of better implementation at the moment though.
-
-       Anyhow, this is better than letting the book persist in creative without a way to toggle it.
-       @author Extegral
-      */
-      if (this.minecraft.player != null
-          && this.minecraft.player.isCreative()
-          && this.recipeBookGui.isVisible()) {
-        this.recipeBookGui.toggleVisibility();
-      }
-
-      Tuple<Integer, Integer> offsets = getButtonOffset(false);
-      this.buttonCurios =
-          new CuriosButton(
-              this,
-              this.leftPos + offsets.getA() - 2,
-              this.height / 2 + offsets.getB() - 2,
-              10,
-              10,
-              CuriosButton.BIG);
-
-      if (CuriosFabricClientConfig.CLIENT.value().enableButton) {
-        this.addRenderableWidget(this.buttonCurios);
-      }
-
-      if (!this.menu.player.isCreative()) {
-        this.recipeBookButton =
-            new ImageButton(
-                this.leftPos + 104,
-                this.height / 2 - 22,
-                20,
-                18,
-                RecipeBookComponent.RECIPE_BUTTON_SPRITES,
-                (button) -> {
-                  this.recipeBookGui.toggleVisibility();
-                  button.setPosition(this.leftPos + 104, this.height / 2 - 22);
-                  this.buttonCurios.setPosition(
-                      this.leftPos + offsets.getA() + 2, this.height / 2 + offsets.getB());
-                });
-        this.addRenderableWidget(this.recipeBookButton);
-      }
-      this.updateRenderButtons();
+  protected void init() {
+    super.init();
+    if (this.minecraft == null) {
+      return;
     }
+    this.panelWidth = this.menu.panelWidth;
+    Tuple<Integer, Integer> offsets = getButtonOffset(false);
+    this.buttonCurios = new CuriosButton(
+        this,
+        this.leftPos + offsets.getA() - 2,
+        this.height / 2 + offsets.getB() - 2,
+        10,
+        10,
+        CuriosButton.BIG);
+    if (CuriosFabricClientConfig.CLIENT.value().enableButton) {
+      this.addRenderableWidget(this.buttonCurios);
+    }
+    this.updateRenderButtons();
+  }
+
+  @Override
+  protected net.minecraft.client.gui.navigation.ScreenPosition getRecipeBookButtonPosition() {
+    return new net.minecraft.client.gui.navigation.ScreenPosition(
+        this.leftPos + 104, this.height / 2 - 22);
+  }
+
+  @Override
+  protected void onRecipeBookButtonClick() {
+    this.buttonClicked = true;
   }
 
   public void updateRenderButtons() {
-    this.narratables.removeIf(
-        widget ->
-            widget instanceof RenderButton
-                || widget instanceof CosmeticButton
-                || widget instanceof PageButton);
-    this.children.removeIf(
-        widget ->
-            widget instanceof RenderButton
-                || widget instanceof CosmeticButton
-                || widget instanceof PageButton);
-    this.renderables.removeIf(
-        widget ->
-            widget instanceof RenderButton
-                || widget instanceof CosmeticButton
-                || widget instanceof PageButton);
+    for (AbstractWidget widget : this.ownedWidgets) {
+      this.removeWidget(widget);
+    }
+    this.ownedWidgets.clear();
+    this.renderButtons.clear();
     this.panelWidth = this.menu.panelWidth;
 
-    if (this.menu.hasCosmetics) {
-      // The cosmetic toggle is drawn and handled by this screen directly (see renderBg and
-      // mouseClicked). The upstream widget only corrected its hit box while rendering and its
-      // release handler triggered the toggle a second time, which made the icon and the actual
-      // state go out of sync.
-      this.cosmeticButton = null;
-    }
-
     if (this.menu.totalPages > 1) {
-      this.nextPage =
-          new PageButton(
-              this, this.leftPos + 17, this.topPos + 2, 11, 12, PageButton.Type.NEXT);
-      this.addRenderableWidget(this.nextPage);
-      this.prevPage =
-          new PageButton(
-              this, this.leftPos + 17, this.topPos + 2, 11, 12, PageButton.Type.PREVIOUS);
-      this.addRenderableWidget(this.prevPage);
+      this.nextPage = new PageButton(
+          this, this.leftPos + 17, this.topPos + 2, 11, 12, PageButton.Type.NEXT);
+      this.prevPage = new PageButton(
+          this, this.leftPos + 17, this.topPos + 2, 11, 12, PageButton.Type.PREVIOUS);
+      this.addOwnedWidget(this.nextPage);
+      this.addOwnedWidget(this.prevPage);
     }
 
-    for (Slot inventorySlot : this.menu.slots) {
+    for (Slot slot : this.menu.slots) {
+      if (slot instanceof CurioSlot curioSlot
+          && !(slot instanceof CosmeticCurioSlot)
+          && curioSlot.canToggleRender()) {
+        RenderButton button = new RenderButton(
+            curioSlot,
+            this.leftPos + slot.x + 12,
+            this.topPos + slot.y - 1,
+            8,
+            8,
+            75,
+            0,
+            CURIO_INVENTORY,
+            ignored -> NetworkHandler.sendToServer(new CPacketToggleRender(
+                curioSlot.getIdentifier(), curioSlot.getSlotIndex())));
+        this.renderButtons.add(button);
+        this.addOwnedWidget(button);
+      }
+    }
+  }
 
-      if (inventorySlot instanceof CurioSlot curioSlot
-          && !(inventorySlot instanceof CosmeticCurioSlot)) {
+  private void addOwnedWidget(AbstractWidget widget) {
+    this.ownedWidgets.add(widget);
+    this.addRenderableWidget(widget);
+  }
 
-        if (curioSlot.canToggleRender()) {
-          this.addRenderableWidget(
-              new RenderButton(
-                  curioSlot,
-                  this.leftPos + inventorySlot.x + 12,
-                  this.topPos + inventorySlot.y - 1,
-                  8,
-                  8,
-                  75,
-                  0,
-                  CURIO_INVENTORY,
-                  (button) ->
-                      NetworkHandler.sendToServer(
-                          new CPacketToggleRender(
-                              curioSlot.getIdentifier(), curioSlot.getSlotIndex()))));
+  @Override
+  public void extractRenderState(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY,
+                                 float partialTick) {
+    this.isRenderButtonHovered = false;
+    for (RenderButton button : this.renderButtons) {
+      if (button.isHovered()) {
+        this.isRenderButtonHovered = true;
+        break;
+      }
+    }
+
+    super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+    for (RenderButton button : this.renderButtons) {
+      button.renderButtonOverlay(graphics, mouseX, mouseY, partialTick);
+    }
+  }
+
+  @Override
+  protected void extractLabels(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    graphics.text(this.font, this.title, 97, 6, 4210752, false);
+  }
+
+  @Override
+  public void extractBackground(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY,
+                                float partialTick) {
+    super.extractBackground(graphics, mouseX, mouseY, partialTick);
+    Minecraft minecraft = this.minecraft;
+    if (minecraft == null || minecraft.player == null) {
+      return;
+    }
+    if (scrollCooldown > 0 && minecraft.player.tickCount % 5 == 0) {
+      scrollCooldown--;
+    }
+    this.panelWidth = this.menu.panelWidth;
+    int left = this.leftPos;
+    int top = this.topPos;
+    graphics.blit(RenderPipelines.GUI_TEXTURED, INVENTORY_LOCATION, left, top,
+        0.0F, 0.0F, 176, this.imageHeight, 256, 256);
+    InventoryScreen.extractEntityInInventoryFollowsMouse(
+        graphics,
+        left + 26,
+        top + 8,
+        left + 75,
+        top + 78,
+        30,
+        0.0625F,
+        mouseX,
+        mouseY,
+        minecraft.player);
+
+    CuriosApi.getCuriosInventory(minecraft.player).ifPresent(handler -> {
+      int xOffset = -33;
+      int yOffset = top;
+      boolean pageOffset = this.menu.totalPages > 1;
+      if (this.menu.hasCosmetics) {
+        drawTexture(graphics, CURIO_INVENTORY, left + xOffset + 2, yOffset - 23,
+            32, 0, 28, 24);
+        WidgetSprites sprites = this.menu.isViewingCosmetics
+            ? CosmeticButton.ON : CosmeticButton.OFF;
+        graphics.blitSprite(
+            RenderPipelines.GUI_TEXTURED,
+            sprites.get(true, isHoveringCosmeticButton(mouseX, mouseY)),
+            left + xOffset + 6,
+            yOffset - 18,
+            20,
+            17);
+      }
+
+      List<Integer> grid = this.menu.grid;
+      xOffset -= (grid.size() - 1) * 18;
+      for (int index = 0; index < grid.size(); index++) {
+        int rows = grid.getFirst();
+        int upperHeight = 7 + rows * 18 + (pageOffset ? 8 : 0);
+        int textureX = 91 + (index == 0 ? 0 : 7);
+        drawTexture(graphics, CURIO_INVENTORY, left + xOffset, yOffset,
+            textureX, 0, 25, upperHeight);
+        drawTexture(graphics, CURIO_INVENTORY, left + xOffset, yOffset + upperHeight,
+            textureX, 159, 25, 7);
+        if (grid.size() == 1) {
+          drawTexture(graphics, CURIO_INVENTORY, left + xOffset + 7, yOffset,
+              textureX + 7, 0, 25, upperHeight);
+          drawTexture(graphics, CURIO_INVENTORY, left + xOffset + 7, yOffset + upperHeight,
+              textureX + 7, 159, 25, 7);
+        }
+        xOffset += index == 0 ? 25 : 18;
+      }
+      xOffset -= grid.size() * 18;
+      if (pageOffset) {
+        yOffset += 8;
+      }
+      for (int rows : grid) {
+        drawTexture(graphics, CURIO_INVENTORY, left + xOffset, yOffset + 7,
+            7, 7, 18, rows * 18);
+        xOffset += 18;
+      }
+      for (Slot slot : this.menu.slots) {
+        if (slot instanceof CurioSlot curioSlot && curioSlot.isCosmetic()) {
+          drawTexture(graphics, CURIO_INVENTORY,
+              left + slot.x - 1, top + slot.y - 1, 32, 50, 18, 18);
         }
       }
-    }
+    });
+  }
+
+  private static void drawTexture(GuiGraphicsExtractor graphics, Identifier texture,
+                                  int x, int y, int u, int v, int width, int height) {
+    graphics.blit(
+        RenderPipelines.GUI_TEXTURED,
+        texture,
+        x,
+        y,
+        u,
+        v,
+        width,
+        height,
+        256,
+        256);
   }
 
   @Override
-  public void containerTick() {
-    super.containerTick();
-    this.recipeBookGui.tick();
+  protected void extractSlot(@Nonnull GuiGraphicsExtractor graphics, Slot slot, int mouseX,
+                             int mouseY) {
+    if (!(slot instanceof CurioSlot curioSlot)) {
+      super.extractSlot(graphics, slot, mouseX, mouseY);
+      return;
+    }
+    ItemStack stack = curioSlot.getSlotExtension()
+        .getDisplayStack(curioSlot.getSlotContext(), slot.getItem());
+    if (stack.isEmpty()) {
+      if (slot.isActive()) {
+        CurioSlotIcons.render(graphics, this.minecraft, slot);
+      }
+      return;
+    }
+    graphics.item(stack, slot.x, slot.y);
+    graphics.itemDecorations(this.font, stack, slot.x, slot.y);
   }
 
   @Override
-  public void render(@Nonnull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
-    this.indexedDisplays.clear();
-
-    if (this.recipeBookGui.isVisible() && this.widthTooNarrow) {
-      this.renderBackground(guiGraphics, mouseX, mouseY, partialTicks);
-      this.recipeBookGui.render(guiGraphics, mouseX, mouseY, partialTicks);
-    } else {
-      this.recipeBookGui.render(guiGraphics, mouseX, mouseY, partialTicks);
-      super.render(guiGraphics, mouseX, mouseY, partialTicks);
-      this.recipeBookGui.renderGhostRecipe(
-          guiGraphics, this.leftPos, this.topPos, true, partialTicks);
-
-      boolean isButtonHovered = false;
-
-      for (Renderable button : this.renderables) {
-
-        if (button instanceof RenderButton) {
-          ((RenderButton) button).renderButtonOverlay(guiGraphics, mouseX, mouseY, partialTicks);
-
-          if (((RenderButton) button).isHovered()) {
-            isButtonHovered = true;
-          }
-        }
-      }
-      this.isRenderButtonHovered = isButtonHovered;
-      LocalPlayer clientPlayer = Minecraft.getInstance().player;
-
-      if (!this.isRenderButtonHovered
-          && clientPlayer != null
-          && clientPlayer.inventoryMenu.getCarried().isEmpty()
-          && this.hoveredSlot != null) {
-        Slot slot = this.hoveredSlot;
-
-        if (slot instanceof CurioSlot slotCurio && this.minecraft != null) {
-          ItemStack stack =
-              slotCurio
-                  .getSlotExtension()
-                  .getDisplayStack(slotCurio.getSlotContext(), slot.getItem());
-
-          if (stack.isEmpty()) {
-            List<Component> slotTooltips = new ArrayList<>(
-                slotCurio
-                    .getSlotExtension()
-                    .getSlotTooltip(
-                        slotCurio.getSlotContext(),
-                        this.minecraft.options.advancedItemTooltips ?
-                            TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL));
-
-            if (slotTooltips.isEmpty()) {
-              slotTooltips.add(Component.literal(slotCurio.getSlotName()));
-            }
-
-            if (!slotCurio.isActiveState()) {
-              slotTooltips.add(Component.translatable("curiosfabric.tooltip.inactive")
-                                   .withStyle(ChatFormatting.RED));
-            }
-            guiGraphics.renderComponentTooltip(this.font, slotTooltips, mouseX, mouseY);
-          }
-        }
-      }
+  protected void extractTooltip(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    Minecraft minecraft = this.minecraft;
+    if (minecraft == null || minecraft.player == null
+        || !minecraft.player.inventoryMenu.getCarried().isEmpty()) {
+      super.extractTooltip(graphics, mouseX, mouseY);
+      return;
     }
-    this.renderTooltip(guiGraphics, mouseX, mouseY);
-  }
-
-  @Override
-  protected void renderTooltip(@Nonnull GuiGraphics guiGraphics, int mouseX, int mouseY) {
-    Minecraft mc = this.minecraft;
-
-    if (mc != null) {
-      LocalPlayer clientPlayer = mc.player;
-
-      if (clientPlayer != null && clientPlayer.inventoryMenu.getCarried().isEmpty()) {
-
-        if (this.isRenderButtonHovered) {
-          guiGraphics.renderTooltip(
-              this.font, Component.translatable("gui.curiosfabric.toggle"), mouseX, mouseY);
-        } else if (this.hoveredSlot != null) {
-          ItemStack stack = this.hoveredSlot.getItem();
-
-          if (this.hoveredSlot instanceof CurioSlot curioSlot) {
-            stack = curioSlot.getSlotExtension().getDisplayStack(curioSlot.getSlotContext(), stack);
-          }
-
-          if (!stack.isEmpty()) {
-            List<Component> components = Screen.getTooltipFromItem(this.minecraft, stack);
-
-            if (this.hoveredSlot instanceof CurioSlot curioSlot && !curioSlot.isActiveState()) {
-              components.add(Component.empty());
-              components.add(
-                  Component.translatable("curiosfabric.tooltip.inactive").withStyle(ChatFormatting.RED));
-            }
-            guiGraphics.renderTooltip(this.font, components, stack.getTooltipImage(), mouseX,
-                                      mouseY);
-          }
-        }
-      }
-    }
-  }
-
-  @Override
-  public boolean keyPressed(int p_keyPressed_1_, int p_keyPressed_2_, int p_keyPressed_3_) {
-
-    if (this.recipeBookGui.isVisible() && this.widthTooNarrow) {
-      this.recipeBookGui.toggleVisibility();
-      return true;
-    } else if (KeyRegistry.openCurios.matches(p_keyPressed_1_, p_keyPressed_2_)) {
-      LocalPlayer playerEntity = this.minecraft.player;
-
-      if (playerEntity != null) {
-        playerEntity.closeContainer();
-      }
-      return true;
-    } else {
-      return super.keyPressed(p_keyPressed_1_, p_keyPressed_2_, p_keyPressed_3_);
-    }
-  }
-
-  @Override
-  protected void renderLabels(@Nonnull GuiGraphics guiGraphics, int mouseX, int mouseY) {
-
-    if (this.minecraft != null && this.minecraft.player != null) {
-      guiGraphics.drawString(this.font, this.title, 97, 6, 4210752, false);
-    }
-  }
-
-  /**
-   * Draws the background layer of this container (behind the item).
-   */
-  @Override
-  public void renderBg(
-      @Nonnull GuiGraphics guiGraphics, float partialTicks, int mouseX, int mouseY) {
-
-    if (this.minecraft != null && this.minecraft.player != null) {
-
-      if (scrollCooldown > 0 && this.minecraft.player.tickCount % 5 == 0) {
-        scrollCooldown--;
-      }
-      this.panelWidth = this.menu.panelWidth;
-      int i = this.leftPos;
-      int j = this.topPos;
-      guiGraphics.blit(INVENTORY_LOCATION, i, j, 0, 0, 176, this.imageHeight);
-      InventoryScreen.renderEntityInInventoryFollowsMouse(
-          guiGraphics,
-          i + 26,
-          j + 8,
-          i + 75,
-          j + 78,
-          30,
-          0.0625F,
-          mouseX,
-          mouseY,
-          this.minecraft.player);
-      CuriosApi.getCuriosInventory(this.minecraft.player)
-          .ifPresent(
-              handler -> {
-                int xOffset = -33;
-                int yOffset = j;
-                boolean pageOffset = this.menu.totalPages > 1;
-
-                if (this.menu.hasCosmetics) {
-                  guiGraphics.blit(CURIO_INVENTORY, i + xOffset + 2, yOffset - 23, 32, 0, 28, 24);
-                  net.minecraft.client.gui.components.WidgetSprites sprites =
-                      this.menu.isViewingCosmetics ? CosmeticButton.ON : CosmeticButton.OFF;
-                  guiGraphics.blitSprite(
-                      sprites.get(true, this.isHoveringCosmeticButton(mouseX, mouseY)),
-                      i + xOffset + 6, yOffset - 18, 20, 17);
-                }
-                List<Integer> grid = this.menu.grid;
-                xOffset -= (grid.size() - 1) * 18;
-
-                // render backplate
-                for (int r = 0; r < grid.size(); r++) {
-                  int rows = grid.getFirst();
-                  int upperHeight = 7 + rows * 18;
-                  int xTexOffset = 91;
-
-                  if (pageOffset) {
-                    upperHeight += 8;
-                  }
-
-                  if (r != 0) {
-                    xTexOffset += 7;
-                  }
-                  guiGraphics.blit(
-                      CURIO_INVENTORY, i + xOffset, yOffset, xTexOffset, 0, 25, upperHeight);
-                  guiGraphics.blit(
-                      CURIO_INVENTORY, i + xOffset, yOffset + upperHeight, xTexOffset, 159, 25, 7);
-
-                  if (grid.size() == 1) {
-                    xTexOffset += 7;
-                    guiGraphics.blit(
-                        CURIO_INVENTORY, i + xOffset + 7, yOffset, xTexOffset, 0, 25, upperHeight);
-                    guiGraphics.blit(
-                        CURIO_INVENTORY,
-                        i + xOffset + 7,
-                        yOffset + upperHeight,
-                        xTexOffset,
-                        159,
-                        25,
-                        7);
-                  }
-
-                  if (r == 0) {
-                    xOffset += 25;
-                  } else {
-                    xOffset += 18;
-                  }
-                }
-                xOffset -= (grid.size()) * 18;
-
-                if (pageOffset) {
-                  yOffset += 8;
-                }
-
-                // render slots
-                for (int rows : grid) {
-                  int upperHeight = rows * 18;
-
-                  guiGraphics.blit(
-                      CURIO_INVENTORY, i + xOffset, yOffset + 7, 7, 7, 18, upperHeight);
-                  xOffset += 18;
-                }
-                RenderSystem.enableBlend();
-
-                for (Slot slot : this.menu.slots) {
-
-                  if (slot instanceof CurioSlot curioSlot && curioSlot.isCosmetic()) {
-                    guiGraphics.blit(
-                        CURIO_INVENTORY,
-                        slot.x + this.leftPos - 1,
-                        slot.y + this.topPos - 1,
-                        32,
-                        50,
-                        18,
-                        18);
-                  }
-                }
-                RenderSystem.disableBlend();
-              });
-    }
-  }
-
-  @Override
-  protected void renderSlot(@Nonnull GuiGraphics guiGraphics, Slot slot) {
-    int i = slot.x;
-    int j = slot.y;
-    ItemStack itemstack = slot.getItem();
-
-    if (slot instanceof CurioSlot curioSlot) {
-      itemstack =
-          curioSlot.getSlotExtension().getDisplayStack(curioSlot.getSlotContext(), itemstack);
-    }
-    boolean flag = false;
-    boolean flag1 =
-        slot == this.clickedSlot && !this.draggingItem.isEmpty() && !this.isSplittingStack;
-    ItemStack itemstack1 = this.menu.getCarried();
-    String s = null;
-
-    if (slot == this.clickedSlot
-        && !this.draggingItem.isEmpty()
-        && this.isSplittingStack
-        && !itemstack.isEmpty()) {
-      itemstack = itemstack.copyWithCount(itemstack.getCount() / 2);
-    } else if (this.isQuickCrafting
-        && this.quickCraftSlots.contains(slot)
-        && !itemstack1.isEmpty()) {
-
-      if (this.quickCraftSlots.size() == 1) {
-        return;
-      }
-
-      if (AbstractContainerMenu.canItemQuickReplace(slot, itemstack1, true)
-          && this.menu.canDragTo(slot)) {
-        flag = true;
-        int k = Math.min(itemstack1.getMaxStackSize(), slot.getMaxStackSize(itemstack1));
-        int l = slot.getItem().isEmpty() ? 0 : slot.getItem().getCount();
-        int i1 =
-            AbstractContainerMenu.getQuickCraftPlaceCount(
-                this.quickCraftSlots, this.quickCraftingType, itemstack1)
-                + l;
-
-        if (i1 > k) {
-          i1 = k;
-          s = ChatFormatting.YELLOW.toString() + k;
-        }
-        itemstack = itemstack1.copyWithCount(i1);
-      } else {
-        this.quickCraftSlots.remove(slot);
-        this.recalculateQuickCraftRemaining();
-      }
-    }
-    guiGraphics.pose().pushPose();
-    guiGraphics.pose().translate(0.0F, 0.0F, 100.0F);
-
-    if (itemstack.isEmpty() && slot.isActive() && this.minecraft != null) {
-      if (CurioSlotIcons.render(guiGraphics, this.minecraft, slot)) {
-        flag1 = true;
-      }
-    }
-
-    if (!flag1) {
-
-      if (flag) {
-        guiGraphics.fill(i, j, i + 16, j + 16, -2130706433);
-      }
-      this.renderSlotContents(guiGraphics, itemstack, slot, s);
-    }
-    guiGraphics.pose().popPose();
-  }
-
-  /**
-   * Draws the contents of a slot, including the item decoration overlay.
-   *
-   * <p>Neoforge exposes this part of {@code renderSlot} as a method; on Fabric the equivalent is
-   * provided here so the Curio display stack can be rendered.</p>
-   */
-  private void renderSlotContents(@Nonnull GuiGraphics guiGraphics, ItemStack stack, Slot slot,
-                                  String countString) {
-    int x = slot.x;
-    int y = slot.y;
-    int seed = slot.x + slot.y * this.imageWidth;
-
-    if (slot.isFake()) {
-      guiGraphics.renderFakeItem(stack, x, y, seed);
-    } else {
-      guiGraphics.renderItem(stack, x, y, seed);
-    }
-    guiGraphics.renderItemDecorations(this.font, stack, x, y, countString);
-  }
-
-  /**
-   * Test if the 2D point is in a rectangle (relative to the GUI). Args : rectX, rectY, rectWidth,
-   * rectHeight, pointX, pointY
-   */
-  @Override
-  protected boolean isHovering(
-      int rectX, int rectY, int rectWidth, int rectHeight, double pointX, double pointY) {
-
     if (this.isRenderButtonHovered) {
-      return false;
+      graphics.setTooltipForNextFrame(
+          Component.translatable("gui.curiosfabric.toggle"), mouseX, mouseY);
+      return;
     }
-    return (!this.widthTooNarrow || !this.recipeBookGui.isVisible())
-        && super.isHovering(rectX, rectY, rectWidth, rectHeight, pointX, pointY);
+    if (!(this.hoveredSlot instanceof CurioSlot curioSlot)) {
+      super.extractTooltip(graphics, mouseX, mouseY);
+      return;
+    }
+
+    ItemStack stack = curioSlot.getSlotExtension()
+        .getDisplayStack(curioSlot.getSlotContext(), this.hoveredSlot.getItem());
+    if (stack.isEmpty()) {
+      List<Component> tooltip = new ArrayList<>(
+          curioSlot.getSlotExtension().getSlotTooltip(
+              curioSlot.getSlotContext(),
+              minecraft.options.advancedItemTooltips
+                  ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL));
+      if (tooltip.isEmpty()) {
+        tooltip.add(Component.literal(curioSlot.getSlotName()));
+      }
+      if (!curioSlot.isActiveState()) {
+        tooltip.add(Component.translatable("curiosfabric.tooltip.inactive")
+            .withStyle(ChatFormatting.RED));
+      }
+      graphics.setComponentTooltipForNextFrame(this.font, tooltip, mouseX, mouseY);
+      return;
+    }
+
+    List<Component> tooltip = new ArrayList<>(
+        Screen.getTooltipFromItem(minecraft, stack));
+    if (!curioSlot.isActiveState()) {
+      tooltip.add(Component.empty());
+      tooltip.add(Component.translatable("curiosfabric.tooltip.inactive")
+          .withStyle(ChatFormatting.RED));
+    }
+    graphics.setTooltipForNextFrame(
+        this.font, tooltip, stack.getTooltipImage(), mouseX, mouseY);
   }
 
-  /**
-   * Called when the mouse is clicked. Args : mouseX, mouseY, clickedButton
-   */
   @Override
-  public boolean mouseClicked(double mouseX, double mouseY, int mouseButton) {
+  public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+    if (super.keyPressed(event)) {
+      return true;
+    }
+    if (KeyRegistry.openCurios.matches(event)) {
+      if (this.minecraft != null && this.minecraft.player != null) {
+        this.minecraft.player.closeContainer();
+      }
+      return true;
+    }
+    return false;
+  }
 
-    // The cosmetic toggle is handled by coordinates here instead of relying on the widget's hit
-    // testing: the widget is kept for its sprite and hover highlight, but the click never depends
-    // on it, which makes the toggle work even when another widget or layer covers that corner.
-    if (mouseButton == 0 && this.menu.hasCosmetics
-        && this.isHoveringCosmeticButton(mouseX, mouseY)) {
+  @Override
+  public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    if (event.button() == 0 && this.menu.hasCosmetics
+        && isHoveringCosmeticButton(event.x(), event.y())) {
       this.menu.toggleCosmetics();
       NetworkHandler.sendToServer(new CPacketToggleCosmetics(this.menu.containerId));
       return true;
     }
-
-    if (this.recipeBookGui.mouseClicked(mouseX, mouseY, mouseButton)) {
-      return true;
-    }
-    return this.widthTooNarrow && this.recipeBookGui.isVisible()
-        || super.mouseClicked(mouseX, mouseY, mouseButton);
+    return super.mouseClicked(event, doubleClick);
   }
 
-  /**
-   * The area of the cosmetic toggle back plate, using the same coordinates that {@link #renderBg}
-   * draws it at.
-   */
+  @Override
+  public boolean mouseReleased(MouseButtonEvent event) {
+    if (this.buttonClicked) {
+      this.buttonClicked = false;
+      return true;
+    }
+    return super.mouseReleased(event);
+  }
+
+  @Override
+  public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount,
+                               double verticalAmount) {
+    if (this.menu.totalPages > 1
+        && mouseX < this.leftPos
+        && mouseX > this.leftPos - this.panelWidth
+        && mouseY > this.topPos
+        && mouseY < this.topPos + this.imageHeight
+        && scrollCooldown <= 0) {
+      NetworkHandler.sendToServer(
+          new CPacketPage(this.menu.containerId, verticalAmount == -1));
+      scrollCooldown = 2;
+    }
+    return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+  }
+
   private boolean isHoveringCosmeticButton(double mouseX, double mouseY) {
     int x = this.leftPos - 31;
     int y = this.topPos - 23;
@@ -591,90 +386,19 @@ public class CuriosScreen extends EffectRenderingInventoryScreen<CuriosContainer
   }
 
   @Override
-  public boolean mouseReleased(double mouseReleased1, double mouseReleased3, int mouseReleased5) {
-
-    if (this.buttonClicked) {
-      this.buttonClicked = false;
-      return true;
-    } else {
-      return super.mouseReleased(mouseReleased1, mouseReleased3, mouseReleased5);
-    }
-  }
-
-  private static int scrollCooldown = 0;
-
-  @Override
-  public boolean mouseScrolled(
-      double p_94686_, double p_94687_, double p_94688_, double p_294830_) {
-
-    if (this.menu.totalPages > 1
-        && p_94686_ < this.leftPos
-        && p_94686_ > this.leftPos - this.panelWidth
-        && p_94687_ > this.topPos
-        && p_94687_ < this.topPos + this.imageHeight
-        && scrollCooldown <= 0) {
-      NetworkHandler.sendToServer(new CPacketPage(this.getMenu().containerId, p_294830_ == -1));
-      scrollCooldown = 2;
-    }
-    return super.mouseScrolled(p_94686_, p_94687_, p_94688_, p_294830_);
-  }
-
-  @Override
-  protected boolean hasClickedOutside(
-      double mouseX, double mouseY, int guiLeftIn, int guiTopIn, int mouseButton) {
-
-    // The curio slots are drawn in a panel to the left of the inventory rectangle. Vanilla reports
-    // every point outside that rectangle as "outside the window", and a click there is turned into
-    // a THROW - which throws the clicked stack out of its slot and onto the ground. A click inside
-    // the panel is an ordinary click on a curio slot, so it must be reported as inside.
-    if (this.isHoveringCurioPanel(mouseX, mouseY)) {
-      return false;
-    }
-    boolean flag =
-        mouseX < guiLeftIn
-            || mouseY < guiTopIn
-            || mouseX >= guiLeftIn + this.imageWidth
-            || mouseY >= guiTopIn + this.imageHeight;
-    return this.recipeBookGui.hasClickedOutside(
-        mouseX,
-        mouseY,
-        this.leftPos,
-        this.topPos,
-        this.imageWidth,
-        this.imageHeight,
-        mouseButton)
-        && flag;
-  }
-
-  /**
-   * True while the point is inside the side panel that holds the curio slots.
-   *
-   * <p>Uses the same area as {@link #mouseScrolled}, so the panel is treated consistently by both.
-   * The panel has no width while no slot is visible, in which case this is never true.</p>
-   */
-  private boolean isHoveringCurioPanel(double mouseX, double mouseY) {
-    return this.panelWidth > 0
+  protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop) {
+    if (this.panelWidth > 0
         && mouseX >= this.leftPos - this.panelWidth
         && mouseX < this.leftPos
         && mouseY >= this.topPos
-        && mouseY < this.topPos + this.imageHeight;
+        && mouseY < this.topPos + this.imageHeight) {
+      return false;
+    }
+    return super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop);
   }
 
   @Override
-  protected void slotClicked(
-      @Nonnull Slot slotIn, int slotId, int mouseButton, @Nonnull ClickType type) {
-    super.slotClicked(slotIn, slotId, mouseButton, type);
-    this.recipeBookGui.slotClicked(slotIn);
-  }
-
-  @Override
-  public void recipesUpdated() {
-    this.recipeBookGui.recipesUpdated();
-  }
-
-  @Nonnull
-  @Override
-  public RecipeBookComponent getRecipeBookComponent() {
-    return this.recipeBookGui;
+  protected void slotClicked(Slot slot, int slotId, int mouseButton, ContainerInput input) {
+    super.slotClicked(slot, slotId, mouseButton, input);
   }
 }

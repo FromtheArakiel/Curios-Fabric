@@ -3,7 +3,6 @@ package dev.arakiel.curiosfabric.common.network.client;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -13,7 +12,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -53,11 +52,9 @@ public class CuriosFabricClientPackets {
     Set<String> slotIds = new HashSet<>();
 
     if (world != null) {
-      CuriosApi.getIconHelper().clearIcons();
-      Map<String, ResourceLocation> icons = new HashMap<>();
+      Map<String, Identifier> icons = new HashMap<>();
 
-      for (Map.Entry<String, ResourceLocation> entry : data.map.entrySet()) {
-        CuriosApi.getIconHelper().addIcon(entry.getKey(), entry.getValue());
+      for (Map.Entry<String, Identifier> entry : data.map.entrySet()) {
         icons.put(entry.getKey(), entry.getValue());
         slotIds.add(entry.getKey());
       }

@@ -32,11 +32,11 @@ public class GuiEventHandler {
     ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
 
       if (screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen) {
-        ScreenEvents.beforeRender(screen).register(
+        ScreenEvents.beforeExtract(screen).register(
             (renderedScreen, guiGraphics, mouseX, mouseY, tickDelta) -> onRender(renderedScreen,
                 mouseX, mouseY));
         ScreenMouseEvents.beforeMouseClick(screen).register(
-            (clickedScreen, mouseX, mouseY, button) -> onMouseClick(clickedScreen, mouseX, mouseY));
+            (clickedScreen, event) -> onMouseClick(clickedScreen, event.x(), event.y()));
         onInit(screen);
       }
     });
@@ -75,9 +75,9 @@ public class GuiEventHandler {
   }
 
   private static void onMouseClick(Screen screen, double mouseX, double mouseY) {
-    long handle = Minecraft.getInstance().getWindow().getWindow();
-    boolean isLeftShiftDown = InputConstants.isKeyDown(handle, GLFW.GLFW_KEY_LEFT_SHIFT);
-    boolean isRightShiftDown = InputConstants.isKeyDown(handle, GLFW.GLFW_KEY_RIGHT_SHIFT);
+    var window = Minecraft.getInstance().getWindow();
+    boolean isLeftShiftDown = InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_SHIFT);
+    boolean isRightShiftDown = InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_SHIFT);
     boolean isShiftDown = isLeftShiftDown || isRightShiftDown;
 
     if (!(screen instanceof CreativeModeInventoryScreen gui) || !isShiftDown) {
@@ -87,8 +87,11 @@ public class GuiEventHandler {
     if (!gui.isInventoryOpen()) {
       return;
     }
-    Slot destroyItemSlot = gui.destroyItemSlot;
-    Slot slot = gui.findSlot(mouseX, mouseY);
+    Slot destroyItemSlot =
+        ((dev.arakiel.curiosfabric.mixin.client.CreativeModeInventoryScreenAccessor) gui)
+            .curiosfabric$getDestroyItemSlot();
+    Slot slot = ((dev.arakiel.curiosfabric.mixin.client.AbstractContainerScreenAccessor) gui)
+        .curiosfabric$getHoveredSlot();
 
     if (destroyItemSlot != null && slot == destroyItemSlot) {
       NetworkHandler.sendToServer(new CPacketDestroy());

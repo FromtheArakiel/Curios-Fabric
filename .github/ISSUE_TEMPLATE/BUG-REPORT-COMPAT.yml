@@ -1,0 +1,59 @@
+name: Compat Bug Report
+description: Bug in a compatibility addon — items from other slot mods such as Trinkets.
+title: "[BUG] [Compat]: "
+labels: [ "type: bug", "area: Compat", "status: triage" ]
+assignees:
+  - FromtheArakiel
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Hello, and thanks for filling out this bug report. Please respond to the
+        following questions to the best of your ability.
+
+        **Which template should I use?**
+
+        Use this template only if the item causing trouble comes from another slot
+        mod (e.g. Trinkets). If it comes from the core mod itself, use the Core
+        template instead.
+  - type: dropdown
+    id: mc-version
+    attributes:
+      label: Minecraft Version
+      description: What version of Minecraft are you running? (Unlisted versions are unsupported)
+      options:
+        - "1.21.1"
+        - "1.20.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: compat-target
+    attributes:
+      label: Which integration?
+      description: Which integration is the problem about?
+      options:
+        - "Trinkets"
+        - "Accessories"
+        - "(Neo)Forge Curios"
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Also tell us, what did you expect to happen and what are the steps to reproduce the issue?
+      placeholder: A compat feature didn't work as expected!
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Log Outputs
+      description: |
+        Please upload your log to mclo.gs and paste the link below.
+
+        » https://mclo.gs
+
+        (Most launchers have an "Upload Log" button that does this for you.
+        Otherwise upload logs/latest.log, or the crash report in crash-reports/
+        if the game crashed.)

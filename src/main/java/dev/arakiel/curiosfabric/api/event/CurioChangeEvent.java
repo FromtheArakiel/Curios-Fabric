@@ -3,49 +3,54 @@ package dev.arakiel.curiosfabric.api.event;
 import javax.annotation.Nonnull;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import dev.arakiel.curiosfabric.api.SlotContext;
 
-/**
- * {@link CurioChangeEvent} is fired when the Curio of a LivingEntity changes. <br> This event is
- * fired whenever changes in curios are detected in the entity tick.
- * <br> This also includes entities joining the World, as well as being cloned. <br> This event is
- * fired on server-side only. <br>
- * <br>
- * {@link #type} contains the affected {@link dev.arakiel.curiosfabric.api.type.ISlotType}. <br>
- * {@link #from} contains the {@link ItemStack} that was equipped previously.
- * <br>
- * {@link #to} contains the {@link ItemStack} that is equipped now. <br> {@link #index} contains the
- * index of the curio slot
- * <br>
- * This event is fired on the {@link CuriosEventBus}.
- **/
-public class CurioChangeEvent implements ICuriosEvent {
+/** Fired when the item or state of a Curios slot changes. */
+public abstract class CurioChangeEvent implements ICuriosEvent {
 
   private final LivingEntity livingEntity;
-  private final String type;
+  private final SlotContext slotContext;
   private final ItemStack from;
   private final ItemStack to;
-  private final int index;
 
-  public CurioChangeEvent(LivingEntity living, String type, int index, @Nonnull ItemStack from,
-                          @Nonnull ItemStack to) {
-    this.livingEntity = living;
-    this.type = type;
+  public CurioChangeEvent(
+      LivingEntity livingEntity,
+      SlotContext slotContext,
+      @Nonnull ItemStack from,
+      @Nonnull ItemStack to) {
+    this.livingEntity = livingEntity;
+    this.slotContext = slotContext;
     this.from = from;
     this.to = to;
-    this.index = index;
   }
 
-  /** The entity whose curio changed. */
+  public CurioChangeEvent(
+      LivingEntity livingEntity,
+      String identifier,
+      int index,
+      @Nonnull ItemStack from,
+      @Nonnull ItemStack to) {
+    this(
+        livingEntity,
+        new SlotContext(identifier, livingEntity, index, false, true),
+        from,
+        to);
+  }
+
   public LivingEntity getEntity() {
     return this.livingEntity;
   }
 
+  public SlotContext getSlotContext() {
+    return this.slotContext;
+  }
+
   public String getIdentifier() {
-    return this.type;
+    return this.slotContext.identifier();
   }
 
   public int getSlotIndex() {
-    return this.index;
+    return this.slotContext.index();
   }
 
   @Nonnull
@@ -56,5 +61,43 @@ public class CurioChangeEvent implements ICuriosEvent {
   @Nonnull
   public ItemStack getTo() {
     return this.to;
+  }
+
+  public static class Item extends CurioChangeEvent {
+    public Item(
+        LivingEntity livingEntity,
+        SlotContext slotContext,
+        @Nonnull ItemStack from,
+        @Nonnull ItemStack to) {
+      super(livingEntity, slotContext, from, to);
+    }
+
+    public Item(
+        LivingEntity livingEntity,
+        String identifier,
+        int index,
+        @Nonnull ItemStack from,
+        @Nonnull ItemStack to) {
+      super(livingEntity, identifier, index, from, to);
+    }
+  }
+
+  public static class State extends CurioChangeEvent {
+    public State(
+        LivingEntity livingEntity,
+        SlotContext slotContext,
+        @Nonnull ItemStack from,
+        @Nonnull ItemStack to) {
+      super(livingEntity, slotContext, from, to);
+    }
+
+    public State(
+        LivingEntity livingEntity,
+        String identifier,
+        int index,
+        @Nonnull ItemStack from,
+        @Nonnull ItemStack to) {
+      super(livingEntity, identifier, index, from, to);
+    }
   }
 }

@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "dev.arakiel.curiosfabric.mixin.client",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AbstractContainerScreenAccessor",
+    "CreativeModeInventoryScreenAccessor",
+    "LivingEntityRendererMixin",
+    "LivingEntityRenderStateMixin"
+  ],
+  "minVersion": "0.8"
+}

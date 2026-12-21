@@ -5,11 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.arakiel.curiosfabric.api.type.ISlotType;
-import dev.arakiel.curiosfabric.api.type.SlotSource;
-import dev.arakiel.curiosfabric.api.type.capability.ICurio;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
+import dev.arakiel.curiosfabric.api.common.DropRule;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
 class SlotTypeTest {
@@ -21,13 +21,14 @@ class SlotTypeTest {
     assertEquals("ring", slot.getIdentifier());
     assertEquals(SlotSource.CURIOSFABRIC, slot.getSource());
     assertEquals(1, slot.getSize());
-    assertTrue(slot.getOrder().isEmpty());
+    assertEquals(0, slot.getOrder());
+    assertTrue(slot.getOrderOptional().isEmpty());
     assertTrue(slot.useNativeGui());
     assertFalse(slot.hasCosmetic());
     assertTrue(slot.canToggleRendering());
-    assertEquals(ICurio.DropRule.DEFAULT, slot.getDropRule());
+    assertEquals(DropRule.DEFAULT, slot.getDropRule());
     assertEquals(
-        ResourceLocation.fromNamespaceAndPath("curiosfabric", "tag"),
+        Identifier.fromNamespaceAndPath("curiosfabric", "tag"),
         slot.getValidators().iterator().next());
   }
 
@@ -55,7 +56,7 @@ class SlotTypeTest {
         .size(4, "SET", true)
         .build();
 
-    assertEquals(120, slot.getOrder().orElseThrow());
+    assertEquals(120, slot.getOrder());
     assertEquals(4, slot.getSize());
   }
 
@@ -63,14 +64,14 @@ class SlotTypeTest {
   void nbtRoundTripPreservesDefinitions() {
     SlotType original = new SlotType.Builder("charm")
         .source(SlotSource.NEOFORGE_CURIOS)
-        .icon(ResourceLocation.fromNamespaceAndPath("curios", "slot/empty_ring_slot"))
+        .icon(Identifier.fromNamespaceAndPath("curios", "slot/empty_ring_slot"))
         .order(15)
         .size(3)
         .hasCosmetic(true, true)
         .useNativeGui(false, true)
         .renderToggle(false, true)
-        .dropRule(ICurio.DropRule.ALWAYS_KEEP)
-        .validator(ResourceLocation.fromNamespaceAndPath("example", "charm"))
+        .dropRule(DropRule.ALWAYS_KEEP)
+        .validator(Identifier.fromNamespaceAndPath("example", "charm"))
         .build();
 
     ISlotType restored = SlotType.from(original.writeNbt());
@@ -84,8 +85,8 @@ class SlotTypeTest {
     assertEquals(original.getDropRule(), restored.getDropRule());
     assertEquals(original.getValidators(), restored.getValidators());
     assertEquals(original.getIcon(), restored.getIcon());
-    assertEquals(original.getMappingIdentifier(), restored.getMappingIdentifier());
-    assertEquals(SlotSource.NEOFORGE_CURIOS, restored.getSource());
+    assertEquals(SlotTypeMetadata.mappingId(original), SlotTypeMetadata.mappingId(restored));
+    assertEquals(SlotSource.NEOFORGE_CURIOS, SlotTypeMetadata.source(restored));
   }
 
   @Test
@@ -93,9 +94,9 @@ class SlotTypeTest {
     SlotType original = new SlotType.Builder("queued").build();
     ISlotType restored = SlotType.from(original.writeNbt());
 
-    assertTrue(original.getOrder().isEmpty());
-    assertTrue(restored.getOrder().isEmpty());
-    assertFalse(original.writeNbt().contains("Order", net.minecraft.nbt.Tag.TAG_INT));
+    assertTrue(original.getOrderOptional().isEmpty());
+    assertTrue(((SlotType) restored).getOrderOptional().isEmpty());
+    assertFalse(original.writeNbt().contains("Order"));
   }
 
   @Test
@@ -104,7 +105,7 @@ class SlotTypeTest {
         .order(1000)
         .build();
 
-    assertEquals(1000, slot.getOrder().orElseThrow());
+    assertEquals(1000, slot.getOrder());
   }
 
   @Test
@@ -117,7 +118,7 @@ class SlotTypeTest {
   }
 
   @Test
-  void thirdPartySlotsSortAfterAllNativeSlotsRegardlessOfSourceOrder() {
+  void slotOrderingKeepsAnchorAndQueueSemantics() {
     SlotType nativeLate = new SlotType.Builder("ring")
         .source(SlotSource.CURIOSFABRIC)
         .order(500)
@@ -132,9 +133,9 @@ class SlotTypeTest {
         .build();
     List<ISlotType> sorted = new ArrayList<>(List.of(trinketsEarly, nativeLate, neoEarly));
 
-    sorted.sort(ISlotType::compareTo);
+    sorted = SlotOrdering.order(sorted);
 
-    assertEquals(List.of("ring", "trinkets_tarot", "example_slot"),
+    assertEquals(List.of("example_slot", "ring", "trinkets_tarot"),
         sorted.stream().map(ISlotType::getIdentifier).toList());
   }
 

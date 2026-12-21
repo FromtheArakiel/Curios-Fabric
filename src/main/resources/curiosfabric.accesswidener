@@ -1,4 +1,4 @@
-accessWidener	v2	named
+accessWidener	v2	official
 
 # Curios draws its own inventory tab next to the vanilla one and drives the
 # quick craft logic, so a few otherwise private fields and methods have to be
@@ -31,7 +31,6 @@ accessible	field	net/minecraft/client/gui/screens/Screen	minecraft	Lnet/minecraf
 accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	leftPos	I
 accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	topPos	I
 
-accessible	method	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	findSlot	(DD)Lnet/minecraft/world/inventory/Slot;
 accessible	method	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	recalculateQuickCraftRemaining	()V
 
 # Curios registers its own entity selector option (?curios={...}) and its own

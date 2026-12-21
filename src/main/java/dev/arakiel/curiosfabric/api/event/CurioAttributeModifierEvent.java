@@ -3,132 +3,152 @@ package dev.arakiel.curiosfabric.api.event;
 import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.Multimap;
 import com.google.common.collect.Multimaps;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.List;
+import java.util.function.Predicate;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.Nullable;
-import dev.arakiel.curiosfabric.api.SlotContext;
+import dev.arakiel.curiosfabric.api.CurioAttributeModifiers;
+import dev.arakiel.curiosfabric.api.common.slot.SlotTypePredicate;
+import dev.arakiel.curiosfabric.api.type.ISlotType;
 
 /**
- * This event is fired when the attributes for a curio ItemStack are being calculated.
- * <br>
- * Attributes are calculated on the server when equipping and unequipping a curio to add and remove attributes respectively, both must be consistent.
- * <br>
- * Attributes are calculated on the client when rendering an item's tooltip to show relevant attributes.
- * <br>
- * Note that this event is fired regardless of if the stack has NBT overriding attributes or not.
- * If your attribute should be ignored when attributes are overridden, you can check for the presence of the CurioAttributeModifiers tag.
- * <br>
- * This event is fired on the {@link CuriosEventBus}.
+ * Fired while an item's data-component modifiers are turned into effective curio modifiers.
  */
 public class CurioAttributeModifierEvent implements ICuriosEvent {
 
   private final ItemStack stack;
-  private final SlotContext slotContext;
-  private final ResourceLocation id;
-  private final Multimap<Holder<Attribute>, AttributeModifier> originalModifiers;
-  private Multimap<Holder<Attribute>, AttributeModifier> unmodifiableModifiers;
-  @Nullable
-  private Multimap<Holder<Attribute>, AttributeModifier> modifiableModifiers;
+  private final CurioAttributeModifiers defaultModifiers;
+  private final Multimap<Holder<Attribute>, AttributeModifier> originalMap;
+  private final List<CurioAttributeModifiers.Entry> entries;
 
-  public CurioAttributeModifierEvent(ItemStack stack, SlotContext slotContext, ResourceLocation id,
-                                     Multimap<Holder<Attribute>, AttributeModifier> modifiers) {
+  public CurioAttributeModifierEvent(ItemStack stack, CurioAttributeModifiers defaultModifiers) {
     this.stack = stack;
-    this.slotContext = slotContext;
-    this.unmodifiableModifiers = this.originalModifiers = modifiers;
-    this.id = id;
-  }
-
-  /**
-   * Returns an unmodifiable view of the attribute multimap. Use other methods from this event to modify the attributes map.
-   * Note that adding attributes based on existing attributes may lead to inconsistent results between the tooltip (client)
-   * and the actual attributes (server) if the listener order is different. Using {@link #getOriginalModifiers()} instead will give more consistent results.
-   */
-  public Multimap<Holder<Attribute>, AttributeModifier> getModifiers() {
-    return this.unmodifiableModifiers;
-  }
-
-  /**
-   * Returns the attribute map before any changes from other event listeners was made.
-   */
-  public Multimap<Holder<Attribute>, AttributeModifier> getOriginalModifiers() {
-    return this.originalModifiers;
-  }
-
-  /**
-   * Gets a modifiable map instance, creating it if the current map is currently unmodifiable
-   */
-  private Multimap<Holder<Attribute>, AttributeModifier> getModifiableMap() {
-
-    if (this.modifiableModifiers == null) {
-      this.modifiableModifiers = LinkedHashMultimap.create(this.originalModifiers);
-      this.unmodifiableModifiers = Multimaps.unmodifiableMultimap(this.modifiableModifiers);
+    this.defaultModifiers = defaultModifiers;
+    this.entries = new ArrayList<>(defaultModifiers.modifiers());
+    LinkedHashMultimap<Holder<Attribute>, AttributeModifier> map = LinkedHashMultimap.create();
+    for (CurioAttributeModifiers.Entry entry : defaultModifiers.modifiers()) {
+      map.put(entry.attributeHolder(), entry.modifier());
     }
-    return this.modifiableModifiers;
+    this.originalMap = map;
   }
 
-  /**
-   * Adds a new attribute modifier to the given stack.
-   * Modifier must have a consistent {@link ResourceLocation} for consistency between equipping and unequipping items.
-   * Modifier name should clearly identify the mod that added the modifier.
-   *
-   * @param attribute Attribute
-   * @param modifier  Modifier instance.
-   * @return True if the attribute was added, false if it was already present
-   */
-  public boolean addModifier(Holder<Attribute> attribute, AttributeModifier modifier) {
-    return getModifiableMap().put(attribute, modifier);
-  }
-
-  /**
-   * Removes a single modifier for the given attribute
-   *
-   * @param attribute Attribute
-   * @param modifier  Modifier instance
-   * @return True if an attribute was removed, false if no change
-   */
-  public boolean removeModifier(Holder<Attribute> attribute, AttributeModifier modifier) {
-    return getModifiableMap().remove(attribute, modifier);
-  }
-
-  /**
-   * Removes all modifiers for the given attribute
-   *
-   * @param attribute Attribute
-   * @return Collection of removed modifiers
-   */
-  public Collection<AttributeModifier> removeAttribute(Holder<Attribute> attribute) {
-    return getModifiableMap().removeAll(attribute);
-  }
-
-  /**
-   * Removes all modifiers for all attributes
-   */
-  public void clearModifiers() {
-    getModifiableMap().clear();
-  }
-
-  /**
-   * Gets the slot context containing this stack
-   */
-  public SlotContext getSlotContext() {
-    return this.slotContext;
-  }
-
-  /**
-   * Gets the item stack instance
-   */
   public ItemStack getItemStack() {
     return this.stack;
   }
 
-  /**
-   * Gets a slot-unique {@link ResourceLocation} for attribute modifiers
-   */
-  public ResourceLocation getId() {
-    return this.id;
+  public CurioAttributeModifiers getDefaultModifiers() {
+    return this.defaultModifiers;
+  }
+
+  public List<CurioAttributeModifiers.Entry> getImmutableModifiers() {
+    return List.copyOf(this.entries);
+  }
+
+  public boolean addModifier(
+      Holder<Attribute> attribute, AttributeModifier modifier, SlotTypePredicate slotType) {
+    for (CurioAttributeModifiers.Entry entry : this.entries) {
+      if (entry.attributeHolder().equals(attribute)
+          && entry.modifier().id().equals(modifier.id())) {
+        return false;
+      }
+    }
+    return this.entries.add(new CurioAttributeModifiers.Entry(attribute, modifier, slotType));
+  }
+
+  public boolean addModifier(
+      Holder<Attribute> attribute, AttributeModifier modifier, String... slots) {
+    return this.addModifier(
+        attribute,
+        modifier,
+        SlotTypePredicate.builder().withId(slots).build());
+  }
+
+  public boolean addModifier(
+      Holder<Attribute> attribute, AttributeModifier modifier, ISlotType... slots) {
+    return this.addModifier(
+        attribute,
+        modifier,
+        Arrays.stream(slots).map(ISlotType::getId).toArray(String[]::new));
+  }
+
+  public boolean addModifier(Holder<Attribute> attribute, AttributeModifier modifier) {
+    return this.addModifier(attribute, modifier, SlotTypePredicate.ANY);
+  }
+
+  public boolean removeModifier(Holder<Attribute> attribute, Identifier id) {
+    return this.entries.removeIf(
+        entry -> entry.attributeHolder().equals(attribute) && entry.modifier().id().equals(id));
+  }
+
+  public boolean removeModifier(Holder<Attribute> attribute, AttributeModifier modifier) {
+    return this.removeModifier(attribute, modifier.id());
+  }
+
+  public void replaceModifier(
+      Holder<Attribute> attribute, AttributeModifier modifier, String... slots) {
+    this.replaceModifier(
+        attribute,
+        modifier,
+        SlotTypePredicate.builder().withId(slots).build());
+  }
+
+  public void replaceModifier(
+      Holder<Attribute> attribute, AttributeModifier modifier, ISlotType... slots) {
+    this.replaceModifier(
+        attribute,
+        modifier,
+        Arrays.stream(slots).map(ISlotType::getId).toArray(String[]::new));
+  }
+
+  public void replaceModifier(
+      Holder<Attribute> attribute, AttributeModifier modifier, SlotTypePredicate slotType) {
+    this.removeModifier(attribute, modifier.id());
+    this.entries.add(new CurioAttributeModifiers.Entry(attribute, modifier, slotType));
+  }
+
+  public boolean removeIf(Predicate<CurioAttributeModifiers.Entry> predicate) {
+    return this.entries.removeIf(predicate);
+  }
+
+  public boolean removeAllModifiersFor(Holder<Attribute> attribute) {
+    return this.entries.removeIf(entry -> entry.attributeHolder().equals(attribute));
+  }
+
+  public void clearModifiers() {
+    this.entries.clear();
+  }
+
+  public CurioAttributeModifiers build() {
+    return new CurioAttributeModifiers(List.copyOf(this.entries), this.defaultModifiers.showInTooltip());
+  }
+
+  public Multimap<Holder<Attribute>, AttributeModifier> getModifiers() {
+    LinkedHashMultimap<Holder<Attribute>, AttributeModifier> map = LinkedHashMultimap.create();
+    for (CurioAttributeModifiers.Entry entry : this.entries) {
+      map.put(entry.attributeHolder(), entry.modifier());
+    }
+    return Multimaps.unmodifiableMultimap(map);
+  }
+
+  public Multimap<Holder<Attribute>, AttributeModifier> getOriginalModifiers() {
+    return Multimaps.unmodifiableMultimap(this.originalMap);
+  }
+
+  public Collection<AttributeModifier> removeAttribute(Holder<Attribute> attribute) {
+    List<AttributeModifier> removed = new ArrayList<>();
+    this.entries.removeIf(entry -> {
+      if (entry.attributeHolder().equals(attribute)) {
+        removed.add(entry.modifier());
+        return true;
+      }
+      return false;
+    });
+    return removed;
   }
 }

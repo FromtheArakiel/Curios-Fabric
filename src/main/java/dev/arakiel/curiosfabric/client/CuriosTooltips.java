@@ -31,7 +31,7 @@ public final class CuriosTooltips {
                                             AttributeModifier modifier) {
 
     if (attribute.value() instanceof SlotAttribute slotAttribute) {
-      return slotAttribute.toComponent(modifier);
+      return slotAttribute.toComponent(modifier, net.minecraft.world.item.TooltipFlag.NORMAL);
     }
     double value = modifier.amount();
     AttributeModifier.Operation operation = modifier.operation();

@@ -13,6 +13,7 @@ class CommandContractTest {
   void commandAndModIdUseCuriosFabricNamespace() {
     assertEquals("curiosfabric", CuriosFabricCommand.COMMAND_NAME);
     assertEquals("curiosfabric", CuriosApi.MODID);
+    assertEquals("curiosfabric", dev.arakiel.curiosfabric.api.CuriosResources.MOD_ID);
     assertEquals("curiosfabric", CuriosFabricConstants.MOD_ID);
   }
 

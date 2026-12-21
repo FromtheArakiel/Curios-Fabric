@@ -1,9 +1,10 @@
 package dev.arakiel.curiosfabric.api;
 
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
+import dev.arakiel.curiosfabric.CuriosFabricConstants;
 
 /** Collection of tags used by Curios. */
 public final class CuriosTags {
@@ -28,6 +29,8 @@ public final class CuriosTags {
   /** Universal items that are able to equip or be equipped into any slot type. */
   public static final TagKey<Item> CURIO = createItemTag("curio");
 
+  public static final TagKey<Item> FEET = createItemTag("feet");
+
   /** Items worn on the hands, such as gloves or gauntlets. */
   public static final TagKey<Item> HANDS = createItemTag("hands");
 
@@ -40,6 +43,11 @@ public final class CuriosTags {
   /** Items worn on the fingers, such as rings. */
   public static final TagKey<Item> RING = createItemTag("ring");
 
+  public static final TagKey<Item> GENERIC_EXCLUSIONS = createItemTag("generic_exclusions");
+
+  public static final TagKey<net.minecraft.world.entity.EntityType<?>> PLAYER_LIKE =
+      createEntityTypeTag("player_like");
+
   /**
    * Creates an item tag key using the Curios namespace that is associated with the slot for the
    * given identifier.
@@ -49,6 +57,16 @@ public final class CuriosTags {
    */
   public static TagKey<Item> createItemTag(String id) {
     return TagKey.create(Registries.ITEM,
-        ResourceLocation.fromNamespaceAndPath(dev.arakiel.curiosfabric.CuriosFabricConstants.MOD_ID, id));
+        Identifier.fromNamespaceAndPath(dev.arakiel.curiosfabric.CuriosFabricConstants.MOD_ID, id));
+  }
+
+  public static TagKey<Item> createItemTag(CuriosSlotTypes.Preset preset) {
+    return createItemTag(preset.id());
+  }
+
+  public static TagKey<net.minecraft.world.entity.EntityType<?>> createEntityTypeTag(String id) {
+    return TagKey.create(
+        Registries.ENTITY_TYPE,
+        Identifier.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, id));
   }
 }

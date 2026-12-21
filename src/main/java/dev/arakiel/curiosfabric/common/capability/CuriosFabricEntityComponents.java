@@ -12,6 +12,6 @@ public final class CuriosFabricEntityComponents implements ComponentInitializers
   public void registerEntityComponentFactories(ComponentFactoryRegistries.Entity registry) {
     registry.beginRegistration(LivingEntity.class, CurioInventory.KEY)
         .respawnStrategy(RespawnCopyStrategy.ALWAYS_COPY)
-        .end(entity -> new CurioInventory());
+        .end(entity -> new CurioInventory((LivingEntity) entity));
   }
 }
