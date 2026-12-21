@@ -72,7 +72,7 @@ public class EquipCurioTrigger extends SimpleCriterionTrigger<EquipCurioTrigger.
                     .forGetter(TriggerInstance::item),
                 LocationPredicate.CODEC.optionalFieldOf("location").forGetter(
                     TriggerInstance::location),
-                SlotPredicate.CODEC.optionalFieldOf("curios:slot")
+                SlotPredicate.CODEC.optionalFieldOf("curiosfabric:slot")
                     .forGetter(TriggerInstance::slot)
             )
             .apply(instance, TriggerInstance::new)

@@ -29,7 +29,12 @@ import dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler;
 import dev.arakiel.curiosfabric.api.type.util.ICuriosHelper;
 import dev.arakiel.curiosfabric.api.type.util.IIconHelper;
 import dev.arakiel.curiosfabric.api.type.util.ISlotHelper;
-import dev.arakiel.curiosfabric.mixin.CuriosImplMixinHooks;
+import dev.arakiel.curiosfabric.common.runtime.CuriosAttributeService;
+import dev.arakiel.curiosfabric.common.runtime.CuriosInventoryService;
+import dev.arakiel.curiosfabric.common.runtime.CuriosItemService;
+import dev.arakiel.curiosfabric.common.runtime.CuriosLegacyHelperRegistry;
+import dev.arakiel.curiosfabric.common.runtime.CuriosPredicateService;
+import dev.arakiel.curiosfabric.common.runtime.CuriosQueryService;
 
 /**
  * The public entry point of the Curios API.
@@ -45,10 +50,6 @@ public final class CuriosApi {
   /** The data namespace of Curios. */
   public static final String MODID = CuriosFabricConstants.MOD_ID;
 
-  private static IIconHelper iconHelper;
-  private static ICuriosHelper curiosHelper;
-  private static ISlotHelper slotHelper;
-
   private CuriosApi() {
   }
 
@@ -61,7 +62,7 @@ public final class CuriosApi {
    * @param curio The ICurio instance that provides curio behavior for the item
    */
   public static void registerCurio(Item item, ICurioItem curio) {
-    CuriosImplMixinHooks.registerCurio(item, curio);
+    CuriosItemService.register(item, curio);
   }
 
   /**
@@ -103,7 +104,7 @@ public final class CuriosApi {
    * @return The registered slot types
    */
   public static Map<String, ISlotType> getSlots(boolean isClient) {
-    return CuriosImplMixinHooks.getSlots(isClient);
+    return CuriosQueryService.getSlots(isClient);
   }
 
   /**
@@ -166,7 +167,7 @@ public final class CuriosApi {
    * @return The slot types provided to the entity
    */
   public static Map<String, ISlotType> getEntitySlots(EntityType<?> type, boolean isClient) {
-    return CuriosImplMixinHooks.getEntitySlots(type, isClient);
+    return CuriosQueryService.getEntitySlots(type, isClient);
   }
 
   /**
@@ -188,7 +189,7 @@ public final class CuriosApi {
    * @return The slot types for the provided ItemStack
    */
   public static Map<String, ISlotType> getItemStackSlots(ItemStack stack, boolean isClient) {
-    return CuriosImplMixinHooks.getItemStackSlots(stack, isClient);
+    return CuriosQueryService.getItemStackSlots(stack, isClient);
   }
 
   /**
@@ -200,7 +201,7 @@ public final class CuriosApi {
    */
   public static Map<String, ISlotType> getItemStackSlots(ItemStack stack,
                                                         LivingEntity livingEntity) {
-    return CuriosImplMixinHooks.getItemStackSlots(stack, livingEntity);
+    return CuriosQueryService.getItemStackSlots(stack, livingEntity);
   }
 
   /**
@@ -210,7 +211,7 @@ public final class CuriosApi {
    * @return {@link Optional} of the curio
    */
   public static Optional<ICurio> getCurio(ItemStack stack) {
-    return CuriosImplMixinHooks.getCurio(stack);
+    return CuriosItemService.resolve(stack);
   }
 
   /**
@@ -220,7 +221,7 @@ public final class CuriosApi {
    * @return {@link Optional} of the curio inventory
    */
   public static Optional<ICuriosItemHandler> getCuriosInventory(LivingEntity livingEntity) {
-    return CuriosImplMixinHooks.getCuriosInventory(livingEntity);
+    return CuriosInventoryService.get(livingEntity);
   }
 
   /**
@@ -231,7 +232,7 @@ public final class CuriosApi {
    * @return True if the ItemStack is valid for the slot, false otherwise
    */
   public static boolean isStackValid(SlotContext slotContext, ItemStack stack) {
-    return CuriosImplMixinHooks.isStackValid(slotContext, stack);
+    return CuriosQueryService.isStackValid(slotContext, stack);
   }
 
   /**
@@ -249,7 +250,7 @@ public final class CuriosApi {
    */
   public static Multimap<Holder<Attribute>, AttributeModifier> getAttributeModifiers(
       SlotContext slotContext, ResourceLocation id, ItemStack stack) {
-    return CuriosImplMixinHooks.getAttributeModifiers(slotContext, id, stack);
+    return CuriosAttributeService.getModifiers(slotContext, id, stack);
   }
 
   /**
@@ -264,7 +265,7 @@ public final class CuriosApi {
   public static void addSlotModifier(Multimap<Holder<Attribute>, AttributeModifier> map,
                                      String identifier, ResourceLocation id, double amount,
                                      AttributeModifier.Operation operation) {
-    CuriosImplMixinHooks.addSlotModifier(map, identifier, id, amount, operation);
+    CuriosAttributeService.addSlotModifier(map, identifier, id, amount, operation);
   }
 
   /**
@@ -280,7 +281,7 @@ public final class CuriosApi {
   public static void addSlotModifier(ItemStack stack, String identifier, ResourceLocation id,
                                      double amount, AttributeModifier.Operation operation,
                                      String slot) {
-    CuriosImplMixinHooks.addSlotModifier(stack, identifier, id, amount, operation, slot);
+    CuriosAttributeService.addSlotModifier(stack, identifier, id, amount, operation, slot);
   }
 
   /**
@@ -313,7 +314,7 @@ public final class CuriosApi {
   public static void addModifier(ItemStack stack, Holder<Attribute> attribute, ResourceLocation id,
                                  double amount, AttributeModifier.Operation operation,
                                  String slot) {
-    CuriosImplMixinHooks.addModifier(stack, attribute, id, amount, operation, slot);
+    CuriosAttributeService.addModifier(stack, attribute, id, amount, operation, slot);
   }
 
   /**
@@ -325,7 +326,7 @@ public final class CuriosApi {
    */
   public static void registerCurioPredicate(ResourceLocation resourceLocation,
                                             Predicate<SlotResult> predicate) {
-    CuriosImplMixinHooks.registerCurioPredicate(resourceLocation, predicate);
+    CuriosPredicateService.register(resourceLocation, predicate);
   }
 
   /**
@@ -337,7 +338,7 @@ public final class CuriosApi {
    */
   public static Optional<Predicate<SlotResult>> getCurioPredicate(
       ResourceLocation resourceLocation) {
-    return CuriosImplMixinHooks.getCurioPredicate(resourceLocation);
+    return CuriosPredicateService.get(resourceLocation);
   }
 
   /**
@@ -346,7 +347,7 @@ public final class CuriosApi {
    * @return A map of the registered predicates keyed by {@link ResourceLocation}
    */
   public static Map<ResourceLocation, Predicate<SlotResult>> getCurioPredicates() {
-    return CuriosImplMixinHooks.getCurioPredicates();
+    return CuriosPredicateService.all();
   }
 
   /**
@@ -358,7 +359,7 @@ public final class CuriosApi {
    */
   public static boolean testCurioPredicates(Set<ResourceLocation> predicates,
                                             SlotResult slotResult) {
-    return CuriosImplMixinHooks.testCurioPredicates(predicates, slotResult);
+    return CuriosPredicateService.testAny(predicates, slotResult);
   }
 
   /**
@@ -368,7 +369,7 @@ public final class CuriosApi {
    * @return The ResourceLocation based on the SlotContext
    */
   public static ResourceLocation getSlotId(SlotContext slotContext) {
-    return CuriosImplMixinHooks.getSlotId(slotContext);
+    return CuriosInventoryService.slotId(slotContext);
   }
 
   /**
@@ -381,7 +382,7 @@ public final class CuriosApi {
    * @param slotContext Context about the slot that the curio is in
    */
   public static void broadcastCurioBreakEvent(SlotContext slotContext) {
-    CuriosImplMixinHooks.broadcastCurioBreakEvent(slotContext);
+    CuriosInventoryService.broadcastBreak(slotContext);
   }
 
   /**
@@ -447,43 +448,37 @@ public final class CuriosApi {
   @Deprecated(since = "1.20.1")
   @ApiStatus.ScheduledForRemoval(inVersion = "1.22")
   public static void setIconHelper(IIconHelper helper) {
-
-    if (iconHelper == null) {
-      iconHelper = helper;
-    }
+    CuriosLegacyHelperRegistry.setIconHelperIfAbsent(helper);
   }
 
   @Deprecated(since = "1.20.1")
   @ApiStatus.ScheduledForRemoval(inVersion = "1.22")
   public static IIconHelper getIconHelper() {
-    return iconHelper;
+    return CuriosLegacyHelperRegistry.iconHelper();
   }
 
   @Deprecated(since = "1.20.1")
   @ApiStatus.ScheduledForRemoval(inVersion = "1.22")
   public static void setCuriosHelper(ICuriosHelper helper) {
-
-    if (curiosHelper == null) {
-      curiosHelper = helper;
-    }
+    CuriosLegacyHelperRegistry.setCuriosHelperIfAbsent(helper);
   }
 
   @Deprecated(since = "1.20.1")
   @ApiStatus.ScheduledForRemoval(inVersion = "1.22")
   public static ICuriosHelper getCuriosHelper() {
-    return curiosHelper;
+    return CuriosLegacyHelperRegistry.curiosHelper();
   }
 
   @Deprecated(forRemoval = true, since = "1.20.1")
   @ApiStatus.ScheduledForRemoval(inVersion = "1.22")
   public static ISlotHelper getSlotHelper() {
-    return slotHelper;
+    return CuriosLegacyHelperRegistry.slotHelper();
   }
 
   @Deprecated(forRemoval = true, since = "1.20.1")
   @ApiStatus.ScheduledForRemoval(inVersion = "1.22")
   public static void setSlotHelper(ISlotHelper helper) {
-    slotHelper = helper;
+    CuriosLegacyHelperRegistry.setSlotHelper(helper);
   }
 
   /** Logs that an API implementation is missing. Kept for source compatibility. */

@@ -11,12 +11,9 @@ import java.util.Set;
 import java.util.TreeMap;
 import net.fabricmc.loader.api.entrypoint.EntrypointContainer;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.resources.ResourceLocation;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.CuriosEntrypoint;
-import dev.arakiel.curiosfabric.api.type.ISlotType;
 import dev.arakiel.curiosfabric.api.type.SlotSource;
-import dev.arakiel.curiosfabric.api.type.capability.ICurio;
 import dev.arakiel.curiosfabric.api.SlotTypeMessage;
 import dev.arakiel.curiosfabric.api.SlotTypePreset;
 import dev.arakiel.curiosfabric.common.slottype.SlotType.Builder;
@@ -42,23 +39,6 @@ public class CuriosSlotTypeRegistry {
 
   public static Map<String, Builder> getEntrypointBuilders() {
     return ImmutableMap.copyOf(BUILDERS);
-  }
-
-  /**
-   * Materializes entrypoint builders without mutating their reusable size-operation state.
-   *
-   * <p>Entrypoints can finish after the Fabric data-pack reload has already built
-   * {@link dev.arakiel.curiosfabric.common.data.CuriosSlotManager#SERVER}. This snapshot lets the
-   * late callback add those slot types without rebuilding and losing the data-pack slots.</p>
-   */
-  public static Map<String, ISlotType> getEntrypointSlotTypes() {
-    Map<String, ISlotType> result = new HashMap<>();
-    BUILDERS.forEach((id, source) -> {
-      Builder copy = new Builder(id);
-      copy.apply(source);
-      result.put(id, copy.build());
-    });
-    return ImmutableMap.copyOf(result);
   }
 
   /** Reads the {@code curiosfabric} entrypoints and turns them into slot type blueprints. */

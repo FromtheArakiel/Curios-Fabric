@@ -5,19 +5,12 @@ import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public class CuriosFabricConstants {
+public final class CuriosFabricConstants {
 
   /** The namespace of this mod: assets, data ({@code data/curiosfabric/...}), registries, channels. */
   public static final String MOD_ID = "curiosfabric";
-  /** Same as {@link #MOD_ID}, kept as an alias for readability. */
-  public static final String MODID = MOD_ID;
   /**
-   * The data format namespace of the original NeoForge Curios edition:
-   * {@code #curios:<slot>} item tags, the {@code data/<namespace>/curios/slots|entities} paths and
-   * the {@code curios:<validator>} ids.
-   *
-   * <p>This mod uses {@link #MOD_ID} for its own data format. Only the NeoForge Curios compatibility
-   * module owns behavior associated with this upstream namespace.</p>
+   * Upstream data and tag namespace consumed by the NeoForge Curios compatibility module.
    */
   public static final String NEOFORGE_CURIOS_DATA_NAMESPACE = "curios";
   public static final String MOD_NAME = "Curios Fabric";
@@ -32,5 +25,8 @@ public class CuriosFabricConstants {
     } catch (Throwable ignored) {
       return false;
     }
+  }
+
+  private CuriosFabricConstants() {
   }
 }

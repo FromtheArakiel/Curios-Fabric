@@ -16,7 +16,6 @@ import org.apache.commons.lang3.tuple.ImmutableTriple;
 import org.apache.logging.log4j.util.TriConsumer;
 import org.jetbrains.annotations.NotNull;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
-import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.api.SlotContext;
 import dev.arakiel.curiosfabric.api.SlotResult;
 import dev.arakiel.curiosfabric.api.type.capability.ICurio;
@@ -25,36 +24,39 @@ import dev.arakiel.curiosfabric.api.type.inventory.IItemHandlerModifiable;
 import dev.arakiel.curiosfabric.api.type.inventory.ICurioStacksHandler;
 import dev.arakiel.curiosfabric.api.type.inventory.IDynamicStackHandler;
 import dev.arakiel.curiosfabric.api.type.util.ICuriosHelper;
+import dev.arakiel.curiosfabric.common.runtime.CuriosInventoryService;
+import dev.arakiel.curiosfabric.common.runtime.CuriosItemService;
+import dev.arakiel.curiosfabric.common.runtime.CuriosQueryService;
 
 public class CuriosHelper implements ICuriosHelper {
 
   @Override
   public Optional<ICurio> getCurio(ItemStack stack) {
-    return CuriosApi.getCurio(stack);
+    return CuriosItemService.resolve(stack);
   }
 
   @Override
   public Optional<ICuriosItemHandler> getCuriosHandler(
       @Nonnull final LivingEntity livingEntity) {
-    return CuriosApi.getCuriosInventory(livingEntity);
+    return CuriosInventoryService.get(livingEntity);
   }
 
   @Override
   public Set<String> getCurioTags(Item item) {
-    return CuriosApi.getItemStackSlots(item.getDefaultInstance(),
-        CuriosFabricConstants.IS_CLIENT).keySet();
+    return CuriosQueryService.getItemStackSlots(
+        item.getDefaultInstance(), CuriosFabricConstants.IS_CLIENT).keySet();
   }
 
   @Override
   public Optional<IItemHandlerModifiable> getEquippedCurios(LivingEntity livingEntity) {
-    return CuriosApi.getCuriosInventory(livingEntity)
+    return CuriosInventoryService.get(livingEntity)
         .map(ICuriosItemHandler::getEquippedCurios);
   }
 
   @Override
   public void setEquippedCurio(@NotNull LivingEntity livingEntity, String identifier, int index,
                                ItemStack stack) {
-    CuriosApi.getCuriosInventory(livingEntity)
+    CuriosInventoryService.get(livingEntity)
         .ifPresent(inv -> inv.setEquippedCurio(identifier, index, stack));
   }
 
@@ -66,7 +68,7 @@ public class CuriosHelper implements ICuriosHelper {
   @Override
   public Optional<SlotResult> findFirstCurio(@Nonnull LivingEntity livingEntity,
                                              Predicate<ItemStack> filter) {
-    return CuriosApi.getCuriosInventory(livingEntity).map(inv -> inv.findFirstCurio(filter))
+    return CuriosInventoryService.get(livingEntity).map(inv -> inv.findFirstCurio(filter))
         .orElse(Optional.empty());
   }
 
@@ -78,20 +80,20 @@ public class CuriosHelper implements ICuriosHelper {
   @Override
   public List<SlotResult> findCurios(@Nonnull LivingEntity livingEntity,
                                      Predicate<ItemStack> filter) {
-    return CuriosApi.getCuriosInventory(livingEntity).map(inv -> inv.findCurios(filter))
+    return CuriosInventoryService.get(livingEntity).map(inv -> inv.findCurios(filter))
         .orElse(Collections.emptyList());
   }
 
   @Override
   public List<SlotResult> findCurios(@NotNull LivingEntity livingEntity, String... identifiers) {
-    return CuriosApi.getCuriosInventory(livingEntity).map(inv -> inv.findCurios(identifiers))
+    return CuriosInventoryService.get(livingEntity).map(inv -> inv.findCurios(identifiers))
         .orElse(Collections.emptyList());
   }
 
   @Override
   public Optional<SlotResult> findCurio(@Nonnull LivingEntity livingEntity,
                                         String identifier, int index) {
-    return CuriosApi.getCuriosInventory(livingEntity).map(inv -> inv.findCurio(identifier, index))
+    return CuriosInventoryService.get(livingEntity).map(inv -> inv.findCurio(identifier, index))
         .orElse(Optional.empty());
   }
 
@@ -137,12 +139,12 @@ public class CuriosHelper implements ICuriosHelper {
 
   @Override
   public boolean isStackValid(SlotContext slotContext, ItemStack stack) {
-    return CuriosApi.isStackValid(slotContext, stack);
+    return CuriosQueryService.isStackValid(slotContext, stack);
   }
 
   @Override
   public void onBrokenCurio(SlotContext slotContext) {
-    CuriosApi.broadcastCurioBreakEvent(slotContext);
+    CuriosInventoryService.broadcastBreak(slotContext);
   }
 
   @Override
@@ -151,7 +153,8 @@ public class CuriosHelper implements ICuriosHelper {
 
   @Override
   public void onBrokenCurio(String id, int index, LivingEntity damager) {
-    CuriosApi.broadcastCurioBreakEvent(new SlotContext(id, damager, index, false, true));
+    CuriosInventoryService.broadcastBreak(
+        new SlotContext(id, damager, index, false, true));
   }
 
   @Override

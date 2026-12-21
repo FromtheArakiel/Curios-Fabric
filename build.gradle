@@ -55,13 +55,6 @@ dependencies {
 	// Optional integration targets: compiled against, never required at runtime.
 	modCompileOnly localCoreDep("integrations/jei-1.21.1-fabric-${project.jei_version}.jar")
 	modCompileOnly localCoreDep("integrations/modmenu-${project.modmenu_version}.jar")
-	modCompileOnly localCoreDep("integrations/emi-${project.emi_version}.jar")
-	modCompileOnly localCoreDep("integrations/RoughlyEnoughItems-${project.rei_version}.jar")
-	modCompileOnly localCoreDep("integrations/basic-math-0.6.1.jar")
-	modCompileOnly localCoreDep(
-			"integrations/cloth-config-${project.cloth_config_version}-fabric.jar")
-	modCompileOnly localCoreDep(
-			"integrations/architectury-${project.architectury_version}-fabric.jar")
 
 	testImplementation platform("org.junit:junit-bom:${project.junit_version}")
 	testImplementation 'org.junit.jupiter:junit-jupiter'

@@ -29,7 +29,6 @@ import dev.arakiel.curiosfabric.common.data.CuriosEntityManager;
 import dev.arakiel.curiosfabric.common.data.CuriosSlotManager;
 import dev.arakiel.curiosfabric.common.event.CuriosFabricEventHandler;
 import dev.arakiel.curiosfabric.common.extension.CurioExtensions;
-import dev.arakiel.curiosfabric.common.integration.CuriosIntegrations;
 import dev.arakiel.curiosfabric.common.network.NetworkHandler;
 import dev.arakiel.curiosfabric.common.slottype.CuriosSlotTypeRegistry;
 import dev.arakiel.curiosfabric.server.SlotHelper;
@@ -58,7 +57,6 @@ public class CuriosFabric implements ModInitializer {
     GeminiEvents.init();
     CuriosFabricRegistry.init();
     CuriosFabricConfig.load();
-    CuriosIntegrations.setup();
     CurioExtensions.initialize(false);
     CuriosApi.setCuriosHelper(new CuriosHelper());
 

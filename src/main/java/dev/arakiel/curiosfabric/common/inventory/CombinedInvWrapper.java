@@ -1,6 +1,5 @@
 package dev.arakiel.curiosfabric.common.inventory;
 
-import dev.arakiel.curiosfabric.api.type.inventory.IItemHandler;
 import dev.arakiel.curiosfabric.api.type.inventory.IItemHandlerModifiable;
 import javax.annotation.Nonnull;
 import net.minecraft.world.item.ItemStack;
@@ -107,10 +106,5 @@ public class CombinedInvWrapper implements IItemHandlerModifiable {
     int index = this.getIndexForSlot(slot);
     return index >= 0 && this.getHandlerFromIndex(index)
         .isItemValid(this.getSlotFromIndex(slot, index), stack);
-  }
-
-  /** The wrapped handlers, in order. */
-  public IItemHandler[] getHandlers() {
-    return this.itemHandler;
   }
 }
