@@ -2,7 +2,7 @@ package dev.arakiel.curiosfabric.compat.engine;
 
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
-import dev.arakiel.curiosfabric.api.type.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
 import dev.arakiel.curiosfabric.api.type.capability.ICurioItem;
 import dev.arakiel.curiosfabric.common.data.CuriosEntityManager;
 import dev.arakiel.curiosfabric.common.data.CuriosSlotManager;
@@ -39,7 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagLoader;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -310,7 +310,7 @@ public final class CompatibilityCoordinator {
   }
 
   public void mirrorTags(
-      Map<ResourceLocation, List<TagLoader.EntryWithSource>> tags,
+      Map<Identifier, List<TagLoader.EntryWithSource>> tags,
       BridgeContext context) {
     List<TagRelationSet> relations = new ArrayList<>();
     List<SlotCandidate> slots = contributions(context.side()).stream()
@@ -331,10 +331,10 @@ public final class CompatibilityCoordinator {
     TagRelationMerger.merge(tags, relations);
   }
 
-  public Collection<ResourceLocation> resourceDependencies() {
+  public Collection<Identifier> resourceDependencies() {
     BridgeContext context = currentContext(
         BridgeSide.SERVER, BridgePhase.DISCOVER, BridgeRefreshReason.INIT, false);
-    List<ResourceLocation> result = new ArrayList<>();
+    List<Identifier> result = new ArrayList<>();
     for (CompatibilityBridge bridge : registry.active(context)) {
       try {
         result.addAll(bridge.services().resourceDependencies().dependencies());
@@ -433,10 +433,10 @@ public final class CompatibilityCoordinator {
 
   private TagRelationSet semanticRelations(
       BridgeSide side, List<SlotCandidate> slots) {
-    Map<String, Set<ResourceLocation>> tagsByMapping = new LinkedHashMap<>();
+    Map<String, Set<Identifier>> tagsByMapping = new LinkedHashMap<>();
     for (SlotCandidate candidate : slots) {
-      Set<ResourceLocation> tags = new LinkedHashSet<>();
-      tags.add(ResourceLocation.fromNamespaceAndPath(
+      Set<Identifier> tags = new LinkedHashSet<>();
+      tags.add(Identifier.fromNamespaceAndPath(
           CuriosFabricConstants.MOD_ID, candidate.mappingId()));
       CompatibilityBridge bridge = registry.all().stream()
           .filter(value -> value.descriptor().source() == candidate.key().source())
@@ -456,8 +456,8 @@ public final class CompatibilityCoordinator {
     }
     Set<TagRelation> relations = new LinkedHashSet<>();
     tagsByMapping.values().forEach(tags -> {
-      List<ResourceLocation> values = List.copyOf(tags);
-      ResourceLocation semantic = values.getFirst();
+      List<Identifier> values = List.copyOf(tags);
+      Identifier semantic = values.getFirst();
       for (int index = 1; index < values.size(); index++) {
         relations.add(new TagRelation(
             values.get(index), semantic, TagRelationDirection.ONE_WAY,
@@ -469,7 +469,7 @@ public final class CompatibilityCoordinator {
 
   private TagRelationSet crossBridgeSemanticRelations(
       BridgeContext context, List<TagRelationSet> existingRelations) {
-    Map<String, ResourceLocation> semanticTags = new LinkedHashMap<>();
+    Map<String, Identifier> semanticTags = new LinkedHashMap<>();
     for (TagRelationSet relationSet : existingRelations) {
       for (TagRelation relation : relationSet.relations()) {
         if (relation.sourceTag().getNamespace().equals(CuriosFabricConstants.MOD_ID)) {
@@ -490,8 +490,8 @@ public final class CompatibilityCoordinator {
         continue;
       }
       semanticTags.forEach((path, semanticTag) -> {
-        ResourceLocation upstream =
-            ResourceLocation.fromNamespaceAndPath(namespace, path);
+        Identifier upstream =
+            Identifier.fromNamespaceAndPath(namespace, path);
         result.add(new TagRelation(
             upstream,
             semanticTag,
@@ -503,7 +503,7 @@ public final class CompatibilityCoordinator {
   }
 
   private TagRelationSet directNamespaceRelations(
-      BridgeContext context, Set<ResourceLocation> tagIds) {
+      BridgeContext context, Set<Identifier> tagIds) {
     Set<TagRelation> result = new LinkedHashSet<>();
     for (CompatibilityBridge bridge : registry.active(context)) {
       if (!bridge.descriptor().source().usesDirectTagAliases()) {
@@ -513,12 +513,12 @@ public final class CompatibilityCoordinator {
       if (namespace == null || namespace.equals(CuriosFabricConstants.MOD_ID)) {
         continue;
       }
-      for (ResourceLocation tag : tagIds) {
+      for (Identifier tag : tagIds) {
         if (!tag.getNamespace().equals(CuriosFabricConstants.MOD_ID)) {
           continue;
         }
         result.add(new TagRelation(
-            ResourceLocation.fromNamespaceAndPath(namespace, tag.getPath()),
+            Identifier.fromNamespaceAndPath(namespace, tag.getPath()),
             tag,
             TagRelationDirection.ONE_WAY,
             "direct_namespace_alias"));
@@ -558,6 +558,9 @@ public final class CompatibilityCoordinator {
     try {
       return bridge.availability(context);
     } catch (Throwable throwable) {
+      CuriosFabricConstants.LOG.warn(
+          "Compatibility bridge {} failed its availability check",
+          bridge.descriptor().id(), throwable);
       return BridgeAvailability.unavailable(
           dev.arakiel.curiosfabric.compat.core.contract.BridgeState.FAILED,
           throwable.getClass().getSimpleName(), context.generation());

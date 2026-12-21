@@ -1,6 +1,6 @@
 package dev.arakiel.curiosfabric.compat.contribution.render;
 
-import dev.arakiel.curiosfabric.api.type.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
 import net.minecraft.world.item.ItemStack;
 
 /** One renderer that claims support for a query. */

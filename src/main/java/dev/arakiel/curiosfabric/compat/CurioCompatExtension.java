@@ -2,18 +2,17 @@ package dev.arakiel.curiosfabric.compat;
 
 import dev.arakiel.curiosfabric.api.SlotContext;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
-import dev.arakiel.curiosfabric.api.type.SlotSource;
 import dev.arakiel.curiosfabric.api.type.capability.ICurioItem;
 import dev.arakiel.curiosfabric.common.extension.CurioExtension;
 import dev.arakiel.curiosfabric.common.extension.SlotDataDirectory;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
 import dev.arakiel.curiosfabric.compat.core.contract.BridgeInvalidationReason;
-import dev.arakiel.curiosfabric.compat.modules.neoforgecurios.api.NeoforgeCuriosApiFacade;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagLoader;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -41,7 +40,7 @@ public final class CurioCompatExtension implements CurioExtension {
 
   @Override
   public void mirrorTags(
-      Map<ResourceLocation, List<TagLoader.EntryWithSource>> tags, boolean client) {
+      Map<Identifier, List<TagLoader.EntryWithSource>> tags, boolean client) {
     CompatibilityRuntime.mirrorTags(tags, client);
   }
 
@@ -98,12 +97,7 @@ public final class CurioCompatExtension implements CurioExtension {
   }
 
   @Override
-  public Collection<ResourceLocation> resourceDependencies() {
+  public Collection<Identifier> resourceDependencies() {
     return CompatibilityRuntime.resourceDependencies();
-  }
-
-  @Override
-  public void iconsUpdated(Map<String, ResourceLocation> icons) {
-    NeoforgeCuriosApiFacade.updateForeignIcons(icons);
   }
 }

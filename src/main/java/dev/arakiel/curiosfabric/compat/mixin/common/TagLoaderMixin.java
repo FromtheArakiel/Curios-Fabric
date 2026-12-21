@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.tags.TagLoader;
 import org.spongepowered.asm.mixin.Final;
@@ -26,7 +26,7 @@ public abstract class TagLoaderMixin {
   @Inject(method = "load", at = @At("TAIL"))
   private void curiosfabric$mirrorCompatibilityTags(
       ResourceManager resourceManager,
-      CallbackInfoReturnable<Map<ResourceLocation, List<TagLoader.EntryWithSource>>> cir) {
+      CallbackInfoReturnable<Map<Identifier, List<TagLoader.EntryWithSource>>> cir) {
     if (Registries.tagsDirPath(BuiltInRegistries.ITEM.key()).equals(this.directory)) {
       CompatibilityRuntime.mirrorTags(
           cir.getReturnValue(), dev.arakiel.curiosfabric.CuriosFabricConstants.IS_CLIENT);

@@ -1,12 +1,12 @@
 package dev.arakiel.curiosfabric.compat.contribution.tag;
 
 import java.util.Objects;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** One source-to-semantic tag relation contributed by a bridge. */
 public record TagRelation(
-    ResourceLocation sourceTag,
-    ResourceLocation semanticTag,
+    Identifier sourceTag,
+    Identifier semanticTag,
     TagRelationDirection direction,
     String reason) {
 

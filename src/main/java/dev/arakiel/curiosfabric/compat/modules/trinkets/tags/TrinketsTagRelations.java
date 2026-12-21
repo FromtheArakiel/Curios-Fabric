@@ -11,16 +11,16 @@ import dev.arakiel.curiosfabric.compat.modules.trinkets.discovery.TrinketsNative
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.Set;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Trinkets-owned tag namespace conversion. */
 public final class TrinketsTagRelations implements TagRelationContributor {
 
   @Override
   public TagRelationSet relations(
-      BridgeContext context, Collection<ResourceLocation> tagIds) {
+      BridgeContext context, Collection<Identifier> tagIds) {
     Set<TagRelation> relations = new LinkedHashSet<>();
-    for (ResourceLocation tag : tagIds) {
+    for (Identifier tag : tagIds) {
       if (!tag.getNamespace().equals("trinkets") || !tag.getPath().contains("/")) {
         continue;
       }
@@ -29,7 +29,7 @@ public final class TrinketsTagRelations implements TagRelationContributor {
           ? TrinketsNativeMappings.appendedMappingId(tag.getPath()) : nativeId;
       relations.add(new TagRelation(
           tag,
-          ResourceLocation.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, mappingId),
+          Identifier.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, mappingId),
           TagRelationDirection.ONE_WAY,
           "trinkets_slot_mapping"));
     }
@@ -37,11 +37,11 @@ public final class TrinketsTagRelations implements TagRelationContributor {
   }
 
   @Override
-  public Set<ResourceLocation> semanticTags(SlotCandidate candidate) {
-    if (candidate.key().source() != dev.arakiel.curiosfabric.api.type.SlotSource.TRINKETS) {
+  public Set<Identifier> semanticTags(SlotCandidate candidate) {
+    if (candidate.key().source() != dev.arakiel.curiosfabric.common.slottype.SlotSource.TRINKETS) {
       return Set.of();
     }
-    return Set.of(ResourceLocation.fromNamespaceAndPath(
+    return Set.of(Identifier.fromNamespaceAndPath(
         "trinkets", candidate.key().upstreamPath()));
   }
 }

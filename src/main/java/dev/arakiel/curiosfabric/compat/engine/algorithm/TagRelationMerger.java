@@ -9,7 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagLoader;
 
 /**
@@ -25,13 +25,13 @@ public final class TagRelationMerger {
   }
 
   public static void merge(
-      Map<ResourceLocation, List<TagLoader.EntryWithSource>> tags,
+      Map<Identifier, List<TagLoader.EntryWithSource>> tags,
       List<TagRelationSet> contributedRelations) {
     if (tags.isEmpty() || contributedRelations.isEmpty()) {
       return;
     }
 
-    Map<ResourceLocation, List<TagLoader.EntryWithSource>> snapshot = new LinkedHashMap<>();
+    Map<Identifier, List<TagLoader.EntryWithSource>> snapshot = new LinkedHashMap<>();
     tags.forEach((id, entries) -> snapshot.put(id, new ArrayList<>(entries)));
 
     for (TagRelationSet relationSet : contributedRelations) {
@@ -48,8 +48,8 @@ public final class TagRelationMerger {
   }
 
   private static boolean isAllowed(TagRelation relation) {
-    ResourceLocation source = relation.sourceTag();
-    ResourceLocation semantic = relation.semanticTag();
+    Identifier source = relation.sourceTag();
+    Identifier semantic = relation.semanticTag();
     if (source.equals(semantic)) {
       return false;
     }

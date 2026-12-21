@@ -2,7 +2,6 @@ package dev.arakiel.curiosfabric.compat.engine.registry;
 
 import dev.arakiel.curiosfabric.compat.core.contract.BridgeAvailability;
 import dev.arakiel.curiosfabric.compat.core.contract.BridgeContext;
-import dev.arakiel.curiosfabric.compat.core.contract.BridgeState;
 import dev.arakiel.curiosfabric.compat.core.contract.CompatibilityBridge;
 import java.util.List;
 import java.util.Objects;

@@ -3,9 +3,10 @@ package dev.arakiel.curiosfabric.compat;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.SlotContext;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
-import dev.arakiel.curiosfabric.api.type.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
 import dev.arakiel.curiosfabric.api.type.capability.ICurioItem;
 import dev.arakiel.curiosfabric.common.extension.SlotDataDirectory;
+import dev.arakiel.curiosfabric.common.slottype.SlotTypeMetadata;
 import dev.arakiel.curiosfabric.compat.contribution.render.RendererDecision;
 import dev.arakiel.curiosfabric.compat.contribution.render.RendererQuery;
 import dev.arakiel.curiosfabric.compat.core.contract.BridgeContext;
@@ -21,7 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagLoader;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -37,7 +38,8 @@ public final class CompatibilityRuntime {
   }
 
   public static void refresh(String reason, boolean authoritative) {
-    refresh(BridgeSide.SERVER, parseReason(reason), "server", authoritative);
+    refresh(BridgeSide.SERVER, parseReason(reason),
+        reason == null ? "unspecified" : reason, authoritative);
   }
 
   public static void refreshClient(String reason, boolean authoritative) {
@@ -51,7 +53,7 @@ public final class CompatibilityRuntime {
   }
 
   public static void mirrorTags(
-      Map<ResourceLocation, List<TagLoader.EntryWithSource>> tags, boolean client) {
+      Map<Identifier, List<TagLoader.EntryWithSource>> tags, boolean client) {
     BridgeContext context = COORDINATOR.currentContext(
         client ? BridgeSide.CLIENT : BridgeSide.SERVER,
         BridgePhase.TAGS, BridgeRefreshReason.INIT, false);
@@ -105,7 +107,7 @@ public final class CompatibilityRuntime {
                                                   SlotContext context, Object[] arguments) {
     boolean client = true;
     RendererQuery query = new RendererQuery(
-        slotType == null ? SlotSource.CURIOSFABRIC : slotType.getSource(),
+        slotType == null ? SlotSource.CURIOSFABRIC : SlotTypeMetadata.source(slotType),
         stack, context, arguments, client);
     return COORDINATOR.rendererDecision(
         query.withFallbackSlot(COORDINATOR.rendererFallbackSlot(query)));
@@ -115,13 +117,13 @@ public final class CompatibilityRuntime {
                                SlotContext context, Object[] arguments) {
     boolean client = true;
     RendererQuery query = new RendererQuery(
-        slotType == null ? SlotSource.CURIOSFABRIC : slotType.getSource(),
+        slotType == null ? SlotSource.CURIOSFABRIC : SlotTypeMetadata.source(slotType),
         stack, context, arguments, client);
     return COORDINATOR.render(
         query.withFallbackSlot(COORDINATOR.rendererFallbackSlot(query)));
   }
 
-  public static Collection<ResourceLocation> resourceDependencies() {
+  public static Collection<Identifier> resourceDependencies() {
     return COORDINATOR.resourceDependencies();
   }
 

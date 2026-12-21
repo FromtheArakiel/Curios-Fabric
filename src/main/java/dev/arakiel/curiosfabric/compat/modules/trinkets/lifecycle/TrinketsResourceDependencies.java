@@ -4,18 +4,18 @@ import dev.arakiel.curiosfabric.compat.contribution.lifecycle.ResourceDependency
 import dev.arakiel.curiosfabric.compat.shared.detection.CompatTargets;
 import java.util.Collection;
 import java.util.List;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Trinkets listeners that must finish before its dynamic slot metadata is consumed. */
 public final class TrinketsResourceDependencies implements ResourceDependencyContributor {
 
   @Override
-  public Collection<ResourceLocation> dependencies() {
+  public Collection<Identifier> dependencies() {
     if (!CompatTargets.isTrinketsLoaded()) {
       return List.of();
     }
     return List.of(
-        ResourceLocation.fromNamespaceAndPath("trinkets", "slots"),
-        ResourceLocation.fromNamespaceAndPath("trinkets", "entities"));
+        Identifier.fromNamespaceAndPath("trinkets", "slots"),
+        Identifier.fromNamespaceAndPath("trinkets", "entities"));
   }
 }

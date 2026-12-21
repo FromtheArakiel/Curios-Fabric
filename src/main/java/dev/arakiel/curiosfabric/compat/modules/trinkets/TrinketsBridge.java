@@ -2,24 +2,21 @@ package dev.arakiel.curiosfabric.compat.modules.trinkets;
 
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
-import dev.arakiel.curiosfabric.api.type.SlotSource;
-import dev.arakiel.curiosfabric.api.type.capability.ICurioItem;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
 import dev.arakiel.curiosfabric.common.extension.SlotDataDirectory;
-import dev.arakiel.curiosfabric.compat.contribution.api.ForeignApiFacade;
+import dev.arakiel.curiosfabric.common.slottype.SlotTypeMetadata;
 import dev.arakiel.curiosfabric.compat.contribution.entity.EntityBindingContributor;
 import dev.arakiel.curiosfabric.compat.contribution.entity.EntitySlotBinding;
 import dev.arakiel.curiosfabric.compat.contribution.event.GameplayHookContributor;
 import dev.arakiel.curiosfabric.compat.contribution.item.ItemAssignmentContributor;
 import dev.arakiel.curiosfabric.compat.contribution.item.ItemBehaviorContributor;
 import dev.arakiel.curiosfabric.compat.contribution.item.ItemBehaviorResolution;
-import dev.arakiel.curiosfabric.compat.contribution.lifecycle.ResourceDependencyContributor;
 import dev.arakiel.curiosfabric.compat.contribution.render.RendererContributor;
 import dev.arakiel.curiosfabric.compat.contribution.render.RendererQuery;
 import dev.arakiel.curiosfabric.compat.contribution.slot.SlotCandidate;
 import dev.arakiel.curiosfabric.compat.contribution.slot.SlotCandidateKey;
 import dev.arakiel.curiosfabric.compat.contribution.slot.SlotDiscoveryContributor;
 import dev.arakiel.curiosfabric.compat.contribution.slot.SlotNamingContributor;
-import dev.arakiel.curiosfabric.compat.contribution.tag.TagRelationContributor;
 import dev.arakiel.curiosfabric.compat.core.contract.BridgeAvailability;
 import dev.arakiel.curiosfabric.compat.core.contract.BridgeContext;
 import dev.arakiel.curiosfabric.compat.core.contract.BridgeContribution;
@@ -35,15 +32,17 @@ import dev.arakiel.curiosfabric.compat.modules.trinkets.client.TrinketsRendererI
 import dev.arakiel.curiosfabric.compat.modules.trinkets.discovery.TrinketsNativeMappings;
 import dev.arakiel.curiosfabric.compat.modules.trinkets.item.TrinketItemAdapter;
 import dev.arakiel.curiosfabric.compat.modules.trinkets.lifecycle.TrinketsResourceDependencies;
+import dev.arakiel.curiosfabric.compat.modules.trinkets.runtime.TrinketsRuntimeIntegration;
 import dev.arakiel.curiosfabric.compat.modules.trinkets.tags.TrinketsTagRelations;
 import dev.arakiel.curiosfabric.compat.shared.detection.CompatTargets;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 /** Autonomous Trinkets compatibility module. */
@@ -93,6 +92,8 @@ public final class TrinketsBridge implements CompatibilityBridge {
           slots.isEmpty() ? ContributionStatus.EMPTY : ContributionStatus.AVAILABLE,
           slots, entities, List.of());
     } catch (Throwable throwable) {
+      CuriosFabricConstants.LOG.warn(
+          "Trinkets compatibility refresh failed", throwable);
       return BridgeContribution.failed(new BridgeDiagnostic(
           ID, context.side(), context.phase(), context.generation(),
           ContributionStatus.FAILED,
@@ -119,7 +120,7 @@ public final class TrinketsBridge implements CompatibilityBridge {
         ISlotType slotType = TrinketsCompat.createSlotType(slot);
         result.add(new SlotCandidate(
             new SlotCandidateKey(SlotSource.TRINKETS, slot.path()),
-            slot.curiosId(), slot.mappingId(), slotType.getSource(),
+            slot.curiosId(), slot.mappingId(), SlotTypeMetadata.source(slotType),
             slot.nativeSlot(), slotType));
       }
       return List.copyOf(result);
@@ -167,9 +168,22 @@ public final class TrinketsBridge implements CompatibilityBridge {
     }
 
     @Override
+    public Set<String> slotsFor(
+        ItemStack stack, LivingEntity entity, boolean client) {
+      return TrinketsCompat.slotsFor(stack, entity, client);
+    }
+
+    @Override
     public boolean matches(String slotId, ItemStack stack, boolean client) {
       String path = TrinketsCompat.trinketsPathOf(slotId, client);
       return path != null && TrinketsCompat.isTrinketFor(stack, path);
+    }
+
+    @Override
+    public boolean matches(
+        String slotId, ItemStack stack, LivingEntity entity, boolean client) {
+      String path = TrinketsCompat.trinketsPathOf(slotId, client);
+      return path != null && TrinketsCompat.isTrinketFor(stack, path, entity, client);
     }
   }
 
@@ -209,18 +223,21 @@ public final class TrinketsBridge implements CompatibilityBridge {
 
     @Override
     public boolean render(RendererQuery query) {
-      Object reference = TrinketsApiFacade.slotReference(
-          query.slotContext().identifier(), query.slotContext().index(),
-          query.slotContext().entity(), query.stack());
-      return TrinketsRendererIntegration.render(rendererArguments(query, reference));
+      TrinketSlotAccess access = TrinketsRuntimeIntegration.slotAccess(
+          query.slotContext().entity(),
+          query.slotContext().identifier(),
+          query.slotContext().index(),
+          query.slotContext().cosmetic());
+      return access != null
+          && TrinketsRendererIntegration.render(rendererArguments(query, access));
     }
   }
 
   static Object[] rendererArguments(RendererQuery query, Object reference) {
     Object[] shared = query.arguments();
     return new Object[]{
-        query.stack(), reference, shared[0], shared[2], shared[3], shared[4], shared[5],
-        shared[6], shared[7], shared[8], shared[9], shared[10], shared[11]};
+        query.stack(), reference, shared[0], shared[2], shared[3], shared[4],
+        shared[5], shared[7], shared[8]};
   }
 
   private static final class Gameplay implements GameplayHookContributor {

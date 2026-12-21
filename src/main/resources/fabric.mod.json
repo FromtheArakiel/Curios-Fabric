@@ -11,23 +11,18 @@
   "environment": "*",
   "mixins": [
     "curiosfabric.compat.mixins.json",
-    "curiosfabric.trinkets.mixins.json",
-    "curiosfabric.neoforgecurios.mixins.json",
-    "curiosfabric.accessories.mixins.json"
+    "curiosfabric.trinkets.mixins.json"
   ],
   "accessWidener": "curiosfabric_compat.accesswidener",
   "depends": {
-    "fabricloader": ">=0.19.5",
-    "minecraft": "~1.21.1",
-    "java": ">=21",
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.1.2",
+    "java": ">=25",
     "fabric-api": "*",
-    "gemini": ">=1.0.6",
+    "gemini": ">=2.0.0",
     "curiosfabric": ">=${version}"
   },
   "suggests": {
-    "accessories": ">=1.1.0-beta.54",
-    "trinkets": ">=3.10.0",
-    "curios": ">=9.5.1",
-    "aether": "*"
+    "trinkets": ">=4.0.1"
   }
 }

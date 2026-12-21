@@ -1,17 +1,18 @@
 package dev.arakiel.curiosfabric.compat.modules.trinkets.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
+import dev.arakiel.curiosfabric.compat.shared.detection.CompatTargets;
 import dev.arakiel.gemini.integration.GeminiIntegration;
 import dev.arakiel.gemini.integration.GeminiIntegrationType;
-import dev.emi.trinkets.api.SlotReference;
-import dev.emi.trinkets.api.client.TrinketRenderer;
-import dev.emi.trinkets.api.client.TrinketRendererRegistry;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
+import eu.pb4.trinkets.api.client.TrinketRenderer;
+import eu.pb4.trinkets.api.client.TrinketRendererRegistry;
 import java.util.Optional;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.world.item.ItemStack;
-import com.mojang.blaze3d.vertex.PoseStack;
 
 /** Strongly typed, client-only Trinkets renderer integration. */
 @GeminiIntegration(value = "trinkets", type = GeminiIntegrationType.CLIENT)
@@ -23,52 +24,53 @@ public final class TrinketsRendererIntegration {
     active = true;
   }
 
-  public static boolean hasRenderer(ItemStack stack) {
-    return active
-        && stack != null
-        && !stack.isEmpty()
-        && TrinketRendererRegistry.getRenderer(stack.getItem()).isPresent();
+  private static boolean isAvailable() {
+    return active || CompatTargets.isTrinketsLoaded();
   }
 
-  /**
-   * Invokes the public Trinkets renderer interface instead of reflecting into arbitrary renderer
-   * implementation classes, which may be package-private.
-   */
+  public static boolean hasRenderer(ItemStack stack) {
+    return isAvailable()
+        && stack != null
+        && !stack.isEmpty()
+        && TrinketRendererRegistry.hasRenderer(stack.getItem());
+  }
+
   @SuppressWarnings("unchecked")
   public static boolean render(Object[] arguments) {
-    if (!active || arguments.length < 13 || !(arguments[0] instanceof ItemStack stack)
-        || !(arguments[1] instanceof SlotReference reference)
+    if (!isAvailable() || arguments.length < 9
+        || !(arguments[0] instanceof ItemStack stack)
+        || !(arguments[1] instanceof TrinketSlotAccess access)
         || !(arguments[2] instanceof EntityModel<?> model)
         || !(arguments[3] instanceof PoseStack poseStack)
-        || !(arguments[4] instanceof MultiBufferSource buffers)
+        || !(arguments[4] instanceof SubmitNodeCollector collector)
         || !(arguments[5] instanceof Integer light)
-        || !(arguments[6] instanceof LivingEntity entity)) {
+        || !(arguments[6] instanceof LivingEntityRenderState renderState)
+        || !(arguments[7] instanceof Float partialTick)
+        || !(arguments[8] instanceof Float ageInTicks)) {
       return false;
     }
-    Optional<TrinketRenderer> resolved = TrinketRendererRegistry.getRenderer(stack.getItem());
+    Optional<TrinketRenderer> resolved =
+        TrinketRendererRegistry.getRenderer(stack.getItem());
     if (resolved.isEmpty()) {
       return false;
     }
     try {
-      EntityModel<? extends LivingEntity> typedModel =
-          (EntityModel<? extends LivingEntity>) model;
-      resolved.get().render(
+      EntityModel<? extends LivingEntityRenderState> typedModel =
+          (EntityModel<? extends LivingEntityRenderState>) model;
+      resolved.get().submit(
           stack,
-          reference,
+          access,
           typedModel,
           poseStack,
-          buffers,
+          collector,
           light,
-          entity,
-          (Float) arguments[7],
-          (Float) arguments[8],
-          (Float) arguments[9],
-          (Float) arguments[10],
-          (Float) arguments[11],
-          (Float) arguments[12]);
+          renderState,
+          partialTick,
+          ageInTicks);
       return true;
     } catch (Throwable throwable) {
-      CuriosFabricConstants.LOG.debug("Failed to invoke a bridged Trinkets renderer", throwable);
+      CuriosFabricConstants.LOG.debug(
+          "Failed to invoke a bridged Trinkets renderer", throwable);
       return false;
     }
   }

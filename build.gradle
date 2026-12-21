@@ -1,5 +1,5 @@
 plugins {
-	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 	id 'maven-publish'
 }
 
@@ -16,11 +16,12 @@ loom {
 		trinketsServer {
 			server()
 			configName = "Curios Fabric Compat - Trinkets Smoke Server"
-			runDir "../1.21.1/run/trinkets-server"
+			runDir = file('run/trinkets-server')
 			vmArg "-Xmx4G"
 			vmArg "-Duser.language=en"
 			vmArg "-Duser.country=US"
 			vmArg "-Duser.timezone=UTC"
+			vmArg "-Dfabric-tag-conventions-v2.missingTagTranslationWarning=SILENCED"
 			programArg "nogui"
 		}
 	}
@@ -41,44 +42,28 @@ def localMod = { String path ->
 def coreJar = file(
 		"libs/core/curiosfabric-fabric-${minecraft_version}-${core_version}.jar")
 
+def geminiMiniModules = fileTree(
+		dir: "libs/dev/gemini-mini-${project.gemini_version}",
+		include: '*.jar'
+)
+
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings loom.officialMojangMappings()
-	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
 	compileOnly 'org.jetbrains:annotations:24.1.0'
 	compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
 	compileOnly 'org.ow2.asm:asm:9.9.1'
 
-	// Build 1.21.1 first so the core extension SPI is available here.
-	modCompileOnly files(coreJar)
-	modCompileOnly localMod("gemini/gemini-${project.gemini_version}.jar")
+	// Build 26.1.2 first so the core extension SPI is available here.
+	implementation files(coreJar)
+	implementation localMod("gemini/gemini-mini-${project.gemini_version}.jar")
+	compileOnly geminiMiniModules
+	implementation localMod("trinkets-${project.trinkets_version}.jar")
+	compileOnly fileTree(dir: 'libs/dev/trinkets-jij', include: '*.jar')
 
-	modCompileOnly localMod(
-			"bridges/accessories-fabric-${project.accessories_version}.jar")
-	modCompileOnly localMod("bridges/trinkets-${project.trinkets_version}.jar")
-	modCompileOnly localMod(
-			"bridges/curios-neoforge-${project.curios_neoforge_version}.jar")
-	modCompileOnly localMod("bridges/aether-${project.aether_version}.jar")
-	modCompileOnly localMod("bridges/owo-lib-${project.owo_version}.jar")
-	modCompileOnly localMod(
-			"integrations/cloth-config-${project.cloth_config_version}-fabric.jar")
-	modCompileOnly localMod(
-			"integrations/architectury-${project.architectury_version}-fabric.jar")
-
-	// The standalone smoke server loads Core and Gemini as installed mods, then
-	// activates only the Trinkets bridge.
-	modLocalRuntime files(coreJar)
-	modLocalRuntime localMod("gemini/gemini-${project.gemini_version}.jar")
-	modLocalRuntime localMod("dev/gemini-jij/core-3.8.0.jar")
-	modLocalRuntime localMod("dev/gemini-jij/toml-3.8.0.jar")
-	modLocalRuntime localMod("bridges/trinkets-${project.trinkets_version}.jar")
-	modLocalRuntime localMod(
-			"dev/trinkets-jij/cardinal-components-base-6.1.0.jar")
-	modLocalRuntime localMod(
-			"dev/trinkets-jij/cardinal-components-entity-6.1.0.jar")
-
+	testImplementation geminiMiniModules
 	testImplementation platform("org.junit:junit-bom:${project.junit_version}")
 	testImplementation 'org.junit.jupiter:junit-jupiter'
 	testImplementation files(sourceSets.main.compileClasspath)
@@ -103,24 +88,29 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 21
+	it.options.release = 25
 	it.options.encoding = 'UTF-8'
 	it.options.compilerArgs += ['-Xlint:-removal', '-Xmaxerrs', '1000']
 }
 
 tasks.named('test') {
 	useJUnitPlatform()
+	jvmArgs('--sun-misc-unsafe-memory-access=allow', '--enable-native-access=ALL-UNNAMED')
+}
+
+tasks.withType(JavaExec).configureEach {
+	jvmArgs('--sun-misc-unsafe-memory-access=allow', '--enable-native-access=ALL-UNNAMED')
 }
 
 java {
 	withSourcesJar()
 
 	toolchain {
-		languageVersion = JavaLanguageVersion.of(21)
+		languageVersion = JavaLanguageVersion.of(25)
 	}
 
-	sourceCompatibility = JavaVersion.VERSION_21
-	targetCompatibility = JavaVersion.VERSION_21
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
 }
 
 publishing {

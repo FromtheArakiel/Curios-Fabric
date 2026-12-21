@@ -1,262 +1,218 @@
 package dev.arakiel.curiosfabric.compat.modules.trinkets.item;
 
-import java.lang.reflect.Field;
+import com.google.common.collect.LinkedHashMultimap;
+import com.google.common.collect.Multimap;
+import dev.arakiel.curiosfabric.CuriosFabricConstants;
+import dev.arakiel.curiosfabric.api.SlotContext;
+import dev.arakiel.curiosfabric.api.common.DropRule;
+import dev.arakiel.curiosfabric.api.type.capability.ICurio;
+import dev.arakiel.curiosfabric.api.type.capability.ICurioItem;
+import dev.arakiel.curiosfabric.compat.modules.trinkets.TrinketsCompat;
+import dev.arakiel.curiosfabric.compat.modules.trinkets.runtime.TrinketsRuntimeIntegration;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
+import eu.pb4.trinkets.api.TrinketSlotUtils;
+import eu.pb4.trinkets.api.TrinketsApi;
+import eu.pb4.trinkets.api.callback.TrinketCallback;
+import eu.pb4.trinkets.api.component.TrinketsAttributeModifiersComponent;
+import eu.pb4.trinkets.api.component.TrinketDataComponents;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import com.google.common.collect.LinkedHashMultimap;
-import com.google.common.collect.Multimap;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import dev.arakiel.curiosfabric.CuriosFabricConstants;
-import dev.arakiel.curiosfabric.api.CuriosApi;
-import dev.arakiel.curiosfabric.api.SlotAttribute;
-import dev.arakiel.curiosfabric.api.SlotContext;
-import dev.arakiel.curiosfabric.api.type.capability.ICurio;
-import dev.arakiel.curiosfabric.api.type.capability.ICurioItem;
-import dev.arakiel.curiosfabric.compat.modules.trinkets.TrinketsCompat;
-import dev.arakiel.curiosfabric.compat.modules.trinkets.asm.TrinketsAsm;
-import dev.arakiel.curiosfabric.compat.modules.trinkets.api.TrinketsApiFacade;
-import dev.arakiel.curiosfabric.compat.shared.detection.CompatTargets;
-import dev.emi.trinkets.api.TrinketsAttributeModifiersComponent;
-import net.minecraft.sounds.SoundEvent;
 
 /**
- * Runs a Trinkets item's code hooks through this mod.
+ * Runs Trinkets 4 item callbacks and components inside a Curios slot.
  *
- * <p>Trinkets content (for example Potion Ring) puts its behavior in {@code Trinket#tick},
- * {@code onEquip} and {@code onUnequip}. Items tagged for a slot only carry their attributes, so
- * those hooks have to be invoked explicitly while the item lives in a Curios slot. They are called
- * through generated ASM invokers with a synthesized Trinkets {@code SlotReference}; global
- * lifecycle callbacks are re-emitted after the item hook, matching Trinkets' own order.</p>
+ * <p>Trinkets 4 moved item behavior from item subclasses to {@link TrinketCallback} and data
+ * components. This adapter retains the same Curios lifecycle semantics while delegating every
+ * decision to those public upstream hooks.</p>
  */
 public class TrinketItemAdapter implements ICurioItem {
 
   private static final Map<Item, Optional<TrinketItemAdapter>> CACHE =
       new ConcurrentHashMap<>();
-  private static final String TRINKET = "dev.emi.trinkets.api.Trinket";
-  private static final String TRINKET_ITEM = "dev.emi.trinkets.api.TrinketItem";
-  private static final String TRINKETS_API = "dev.emi.trinkets.api.TrinketsApi";
+  private static final TrinketItemAdapter SHARED = new TrinketItemAdapter();
 
-  private final Item item;
-  private final Object delegate;
-  private final boolean equipFromUse;
-
-  public TrinketItemAdapter(Item item) {
-    this.item = item;
-    this.delegate = trinket(item);
-    this.equipFromUse = trinketItem(item);
+  public TrinketItemAdapter() {
   }
 
-  /** Returns the cached adapter, creating it once per item. */
   public static Optional<TrinketItemAdapter> of(Item item) {
-    return CACHE.computeIfAbsent(item, key -> {
-      TrinketItemAdapter adapter = new TrinketItemAdapter(key);
-      return adapter.delegate == null ? Optional.empty() : Optional.of(adapter);
-    });
+    return CACHE.computeIfAbsent(item, key ->
+        TrinketsCompat.isTrinketItem(key)
+            ? Optional.of(SHARED) : Optional.empty());
   }
 
-  /** {@code true} when Trinkets has a non-default behavior registered for the item. */
   public static boolean isTrinket(Item item) {
     return of(item).isPresent();
   }
 
-  private static Object trinket(Item item) {
-    Class<?> api = CompatTargets.loadClass(TRINKETS_API);
-    if (api != null) {
-      try {
-        Object resolved = api.getMethod("getTrinket", Item.class).invoke(null, item);
-        Object fallback = api.getMethod("getDefaultTrinket").invoke(null);
-        if (resolved != null && resolved != fallback) {
-          return resolved;
-        }
-      } catch (Throwable ignored) {
-        // Fall through to the item's implemented interface.
-      }
-    }
-    Class<?> trinket = CompatTargets.loadClass(TRINKET);
-    if (trinket != null && trinket.isInstance(item)) {
-      return item;
-    }
-    return trinketItem(item) ? item : null;
+  public static void clearCache() {
+    CACHE.clear();
   }
 
-  private static boolean trinketItem(Item item) {
-    Class<?> trinketItem = CompatTargets.loadClass(TRINKET_ITEM);
-    return trinketItem != null && trinketItem.isInstance(item);
-  }
-
-  private Object call(String name, Object... args) {
-
+  @Override
+  public void curioTick(SlotContext context, ItemStack stack) {
+    TrinketSlotAccess access = access(context);
+    if (access == null || context.entity() == null) {
+      return;
+    }
     try {
-
-      Object target = this.delegate == null ? this.item : this.delegate;
-      return TrinketsAsm.invoker(target.getClass(), name, args).invoke(target, args);
+      TrinketCallback.getCallback(stack)
+          .tick(stack, access, context.entity());
     } catch (Throwable throwable) {
-      CuriosFabricConstants.LOG.debug("Bridged Trinkets hook {} failed for {}", name, this.item,
-          throwable);
+      CuriosFabricConstants.LOG.debug(
+          "Bridged Trinkets tick callback failed for {}", stack.getItem(), throwable);
     }
-    return null;
   }
 
   @Override
-  public void curioTick(SlotContext slotContext, ItemStack stack) {
-    call("tick", stack, reference(slotContext, stack), slotContext.entity());
+  public void onEquip(SlotContext context, ItemStack previousStack, ItemStack stack) {
+    TrinketLifecycleCallbacks.onEquip(context, stack);
   }
 
   @Override
-  public void onEquip(SlotContext slotContext, ItemStack prevStack, ItemStack stack) {
-    call("onEquip", stack, reference(slotContext, stack), slotContext.entity());
-    TrinketLifecycleCallbacks.onEquip(slotContext, stack);
+  public void onStateChange(
+      SlotContext context, ItemStack previousStack, ItemStack currentStack) {
+    TrinketLifecycleCallbacks.onStateChange(context, previousStack, currentStack);
   }
 
   @Override
-  public void onUnequip(SlotContext slotContext, ItemStack newStack, ItemStack stack) {
-    call("onUnequip", stack, reference(slotContext, stack), slotContext.entity());
-    TrinketLifecycleCallbacks.onUnequip(slotContext, stack);
+  public void onUnequip(SlotContext context, ItemStack newStack, ItemStack stack) {
+    TrinketLifecycleCallbacks.onUnequip(context, stack);
   }
 
   @Override
-  public boolean canEquip(SlotContext slotContext, ItemStack stack) {
-    Object result = call("canEquip", stack, reference(slotContext, stack), slotContext.entity());
-    return !(result instanceof Boolean value) || value;
-  }
-
-  @Override
-  public boolean canUnequip(SlotContext slotContext, ItemStack stack) {
-    Object result = call("canUnequip", stack, reference(slotContext, stack), slotContext.entity());
-    return !(result instanceof Boolean value) || value;
-  }
-
-  @Override
-  public boolean canEquipFromUse(SlotContext slotContext, ItemStack stack) {
-    if (equipFromUse) {
+  public boolean canEquip(SlotContext context, ItemStack stack) {
+    TrinketSlotAccess access = access(context);
+    if (access == null || context.entity() == null) {
       return true;
     }
-    Object result = call("canEquipFromUse", stack, slotContext.entity());
-    return !(result instanceof Boolean value) || value;
-  }
-
-  @Override
-  public ICurio.SoundInfo getEquipSound(SlotContext slotContext, ItemStack stack) {
-    Object result = call("getEquipSound", stack, reference(slotContext, stack),
-        slotContext.entity());
-    if (result instanceof Holder<?> holder && holder.value() instanceof SoundEvent sound) {
-      return new ICurio.SoundInfo(sound, 1.0F, 1.0F);
+    try {
+      return TrinketSlotUtils.isEquipable(access, stack);
+    } catch (Throwable throwable) {
+      CuriosFabricConstants.LOG.debug(
+          "Bridged Trinkets equip check failed for {}", stack.getItem(), throwable);
+      return false;
     }
-    return ICurioItem.super.getEquipSound(slotContext, stack);
   }
 
   @Override
-  public void curioBreak(SlotContext slotContext, ItemStack stack) {
-    call("onBreak", stack, reference(slotContext, stack), slotContext.entity());
+  public boolean canUnequip(SlotContext context, ItemStack stack) {
+    TrinketSlotAccess access = access(context);
+    if (access == null || context.entity() == null) {
+      return true;
+    }
+    try {
+      return TrinketSlotUtils.mayPickup(access, stack);
+    } catch (Throwable throwable) {
+      CuriosFabricConstants.LOG.debug(
+          "Bridged Trinkets unequip check failed for {}", stack.getItem(), throwable);
+      return false;
+    }
   }
 
   @Override
-  public ICurio.DropRule getDropRule(SlotContext slotContext, DamageSource source,
-                                     int lootingLevel, boolean recentlyHit, ItemStack stack) {
-    Object result = call("getDropRule", stack, reference(slotContext, stack),
-        slotContext.entity());
-    ICurio.DropRule rule = TrinketLifecycleCallbacks.mapDropRule(result);
-    return TrinketLifecycleCallbacks.applyDropCallback(slotContext, stack, rule);
+  public boolean canEquipFromUse(SlotContext context, ItemStack stack) {
+    if (context.entity() == null) {
+      return false;
+    }
+    try {
+      return TrinketCallback.getCallback(stack)
+          .canEquipFromUse(stack, context.entity());
+    } catch (Throwable throwable) {
+      CuriosFabricConstants.LOG.debug(
+          "Bridged Trinkets use-equip check failed for {}", stack.getItem(), throwable);
+      return false;
+    }
+  }
+
+  @Override
+  public ICurio.SoundInfo getEquipSound(SlotContext context, ItemStack stack) {
+    try {
+      Holder<SoundEvent> sound = TrinketCallback.getCallback(stack)
+          .getEquipSound(stack, access(context), context.entity());
+      if (sound != null) {
+        return new ICurio.SoundInfo(sound.value(), 1.0F, 1.0F);
+      }
+    } catch (Throwable throwable) {
+      CuriosFabricConstants.LOG.debug(
+          "Bridged Trinkets equip sound failed for {}", stack.getItem(), throwable);
+    }
+    return ICurioItem.super.getEquipSound(context, stack);
+  }
+
+  @Override
+  public void curioBreak(SlotContext context, ItemStack stack) {
+    TrinketSlotAccess access = access(context);
+    if (access == null || context.entity() == null) {
+      return;
+    }
+    try {
+      TrinketCallback.getCallback(stack)
+          .onBreak(stack, access, context.entity());
+      TrinketsApi.onTrinketBroken(stack, access, context.entity());
+    } catch (Throwable throwable) {
+      CuriosFabricConstants.LOG.debug(
+          "Bridged Trinkets break callback failed for {}", stack.getItem(), throwable);
+    }
+  }
+
+  @Override
+  public DropRule getDropRule(
+      SlotContext context, DamageSource source, boolean recentlyHit, ItemStack stack) {
+    TrinketSlotAccess access = access(context);
+    if (access == null || context.entity() == null) {
+      return DropRule.DEFAULT;
+    }
+    try {
+      return TrinketDropRules.toCurios(
+          TrinketsApi.getDropRule(stack, access, context.entity(), recentlyHit));
+    } catch (Throwable throwable) {
+      CuriosFabricConstants.LOG.debug(
+          "Bridged Trinkets drop callback failed for {}", stack.getItem(), throwable);
+      return DropRule.DEFAULT;
+    }
   }
 
   @Override
   public Multimap<Holder<Attribute>, AttributeModifier> getAttributeModifiers(
-      SlotContext slotContext, ResourceLocation id, ItemStack stack) {
-    Object result = call("getModifiers", stack, reference(slotContext, stack),
-        slotContext.entity(), id);
-    boolean client = slotContext.entity() != null && slotContext.entity().level() != null
-        && slotContext.entity().level().isClientSide();
-    Multimap<Holder<Attribute>, AttributeModifier> modifiers = convertModifiers(result, client);
-    modifiers.putAll(componentModifiers(stack, client));
-    return modifiers;
-  }
-
-  static Multimap<Holder<Attribute>, AttributeModifier> componentModifiers(
-      ItemStack stack, boolean client) {
+      SlotContext context, Identifier id, ItemStack stack) {
     Multimap<Holder<Attribute>, AttributeModifier> result = LinkedHashMultimap.create();
+    TrinketSlotAccess access = access(context);
+    boolean client = context.entity() != null && context.entity().level() != null
+        && context.entity().level().isClientSide();
+    String path = TrinketsCompat.trinketsPathOf(context.identifier(), client);
     TrinketsAttributeModifiersComponent component =
-        stack.get(TrinketsAttributeModifiersComponent.TYPE);
+        stack.get(TrinketDataComponents.ATTRIBUTE_MODIFIERS);
     if (component != null) {
-      for (TrinketsAttributeModifiersComponent.Entry entry : component.modifiers()) {
-        addModifier(result, entry.attribute(), entry.modifier(), client);
-      }
+      if (access != null) component.forEach(access, result::put);
+      else component.modifiers().stream()
+          .filter(entry -> entry.slot().isEmpty() || entry.slot().get().equals(path))
+          .forEach(entry -> result.put(entry.attribute(), entry.modifier()));
+    }
+    if (access != null && context.entity() != null) {
+      TrinketCallback.getCallback(stack).forEachTrinketModifier(
+          stack, access, context.entity(), id, result::put);
     }
     return result;
-  }
-
-  @SuppressWarnings("unchecked")
-  private static Multimap<Holder<Attribute>, AttributeModifier> convertModifiers(
-      Object raw, boolean client) {
-    Multimap<Holder<Attribute>, AttributeModifier> result = LinkedHashMultimap.create();
-    if (!(raw instanceof Multimap<?, ?> multimap)) {
-      return result;
-    }
-
-    for (Map.Entry<?, ?> entry : multimap.entries()) {
-      if (!(entry.getKey() instanceof Holder<?> holder)
-          || !(entry.getValue() instanceof AttributeModifier modifier)) {
-        continue;
-      }
-      addModifier(result, holder, modifier, client);
-    }
-    return result;
-  }
-
-  @SuppressWarnings("unchecked")
-  private static void addModifier(
-      Multimap<Holder<Attribute>, AttributeModifier> result,
-      Holder<?> holder,
-      AttributeModifier modifier,
-      boolean client) {
-    String trinketsSlot = slotAttribute(holder.value());
-    if (trinketsSlot == null) {
-      if (holder.value() instanceof Attribute attribute) {
-        result.put((Holder<Attribute>) holder, modifier);
-      }
-      return;
-    }
-
-    String curiosSlot = TrinketsCompat.curiosSlotOf(trinketsSlot, client);
-    if (curiosSlot == null && CuriosApi.getSlot(trinketsSlot, false).isPresent()) {
-      curiosSlot = trinketsSlot;
-    }
-    if (curiosSlot == null) {
-      CuriosFabricConstants.LOG.warn(
-          "Trinkets item requested a slot modifier for unknown path {}", trinketsSlot);
-      return;
-    }
-    result.put(SlotAttribute.getOrCreate(curiosSlot), modifier);
-  }
-
-  private static String slotAttribute(Object attribute) {
-    if (attribute == null || !attribute.getClass().getName()
-        .equals("dev.emi.trinkets.api.SlotAttributes$SlotEntityAttribute")) {
-      return null;
-    }
-    try {
-      Field field = attribute.getClass().getField("slot");
-      return (String) field.get(attribute);
-    } catch (ReflectiveOperationException exception) {
-      CuriosFabricConstants.LOG.debug("Could not read Trinkets slot modifier path", exception);
-      return null;
-    }
-  }
-
-  /** The real Trinkets slot reference of this slot, so hooks that inspect it keep working. */
-  private Object reference(SlotContext slotContext, ItemStack stack) {
-    return TrinketsApiFacade.slotReference(slotContext.identifier(), slotContext.index(),
-        slotContext.entity(), stack);
   }
 
   @Override
   public boolean hasCurioCapability(ItemStack stack) {
     return true;
+  }
+
+  private static TrinketSlotAccess access(SlotContext context) {
+    return context == null || context.entity() == null
+        ? null
+        : TrinketsRuntimeIntegration.slotAccess(
+            context.entity(), context.identifier(), context.index(), context.cosmetic());
   }
 }

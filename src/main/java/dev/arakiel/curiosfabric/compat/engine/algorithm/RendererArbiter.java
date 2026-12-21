@@ -1,6 +1,6 @@
 package dev.arakiel.curiosfabric.compat.engine.algorithm;
 
-import dev.arakiel.curiosfabric.api.type.SlotSource;
+import dev.arakiel.curiosfabric.common.slottype.SlotSource;
 import dev.arakiel.curiosfabric.compat.contribution.render.RendererDecision;
 import dev.arakiel.curiosfabric.compat.contribution.render.RendererQuery;
 import dev.arakiel.curiosfabric.compat.core.contract.CompatibilityBridge;

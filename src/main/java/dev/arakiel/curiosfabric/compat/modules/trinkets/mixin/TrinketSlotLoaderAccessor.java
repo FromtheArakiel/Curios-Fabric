@@ -2,11 +2,12 @@ package dev.arakiel.curiosfabric.compat.modules.trinkets.mixin;
 
 import java.util.Map;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.gen.Accessor;
+import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(targets = "dev.emi.trinkets.data.SlotLoader", remap = false)
+/** Reads Trinkets' loaded group definitions without exposing private implementation types. */
+@Mixin(targets = "eu.pb4.trinkets.impl.data.SlotLoader", remap = false)
 public interface TrinketSlotLoaderAccessor {
 
-  @Accessor(value = "slots", remap = false)
+  @Invoker("getSlots")
   Map<String, Object> curiosfabric$getLoadedSlots();
 }

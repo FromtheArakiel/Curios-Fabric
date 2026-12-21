@@ -4,9 +4,10 @@ import java.util.Map;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(targets = "dev.emi.trinkets.data.SlotLoader$GroupData", remap = false)
+/** Exposes one Trinkets group's raw slot-data map. */
+@Mixin(targets = "eu.pb4.trinkets.impl.data.SlotLoader$GroupData", remap = false)
 public interface TrinketGroupDataAccessor {
 
-  @Accessor(value = "slots", remap = false)
+  @Accessor("slots")
   Map<String, Object> curiosfabric$getSlots();
 }

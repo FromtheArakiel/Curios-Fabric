@@ -4,12 +4,12 @@ import dev.arakiel.curiosfabric.compat.core.contract.BridgeContext;
 import dev.arakiel.curiosfabric.compat.contribution.slot.SlotCandidate;
 import java.util.Collection;
 import java.util.Set;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /** Contributes tag graph edges; the coordinator performs the final merge. */
 public interface TagRelationContributor {
 
-  TagRelationSet relations(BridgeContext context, Collection<ResourceLocation> tagIds);
+  TagRelationSet relations(BridgeContext context, Collection<Identifier> tagIds);
 
-  Set<ResourceLocation> semanticTags(SlotCandidate candidate);
+  Set<Identifier> semanticTags(SlotCandidate candidate);
 }

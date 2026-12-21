@@ -2,210 +2,433 @@ package dev.arakiel.curiosfabric.compat.modules.trinkets.runtime;
 
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.CuriosApi;
-import dev.arakiel.curiosfabric.api.SlotResult;
 import dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler;
 import dev.arakiel.curiosfabric.api.type.inventory.ICurioStacksHandler;
 import dev.arakiel.curiosfabric.api.type.inventory.IDynamicStackHandler;
 import dev.arakiel.curiosfabric.compat.modules.trinkets.TrinketsCompat;
-import dev.arakiel.curiosfabric.compat.modules.trinkets.api.TrinketsApiFacade;
+import dev.arakiel.curiosfabric.compat.shared.detection.CompatTargets;
 import dev.arakiel.gemini.integration.GeminiIntegration;
-import dev.emi.trinkets.api.SlotReference;
-import dev.emi.trinkets.api.SlotType;
-import dev.emi.trinkets.api.TrinketComponent;
-import dev.emi.trinkets.api.TrinketEnums;
-import dev.emi.trinkets.api.TrinketInventory;
-import dev.emi.trinkets.api.TrinketsApi;
-import java.util.Collection;
+import eu.pb4.trinkets.api.SlotGroup;
+import eu.pb4.trinkets.api.TrinketAttachment;
+import eu.pb4.trinkets.api.TrinketInventory;
+import eu.pb4.trinkets.api.TrinketSlotAccess;
+import eu.pb4.trinkets.api.TrinketsApi;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Optional;
+import java.util.WeakHashMap;
+import java.util.function.BiConsumer;
+import java.util.function.BiPredicate;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
-import net.fabricmc.fabric.api.util.TriState;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.ItemStack;
 
-/** Strongly typed Trinkets runtime objects behind the optional compatibility boundary. */
+/** Strongly typed Trinkets 4 runtime views backed directly by Curios inventory handlers. */
 @GeminiIntegration("trinkets")
 public final class TrinketsRuntimeIntegration {
 
   private static volatile boolean active;
-  private static final Set<ResourceLocation> REGISTERED_PREDICATES =
-      ConcurrentHashMap.newKeySet();
+  private static final Map<LivingEntity, TrinketAttachment> ATTACHMENTS =
+      Collections.synchronizedMap(new WeakHashMap<>());
 
   public void apply() {
     active = true;
   }
 
-  @Nullable
-  public static SlotReference slotReference(
-      String curiosSlot, int index, @Nullable LivingEntity entity, ItemStack stack) {
-    if (!active || entity == null) {
-      return null;
-    }
-    TrinketComponent component = TrinketsApi.getTrinketComponent(entity).orElse(null);
-    if (component == null) {
-      return null;
-    }
-    boolean client = entity.level() != null && entity.level().isClientSide();
-    String path = TrinketsCompat.trinketsPathOf(curiosSlot, client);
-    SlotType slotType = path == null ? null : TrinketsCompat.apiSlotTypeForPath(path, client);
-    if (slotType == null) {
-      int separator = path == null ? -1 : path.indexOf('/');
-      String group = separator < 1 ? curiosSlot : path.substring(0, separator);
-      String name = separator < 1 ? curiosSlot : path.substring(separator + 1);
-      slotType = new SlotType(
-          group,
-          name,
-          0,
-          Math.max(1, index + 1),
-          ResourceLocation.fromNamespaceAndPath(
-              CuriosFabricConstants.MOD_ID, "slot/empty_curio_slot"),
-          Set.of(),
-          Set.of(),
-          Set.of(),
-          TrinketEnums.DropRule.DEFAULT);
-    } else {
-      slotType = withSize(slotType, Math.max(slotType.getAmount(), index + 1));
-    }
-    TrinketInventory inventory =
-        new TrinketInventory(slotType, component, ignored -> {
-        });
-    if (stack != null && !stack.isEmpty()) {
-      inventory.setItem(index, stack);
-    }
-    return new SlotReference(inventory, index);
+  public static boolean isAvailable() {
+    return active || CompatTargets.isTrinketsLoaded();
   }
 
-  /**
-   * Builds the live read view expected by Trinkets API consumers.
-   *
-   * <p>The Trinkets screen itself is disabled, but third-party mods legitimately read
-   * {@code getInventory()} to inspect worn items. A flat Curios inventory is exposed under the
-   * corresponding Trinkets group and slot names instead of returning a placeholder empty map.</p>
-   */
-  public static Map<String, Map<String, TrinketInventory>> inventoryView(
-      ICuriosItemHandler ours, TrinketComponent component) {
-    Map<String, Map<String, TrinketInventory>> result = new LinkedHashMap<>();
-    if (!active || ours == null || component == null || ours.getWearer() == null) {
+  public static void clearAttachments() {
+    ATTACHMENTS.clear();
+  }
+
+  public static TrinketAttachment attachment(LivingEntity entity) {
+    ICuriosItemHandler inventory = CuriosApi.getCuriosInventory(entity).orElse(null);
+    return attachment(entity, inventory);
+  }
+
+  public static TrinketAttachment attachment(
+      LivingEntity entity, @Nullable ICuriosItemHandler inventory) {
+    if (!isAvailable() || inventory == null) {
+      return new BridgedTrinketAttachment(entity, null);
+    }
+    return ATTACHMENTS.computeIfAbsent(entity,
+        ignored -> new BridgedTrinketAttachment(entity, inventory));
+  }
+
+  @Nullable
+  public static TrinketSlotAccess slotAccess(
+      LivingEntity entity, String curiosSlot, int index, boolean cosmetic) {
+    if (entity == null || !isAvailable()) {
+      return null;
+    }
+    boolean client = entity.level() != null
+        ? entity.level().isClientSide() : CuriosFabricConstants.IS_CLIENT;
+    String path = TrinketsCompat.trinketsPathOf(curiosSlot, client);
+    if (path == null) {
+      return null;
+    }
+    return attachment(entity).getSlotAccess(path, index, cosmetic);
+  }
+
+  private static final class BridgedTrinketAttachment implements TrinketAttachment {
+
+    private final LivingEntity entity;
+    private final boolean client;
+    private final Map<String, SlotGroup> groups;
+    private final Map<String, TrinketInventory> inventories;
+    private final Map<String, Map<String, TrinketInventory>> legacyInventory;
+
+    private BridgedTrinketAttachment(
+        LivingEntity entity, @Nullable ICuriosItemHandler handler) {
+      this.entity = entity;
+      this.client = entity.level() != null
+          ? entity.level().isClientSide() : CuriosFabricConstants.IS_CLIENT;
+      Map<String, SlotGroup> resolvedGroups =
+          new LinkedHashMap<>(TrinketsCompat.groupsFor(entity.getType(), this.client));
+      Map<String, TrinketInventory> resolvedInventories = new LinkedHashMap<>();
+      Map<String, Map<String, TrinketInventory>> legacy = new LinkedHashMap<>();
+
+      if (handler != null) {
+        handler.getCurios().forEach((identifier, stacks) -> {
+          String path = TrinketsCompat.trinketsPathOf(identifier, this.client);
+          if (path == null) {
+            return;
+          }
+          eu.pb4.trinkets.api.SlotType slotType =
+              TrinketsCompat.apiSlotTypeForPath(path, this.client);
+          if (slotType == null) {
+            return;
+          }
+          BridgedTrinketInventory inventory =
+              new BridgedTrinketInventory(this, slotType, stacks);
+          resolvedInventories.putIfAbsent(slotType.getId(), inventory);
+          int separator = path.indexOf('/');
+          if (separator > 0 && separator < path.length() - 1) {
+            legacy.computeIfAbsent(
+                    path.substring(0, separator), ignored -> new LinkedHashMap<>())
+                .put(path.substring(separator + 1), inventory);
+          }
+        });
+      }
+
+      this.groups = Collections.unmodifiableMap(resolvedGroups);
+      this.inventories = Collections.unmodifiableMap(resolvedInventories);
+      Map<String, Map<String, TrinketInventory>> frozenLegacy = new LinkedHashMap<>();
+      legacy.forEach((group, slots) ->
+          frozenLegacy.put(group, Collections.unmodifiableMap(slots)));
+      this.legacyInventory = Collections.unmodifiableMap(frozenLegacy);
+    }
+
+    @Override
+    public LivingEntity getEntity() {
+      return this.entity;
+    }
+
+    @Override
+    public Map<String, SlotGroup> getGroups() {
+      return this.groups;
+    }
+
+    @Override
+    public Map<String, Map<String, TrinketInventory>> getInventory() {
+      return this.legacyInventory;
+    }
+
+    @Override
+    public Map<String, TrinketInventory> getInventories() {
+      return this.inventories;
+    }
+
+    @Override
+    public TrinketInventory getInventory(String slotTypeId) {
+      return this.inventories.get(slotTypeId);
+    }
+
+    @Override
+    public TrinketSlotAccess getSlotAccess(
+        String slotTypeId, int index, boolean cosmetic) {
+      TrinketInventory inventory = getInventory(slotTypeId);
+      if (inventory == null) {
+        return null;
+      }
+      return cosmetic
+          ? inventory.getCosmeticSlotAccess(index)
+          : inventory.getSlotAccess(index);
+    }
+
+    @Override
+    public boolean isEquipped(Predicate<ItemStack> filter, boolean includeInactive) {
+      for (TrinketInventory inventory : this.inventories.values()) {
+        for (int index = 0; index < inventory.getContainerSize(); index++) {
+          ItemStack stack = inventory.getItem(index);
+          if (stack.isEmpty() || !filter.test(stack)) {
+            continue;
+          }
+          TrinketSlotAccess access = inventory.getSlotAccess(index);
+          if (access != null
+              && (!includeInactive
+                  || TrinketsApi.canApplyEffects(stack, access, this.entity))) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    @Override
+    public List<TrinketSlotAccess> equipped(
+        Predicate<ItemStack> filter, boolean includeInactive) {
+      List<TrinketSlotAccess> result = new ArrayList<>();
+      forEach((access, stack) -> {
+        if (!stack.isEmpty() && filter.test(stack)
+            && (!includeInactive
+                || TrinketsApi.canApplyEffects(stack, access, this.entity))) {
+          result.add(access);
+        }
+      });
       return result;
     }
-    boolean client = ours.getWearer().level() != null
-        && ours.getWearer().level().isClientSide();
-    for (Map.Entry<String, ICurioStacksHandler> entry : ours.getCurios().entrySet()) {
-      String identifier = entry.getKey();
-      String path = TrinketsCompat.trinketsPathOf(identifier, client);
-      if (path == null) {
-        continue;
+
+    @Override
+    public Optional<TrinketSlotAccess> findFirst(
+        Predicate<ItemStack> filter, boolean includeInactive) {
+      for (TrinketInventory inventory : this.inventories.values()) {
+        for (int index = 0; index < inventory.getContainerSize(); index++) {
+          ItemStack stack = inventory.getItem(index);
+          if (stack.isEmpty() || !filter.test(stack)) {
+            continue;
+          }
+          TrinketSlotAccess access = inventory.getSlotAccess(index);
+          if (access != null
+              && (!includeInactive
+                  || TrinketsApi.canApplyEffects(stack, access, this.entity))) {
+            return Optional.of(access);
+          }
+        }
       }
-      SlotType slotType = TrinketsCompat.apiSlotTypeForPath(path, client);
-      if (slotType == null) {
-        continue;
-      }
-      ICurioStacksHandler stacksHandler = entry.getValue();
-      IDynamicStackHandler stacks = stacksHandler.getStacks();
-      int separator = path.indexOf('/');
-      String group = path.substring(0, separator);
-      String name = path.substring(separator + 1);
-      int size = Math.max(1, stacks.getSlots());
-      slotType = withSize(slotType, size);
-      TrinketInventory inventory =
-          new BridgedTrinketInventory(slotType, component, stacksHandler);
-      result.computeIfAbsent(group, ignored -> new LinkedHashMap<>()).put(name, inventory);
+      return Optional.empty();
     }
-    return result;
+
+    @Override
+    public void forEach(BiConsumer<TrinketSlotAccess, ItemStack> consumer) {
+      for (TrinketInventory inventory : this.inventories.values()) {
+        for (int index = 0; index < inventory.getContainerSize(); index++) {
+          TrinketSlotAccess access = inventory.getSlotAccess(index);
+          if (access != null) {
+            consumer.accept(access, inventory.getItem(index));
+          }
+        }
+      }
+    }
+
+    @Override
+    public void forEachWhileTrue(
+        BiPredicate<TrinketSlotAccess, ItemStack> consumer) {
+      for (TrinketInventory inventory : this.inventories.values()) {
+        for (int index = 0; index < inventory.getContainerSize(); index++) {
+          TrinketSlotAccess access = inventory.getSlotAccess(index);
+          if (access == null || !consumer.test(access, inventory.getItem(index))) {
+            return;
+          }
+        }
+      }
+    }
+
+    @Override
+    public void forEach(Consumer<TrinketSlotAccess> consumer) {
+      forEach((access, ignored) -> consumer.accept(access));
+    }
+
+    @Override
+    public void forEachWhileTrue(Predicate<TrinketSlotAccess> consumer) {
+      forEachWhileTrue((access, ignored) -> consumer.test(access));
+    }
+
+    @Override
+    public boolean canApplyEffects(ItemStack stack, TrinketSlotAccess access) {
+      return TrinketsApi.canApplyEffects(stack, access, this.entity);
+    }
+
+    @Override
+    public void forEachVisible(BiConsumer<TrinketSlotAccess, ItemStack> consumer) {
+      forEach((access, stack) -> {
+        if (access.isVisible()) {
+          consumer.accept(access, stack);
+        }
+      });
+    }
+
+    @Override
+    public void forEachDroppable(
+        BiConsumer<TrinketSlotAccess, ItemStack> consumer, boolean includeKept) {
+      forEach((access, stack) -> {
+        if (stack.isEmpty()) {
+          return;
+        }
+        if (!includeKept && TrinketsApi.getDropRule(
+            stack, access, this.entity, false)
+            == eu.pb4.trinkets.api.TrinketDropRule.KEEP) {
+          return;
+        }
+        consumer.accept(access, stack);
+      });
+    }
+
+    @Override
+    public void forEachDroppable(BiConsumer<TrinketSlotAccess, ItemStack> consumer) {
+      forEachDroppable(consumer, false);
+    }
+
+    @Override
+    public List<Tuple<TrinketSlotAccess, ItemStack>> getEquipped(
+        Predicate<ItemStack> filter, boolean includeInactive) {
+      List<Tuple<TrinketSlotAccess, ItemStack>> result = new ArrayList<>();
+      forEach((access, stack) -> {
+        if (!stack.isEmpty() && filter.test(stack)
+            && (!includeInactive
+                || TrinketsApi.canApplyEffects(stack, access, this.entity))) {
+          result.add(new Tuple<>(access, stack));
+        }
+      });
+      return result;
+    }
   }
 
-  private static SlotType withSize(SlotType source, int size) {
-    if (source.getAmount() == size) {
-      return source;
-    }
-    return new SlotType(
-        source.getGroup(),
-        source.getName(),
-        source.getOrder(),
-        size,
-        source.getIcon(),
-        source.getQuickMovePredicates(),
-        source.getValidatorPredicates(),
-        source.getTooltipPredicates(),
-        source.getDropRule());
-  }
+  private static final class BridgedTrinketInventory implements TrinketInventory {
 
-  /**
-   * Registers Curios predicate delegates for custom Trinkets slot predicates.
-   *
-   * <p>Trinkets exposes arbitrary predicate ids in slot JSON and mod registration. Mapping only
-   * the four built-in ids to Curios tags silently accepts or rejects the wrong items.</p>
-   */
-  public static void registerPredicates(Iterable<ResourceLocation> predicates) {
-    for (ResourceLocation id : predicates) {
-      if (REGISTERED_PREDICATES.contains(id)) {
-        continue;
-      }
-      if (TrinketsApi.getTrinketPredicate(id).isEmpty()) {
-        continue;
-      }
-      REGISTERED_PREDICATES.add(id);
-      CuriosApi.registerCurioPredicate(id, result -> evaluatePredicate(id, result));
-    }
-  }
-
-  private static boolean evaluatePredicate(ResourceLocation id, SlotResult result) {
-    var predicate = TrinketsApi.getTrinketPredicate(id).orElse(null);
-    if (predicate == null || result.slotContext().entity() == null) {
-      return false;
-    }
-    Object raw = TrinketsApiFacade.slotReference(
-        result.slotContext().identifier(),
-        result.slotContext().index(),
-        result.slotContext().entity(),
-        result.stack());
-    if (!(raw instanceof SlotReference reference)) {
-      return false;
-    }
-    try {
-      TriState state = predicate.apply(result.stack(), reference,
-          result.slotContext().entity());
-      return state.get();
-    } catch (Throwable throwable) {
-      CuriosFabricConstants.LOG.debug(
-          "Bridged Trinkets slot predicate {} failed", id, throwable);
-      return false;
-    }
-  }
-
-  /**
-   * Writable Trinkets inventory view backed directly by a Curios stack handler.
-   *
-   * <p>Returning a filled copy made reads look correct while replacing a stack through the
-   * Trinkets API silently did nothing. Container writes must travel through the Curios handler so
-   * normal change detection, synchronization and lifecycle hooks remain authoritative.</p>
-   */
-  private static final class BridgedTrinketInventory extends TrinketInventory {
-
-    private final IDynamicStackHandler stacks;
+    private final BridgedTrinketAttachment attachment;
+    private final eu.pb4.trinkets.api.SlotType slotType;
     private final ICurioStacksHandler handler;
+    private final IDynamicStackHandler stacks;
+    private final IDynamicStackHandler cosmetics;
 
     private BridgedTrinketInventory(
-        SlotType slotType, TrinketComponent component, ICurioStacksHandler handler) {
-      super(slotType, component, ignored -> {
-      });
+        BridgedTrinketAttachment attachment,
+        eu.pb4.trinkets.api.SlotType slotType,
+        ICurioStacksHandler handler) {
+      this.attachment = attachment;
+      this.slotType = slotType;
       this.handler = handler;
       this.stacks = handler.getStacks();
+      this.cosmetics = handler.getCosmeticStacks();
+    }
+
+    @Override
+    public eu.pb4.trinkets.api.SlotType slotType() {
+      return this.slotType;
+    }
+
+    @Override
+    public TrinketSlotAccess getSlotAccess(int index) {
+      return isValidSlot(index)
+          ? new TrinketSlotAccess(this, index, false) : null;
+    }
+
+    @Override
+    public TrinketSlotAccess getOrCreateSlotAccess(int index) {
+      return new TrinketSlotAccess(this, index, false);
+    }
+
+    @Override
+    public TrinketSlotAccess getCosmeticSlotAccess(int index) {
+      return hasCosmeticItems() && isValidSlot(index)
+          ? new TrinketSlotAccess(this, index, true) : null;
+    }
+
+    @Override
+    public TrinketSlotAccess getOrCreateCosmeticSlotAccess(int index) {
+      return new TrinketSlotAccess(this, index, true);
+    }
+
+    @Override
+    public ItemStack getCosmeticItem(int index) {
+      return isValidCosmeticSlot(index)
+          ? this.cosmetics.getStackInSlot(index) : ItemStack.EMPTY;
+    }
+
+    @Override
+    public boolean setCosmeticItem(int index, ItemStack stack) {
+      if (!this.handler.hasCosmetic() || index < 0 || index >= this.cosmetics.getSlots()) {
+        return false;
+      }
+      this.cosmetics.setStackInSlot(index, stack);
+      return true;
+    }
+
+    @Override
+    public boolean hasCosmeticItems() {
+      return this.handler.hasCosmetic() && this.cosmetics.getSlots() > 0;
+    }
+
+    @Override
+    public boolean isValidSlot(int index) {
+      return index >= 0 && index < this.stacks.getSlots();
+    }
+
+    private boolean isValidCosmeticSlot(int index) {
+      return this.handler.hasCosmetic()
+          && index >= 0 && index < this.cosmetics.getSlots();
+    }
+
+    @Override
+    public TrinketAttachment getAttachment() {
+      return this.attachment;
+    }
+
+    @Override
+    public boolean isVisible(int index) {
+      return this.handler.isVisible()
+          && index >= 0
+          && index < this.handler.getRenders().size()
+          && this.handler.getRenders().get(index);
+    }
+
+    @Override
+    public void updateSlotCount() {
+    }
+
+    @Override
+    public void addSlotCountModifier(AttributeModifier modifier) {
+      this.handler.addTransientModifier(modifier);
+    }
+
+    @Override
+    public void removeSlotCountModifier(Identifier id) {
+      this.handler.removeModifier(id);
+    }
+
+    @Override
+    public AttributeModifier getSlotCountModifier(Identifier id) {
+      return this.handler.getModifiers().get(id);
+    }
+
+    @Override
+    public void copyFrom(TrinketInventory other) {
+      int count = Math.min(getContainerSize(), other.getContainerSize());
+      for (int index = 0; index < count; index++) {
+        setItem(index, other.getItem(index).copy());
+      }
     }
 
     @Override
     public int getContainerSize() {
-      return stacks.getSlots();
+      return this.stacks.getSlots();
     }
 
     @Override
     public boolean isEmpty() {
-      for (int index = 0; index < stacks.getSlots(); index++) {
-        if (!stacks.getStackInSlot(index).isEmpty()) {
+      for (int index = 0; index < this.stacks.getSlots(); index++) {
+        if (!this.stacks.getStackInSlot(index).isEmpty()) {
           return false;
         }
       }
@@ -213,29 +436,38 @@ public final class TrinketsRuntimeIntegration {
     }
 
     @Override
-    public ItemStack getItem(int slot) {
-      return stacks.getStackInSlot(slot);
+    public ItemStack getItem(int index) {
+      return isValidSlot(index)
+          ? this.stacks.getStackInSlot(index) : ItemStack.EMPTY;
     }
 
     @Override
-    public ItemStack removeItem(int slot, int amount) {
-      return stacks.extractItem(slot, amount, false);
+    public ItemStack removeItem(int index, int amount) {
+      return isValidSlot(index)
+          ? this.stacks.extractItem(index, amount, false) : ItemStack.EMPTY;
     }
 
     @Override
-    public ItemStack removeItemNoUpdate(int slot) {
-      ItemStack stack = stacks.getStackInSlot(slot);
-      return stack.isEmpty() ? ItemStack.EMPTY : stacks.extractItem(slot, stack.getCount(), false);
+    public ItemStack removeItemNoUpdate(int index) {
+      if (!isValidSlot(index)) {
+        return ItemStack.EMPTY;
+      }
+      ItemStack stack = this.stacks.getStackInSlot(index);
+      return stack.isEmpty()
+          ? ItemStack.EMPTY
+          : this.stacks.extractItem(index, stack.getCount(), false);
     }
 
     @Override
-    public void setItem(int slot, ItemStack stack) {
-      stacks.setStackInSlot(slot, stack);
+    public void setItem(int index, ItemStack stack) {
+      if (isValidSlot(index)) {
+        this.stacks.setStackInSlot(index, stack);
+      }
     }
 
     @Override
     public int getMaxStackSize() {
-      return 1;
+      return Math.max(1, this.slotType.maxStackSize());
     }
 
     @Override
@@ -243,39 +475,20 @@ public final class TrinketsRuntimeIntegration {
     }
 
     @Override
-    public Map<ResourceLocation, AttributeModifier> getModifiers() {
-      return handler.getModifiers();
+    public boolean stillValid(net.minecraft.world.entity.player.Player player) {
+      return player == this.attachment.getEntity();
     }
 
     @Override
-    public Collection<AttributeModifier> getModifiersByOperation(
-        AttributeModifier.Operation operation) {
-      return handler.getModifiersByOperation(operation);
-    }
-
-    @Override
-    public void addModifier(AttributeModifier modifier) {
-      handler.addTransientModifier(modifier);
-    }
-
-    @Override
-    public void addPersistentModifier(AttributeModifier modifier) {
-      handler.addPermanentModifier(modifier);
-    }
-
-    @Override
-    public void removeModifier(ResourceLocation id) {
-      handler.removeModifier(id);
-    }
-
-    @Override
-    public void clearModifiers() {
-      handler.clearModifiers();
-    }
-
-    @Override
-    public void clearCachedModifiers() {
-      handler.clearCachedModifiers();
+    public void clearContent() {
+      for (int index = 0; index < this.stacks.getSlots(); index++) {
+        this.stacks.setStackInSlot(index, ItemStack.EMPTY);
+      }
+      if (this.handler.hasCosmetic()) {
+        for (int index = 0; index < this.cosmetics.getSlots(); index++) {
+          this.cosmetics.setStackInSlot(index, ItemStack.EMPTY);
+        }
+      }
     }
   }
 }
