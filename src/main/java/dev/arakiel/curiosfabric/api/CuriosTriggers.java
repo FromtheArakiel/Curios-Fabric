@@ -2,11 +2,10 @@ package dev.arakiel.curiosfabric.api;
 
 import javax.annotation.Nonnull;
 import net.minecraft.advancements.CriterionTriggerInstance;
-import net.minecraft.advancements.critereon.AbstractCriterionTriggerInstance;
 import net.minecraft.advancements.critereon.ContextAwarePredicate;
 import net.minecraft.advancements.critereon.ItemPredicate;
 import net.minecraft.advancements.critereon.LocationPredicate;
-import net.minecraft.resources.ResourceLocation;
+import dev.arakiel.curiosfabric.common.util.EquipCurioTrigger;
 
 public final class CuriosTriggers {
 
@@ -21,21 +20,14 @@ public final class CuriosTriggers {
   @Deprecated
   @Nonnull
   public static CriterionTriggerInstance equip(ItemPredicate.Builder itemPredicate) {
-    return new EmptyInstance();
+    return equip().withItem(itemPredicate).build();
   }
 
   @Deprecated
   @Nonnull
   public static CriterionTriggerInstance equipAtLocation(
       ItemPredicate.Builder itemPredicate, LocationPredicate.Builder locationPredicate) {
-    return new EmptyInstance();
-  }
-
-  private static final class EmptyInstance extends AbstractCriterionTriggerInstance {
-
-    private EmptyInstance() {
-      super(new ResourceLocation(CuriosApi.MODID, "empty"), ContextAwarePredicate.ANY);
-    }
+    return equip().withItem(itemPredicate).withLocation(locationPredicate).build();
   }
 
   public static final class EquipBuilder {
@@ -63,7 +55,13 @@ public final class CuriosTriggers {
     }
 
     public CriterionTriggerInstance build() {
-      return new EmptyInstance();
+      return new EquipCurioTrigger.Instance(
+          ContextAwarePredicate.ANY,
+          this.itemPredicate == null ? ItemPredicate.ANY : this.itemPredicate.build(),
+          this.locationPredicate == null
+              ? LocationPredicate.ANY
+              : this.locationPredicate.build(),
+          this.slotPredicate == null ? SlotPredicate.ANY : this.slotPredicate.build());
     }
   }
 }

@@ -13,7 +13,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
@@ -22,18 +21,14 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.Tuple;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -58,27 +53,22 @@ import dev.arakiel.curiosfabric.api.event.CurioDropsEvent;
 import dev.arakiel.curiosfabric.api.event.CurioUnequipEvent;
 import dev.arakiel.curiosfabric.common.event.CuriosEventBus;
 import dev.arakiel.curiosfabric.api.event.DropRulesEvent;
-import dev.arakiel.curiosfabric.api.type.ICuriosMenu;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
 import dev.arakiel.curiosfabric.api.type.capability.ICurio;
 import dev.arakiel.curiosfabric.api.type.capability.ICurio.DropRule;
-import dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler;
 import dev.arakiel.curiosfabric.api.type.inventory.ICurioStacksHandler;
 import dev.arakiel.curiosfabric.api.type.inventory.IDynamicStackHandler;
 import dev.arakiel.curiosfabric.common.CuriosFabricConfig;
 import dev.arakiel.curiosfabric.common.CuriosFabricRegistry;
-import dev.arakiel.curiosfabric.common.data.CuriosEntityManager;
-import dev.arakiel.curiosfabric.common.data.CuriosSlotManager;
 import dev.arakiel.curiosfabric.common.inventory.CurioEquipTargeting;
 import dev.arakiel.curiosfabric.common.inventory.InventoryOperationPolicy;
 import dev.arakiel.curiosfabric.common.inventory.container.CuriosContainer;
 import dev.arakiel.curiosfabric.common.network.NetworkHandler;
-import dev.arakiel.curiosfabric.common.network.server.SPacketSetIcons;
 import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncCurios;
-import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncData;
 import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncModifiers;
 import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncStack;
 import dev.arakiel.curiosfabric.common.network.server.sync.SPacketSyncStack.HandlerType;
+import dev.arakiel.curiosfabric.common.runtime.CuriosSyncService;
 import dev.arakiel.curiosfabric.mixin.CuriosUtilMixinHooks;
 import dev.arakiel.gemini.event.GeminiEvents;
 import dev.arakiel.gemini.event.entity.player.PlayerXpPickupEvent;
@@ -97,9 +87,6 @@ import dev.arakiel.gemini.event.server.ServerTickEvent;
 public class CuriosFabricEventHandler {
 
   public static boolean dirtyTags = false;
-  private static final int MAX_SYNC_ATTEMPTS = 200;
-  private static final Map<UUID, Integer> PENDING_SYNC = new ConcurrentHashMap<>();
-
   private CuriosFabricEventHandler() {
   }
 
@@ -110,8 +97,9 @@ public class CuriosFabricEventHandler {
         queueSync(player);
       }
     });
-    GeminiEvents.listen(PlayerLoggedOutEvent.class,
-        event -> PENDING_SYNC.remove(event.getPlayer().getUUID()));
+    GeminiEvents.listen(
+        PlayerLoggedOutEvent.class,
+        event -> CuriosSyncService.forget(event.getPlayer().getUUID()));
     GeminiEvents.listen(PlayerXpPickupEvent.class, CuriosFabricEventHandler::mendingPickup);
     GeminiEvents.listen(ServerTickEvent.class, event -> {
       if (event.getPhase() == ServerTickEvent.Phase.POST) {
@@ -212,8 +200,7 @@ public class CuriosFabricEventHandler {
   }
 
   private static void queueSync(ServerPlayer player) {
-    PENDING_SYNC.putIfAbsent(player.getUUID(), 0);
-    syncPlayer(player);
+    CuriosSyncService.queue(player);
   }
 
   private static void reloadPlayerInventory(ServerPlayer player) {
@@ -223,90 +210,18 @@ public class CuriosFabricEventHandler {
     });
   }
 
-  /** Sends the slot/entity data, the equipped curios and the icons to a player. */
-  private static boolean syncPlayer(ServerPlayer player) {
-
-    try {
-      boolean sent = syncPlayerUnchecked(player);
-      if (sent) {
-        PENDING_SYNC.remove(player.getUUID());
-      }
-      return sent;
-    } catch (Throwable throwable) {
-      CuriosFabricConstants.LOG.warn("Failed to sync the curios inventory to {}",
-          player.getScoreboardName(), throwable);
-      return false;
-    }
-  }
-
   /** Re-syncs a player immediately before opening a menu that contains dynamic curio slots. */
   public static boolean syncBeforeOpen(ServerPlayer player) {
-    return syncPlayer(player);
+    return CuriosSyncService.syncBeforeOpen(player);
   }
 
-  /** Runs {@link #syncPlayer(ServerPlayer)} on the next server tick. */
+  /** Runs client synchronization on the next server tick. */
   private static void deferSync(ServerPlayer player) {
-    net.minecraft.server.MinecraftServer server = player.getServer();
-
-    if (server != null) {
-      PENDING_SYNC.putIfAbsent(player.getUUID(), 0);
-      server.execute(() -> syncPlayer(player));
-    }
-  }
-
-  private static boolean syncPlayerUnchecked(ServerPlayer player) {
-    List<Object> payloads = new ArrayList<>();
-    payloads.add(
-        new SPacketSyncData(CuriosSlotManager.getSyncPacket(),
-            CuriosEntityManager.getSyncPacket()));
-    CuriosApi.getCuriosInventory(player)
-        .ifPresent(
-            handler -> {
-              // A freshly created entity never had its slot structure built, because the capability
-              // is only initialised while it deserialises something. Without this the very first
-              // join of a new world sent an empty map to the client, which discarded every curio
-              // slot and made the panel unusable until the world was left and entered again.
-              if (handler.getCurios().isEmpty()) {
-                handler.reset();
-              }
-              payloads.add(new SPacketSyncCurios(player.getId(), handler.getCurios()));
-
-              if (player.containerMenu instanceof ICuriosMenu curiosContainer) {
-                curiosContainer.resetSlots();
-              }
-            });
-    payloads.add(createIcons(player));
-    return NetworkHandler.sendBundle(player, payloads);
-  }
-
-  private static SPacketSetIcons createIcons(ServerPlayer player) {
-    Collection<ISlotType> slotTypes = CuriosApi.getPlayerSlots(player).values();
-    Map<String, ResourceLocation> icons = new HashMap<>();
-    slotTypes.forEach(type -> icons.put(type.getIdentifier(), type.getIcon()));
-    return new SPacketSetIcons(icons);
+    CuriosSyncService.defer(player);
   }
 
   private static void retryPendingSync(net.minecraft.server.MinecraftServer server) {
-    if (PENDING_SYNC.isEmpty()) {
-      return;
-    }
-    for (UUID playerId : PENDING_SYNC.keySet()) {
-      ServerPlayer player = server.getPlayerList().getPlayer(playerId);
-      if (player == null) {
-        PENDING_SYNC.remove(playerId);
-        continue;
-      }
-      if (syncPlayer(player)) {
-        continue;
-      }
-      int attempts = PENDING_SYNC.merge(playerId, 1, Integer::sum);
-      if (attempts >= MAX_SYNC_ATTEMPTS) {
-        PENDING_SYNC.remove(playerId);
-        CuriosFabricConstants.LOG.warn(
-            "Gave up syncing curios to {} after {} Gemini handshake attempts",
-            player.getScoreboardName(), attempts);
-      }
-    }
+    CuriosSyncService.retry(server);
   }
 
   private static void mendingPickup(PlayerXpPickupEvent event) {

@@ -15,7 +15,6 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -28,7 +27,6 @@ import org.apache.commons.lang3.EnumUtils;
 import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.api.SlotAttribute;
 import dev.arakiel.curiosfabric.api.SlotContext;
-import dev.arakiel.curiosfabric.api.event.CurioChangeEvent;
 import dev.arakiel.curiosfabric.common.event.CuriosEventBus;
 import dev.arakiel.curiosfabric.api.event.SlotModifiersUpdatedEvent;
 import dev.arakiel.curiosfabric.api.type.ICuriosMenu;
@@ -36,7 +34,6 @@ import dev.arakiel.curiosfabric.api.type.capability.ICurio;
 import dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler;
 import dev.arakiel.curiosfabric.api.type.inventory.ICurioStacksHandler;
 import dev.arakiel.curiosfabric.api.type.inventory.IDynamicStackHandler;
-import dev.arakiel.curiosfabric.common.CuriosFabricRegistry;
 
 public class CurioStacksHandler implements ICurioStacksHandler {
 

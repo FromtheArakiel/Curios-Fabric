@@ -47,7 +47,7 @@ public class EquipCurioTrigger extends SimpleCriterionTrigger<EquipCurioTrigger.
                                                    @Nonnull DeserializationContext conditions) {
     return new EquipCurioTrigger.Instance(playerPred, ItemPredicate.fromJson(json.get("item")),
         LocationPredicate.fromJson(json.get("location")),
-        SlotPredicate.fromJson(json.get("curios:slot")));
+        SlotPredicate.fromJson(json.get("curiosfabric:slot")));
   }
 
   public void trigger(ServerPlayer player, ItemStack stack, ServerLevel world, double x,
@@ -80,7 +80,7 @@ public class EquipCurioTrigger extends SimpleCriterionTrigger<EquipCurioTrigger.
       JsonObject jsonobject = super.serializeToJson(pContext);
       jsonobject.add("location", this.location.serializeToJson());
       jsonobject.add("item", this.item.serializeToJson());
-      jsonobject.add("curios:slot", this.slot.serializeToJson());
+      jsonobject.add("curiosfabric:slot", this.slot.serializeToJson());
       return jsonobject;
     }
 

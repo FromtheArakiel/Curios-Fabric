@@ -37,7 +37,7 @@ public class SlotPredicate {
     if (json == null || json.isJsonNull()) {
       return ANY;
     }
-    JsonObject object = GsonHelper.convertToJsonObject(json, "curios:slot");
+    JsonObject object = GsonHelper.convertToJsonObject(json, "curiosfabric:slot");
     MinMaxBounds.Ints indices = MinMaxBounds.Ints.fromJson(object.get("index"));
     JsonArray slots = GsonHelper.getAsJsonArray(object, "slots", new JsonArray());
     ImmutableSet.Builder<String> identifiers = ImmutableSet.builder();

@@ -39,7 +39,6 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.common.slottype.SlotMetadata;
 import dev.arakiel.curiosfabric.api.type.inventory.ICurioStacksHandler;
@@ -71,20 +70,6 @@ public class CuriosFabricCommand {
     LiteralArgumentBuilder<CommandSourceStack> curiosFabricCommand =
         Commands.literal(COMMAND_NAME)
         .requires(player -> player.hasPermission(2));
-
-//    curiosFabricCommand.then(Commands.literal("debug1").executes(context -> {
-//      ServerPlayer serverPlayer = context.getSource().getPlayer();
-//      CuriosApi.getCuriosInventory(serverPlayer).ifPresent(inventory -> {
-//        inventory.setSlotActive("necklace", 0, !inventory.isSlotActive("necklace", 0));
-//        CuriosFabricConstants.LOG.info(String.valueOf(
-//            inventory.findFirstCurio(stack -> stack.is(CuriosTags.NECKLACE)).isPresent()));
-//        CuriosFabricConstants.LOG.info(String.valueOf(
-//            CuriosApi.getCuriosHelper().findFirstCurio(serverPlayer, stack -> stack.is(CuriosTags.NECKLACE)).isPresent()));
-//        CuriosFabricConstants.LOG.info(String.valueOf(
-//            CuriosApi.getCuriosHelper().findEquippedCurio(stack -> stack.is(CuriosTags.NECKLACE), serverPlayer).isPresent()));
-//      });
-//      return Command.SINGLE_SUCCESS;
-//    }));
 
     curiosFabricCommand.then(Commands.literal("list").executes(context -> {
       List<String> ordered = SlotOrdering.order(CuriosSlotManager.SERVER.getSlots().values()).stream()

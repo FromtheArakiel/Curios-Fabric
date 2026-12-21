@@ -3,8 +3,8 @@ package dev.arakiel.curiosfabric.client;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
-import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.api.type.util.IIconHelper;
+import dev.arakiel.curiosfabric.CuriosFabricConstants;
 
 public class IconHelper implements IIconHelper {
 
@@ -23,6 +23,6 @@ public class IconHelper implements IIconHelper {
   @Override
   public ResourceLocation getIcon(String identifier) {
     return idToIcon.getOrDefault(identifier,
-        new ResourceLocation(CuriosApi.MODID, "slot/empty_curio_slot"));
+        new ResourceLocation(CuriosFabricConstants.MOD_ID, "slot/empty_curio_slot"));
   }
 }
