@@ -53,6 +53,21 @@ public interface ICurioRenderer {
     return CuriosRendererRegistry.getRenderer(item).orElse(null);
   }
 
+  @Deprecated
+  default <S extends LivingEntityRenderState, M extends EntityModel<? super S>> void render(
+      ItemStack stack,
+      SlotContext slotContext,
+      PoseStack poseStack,
+      MultiBufferSource renderTypeBuffer,
+      int light,
+      S renderState,
+      RenderLayerParent<S, M> renderLayerParent,
+      EntityRendererProvider.Context context,
+      float yRotation,
+      float xRotation
+  ) {
+  }
+
   default <S extends LivingEntityRenderState, M extends EntityModel<? super S>> void render(
       ItemStack stack,
       SlotContext slotContext,
@@ -65,6 +80,17 @@ public interface ICurioRenderer {
       float partialTick,
       float ageInTicks
   ) {
+    this.render(
+        stack,
+        slotContext,
+        poseStack,
+        Minecraft.getInstance().renderBuffers().bufferSource(),
+        light,
+        renderState,
+        renderLayerParent,
+        context,
+        partialTick,
+        ageInTicks);
   }
 
   default void renderFirstPersonHand(

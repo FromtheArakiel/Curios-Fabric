@@ -15,7 +15,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
 import dev.arakiel.curiosfabric.api.common.DropRule;
 import dev.arakiel.curiosfabric.api.type.data.ISlotData;
@@ -64,12 +63,6 @@ public class SlotData implements ISlotData {
   @Override
   public SlotData operation(String operation) {
     this.operation = operation;
-    return this;
-  }
-
-  @Override
-  public SlotData operation(AttributeModifier.Operation operation) {
-    this.operation = operation == AttributeModifier.Operation.ADD_VALUE ? "ADD" : "SET";
     return this;
   }
 

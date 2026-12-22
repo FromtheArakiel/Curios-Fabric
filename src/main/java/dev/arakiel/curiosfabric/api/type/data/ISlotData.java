@@ -13,7 +13,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditions;
 import dev.arakiel.curiosfabric.api.common.DropRule;
@@ -28,11 +27,6 @@ public interface ISlotData {
   ISlotData size(int size);
 
   ISlotData operation(String operation);
-
-  default ISlotData operation(AttributeModifier.Operation operation) {
-    return this.operation(
-        operation == AttributeModifier.Operation.ADD_VALUE ? "ADD" : "SET");
-  }
 
   ISlotData useNativeGui(boolean useNativeGui);
 
