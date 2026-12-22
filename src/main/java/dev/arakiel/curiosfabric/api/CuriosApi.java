@@ -8,6 +8,7 @@ import java.util.function.Predicate;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -88,7 +89,7 @@ public final class CuriosApi {
   }
 
   public static Map<String, ISlotType> getPlayerSlots(boolean isClient) {
-    return getEntitySlots(EntityType.PLAYER, isClient);
+    return getEntitySlots(EntityTypes.PLAYER, isClient);
   }
 
   public static Map<String, ISlotType> getPlayerSlots(Player player) {

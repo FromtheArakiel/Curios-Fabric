@@ -32,6 +32,7 @@ import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import java.util.List;
 import net.fabricmc.fabric.api.resource.v1.reloader.SimpleReloadListener;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
@@ -147,7 +148,7 @@ public class CuriosEntityManager extends SimpleReloadListener<Void> {
           .ifPresentOrElse(slot -> configSlots.put(slot.getIdentifier(), slot),
               () -> CuriosFabricConstants.LOG.error("{} is not a registered slot type!", configSlot));
     }
-    map.computeIfAbsent(EntityType.PLAYER, (k) -> ImmutableMap.builder()).putAll(configSlots);
+    map.computeIfAbsent(EntityTypes.PLAYER, (k) -> ImmutableMap.builder()).putAll(configSlots);
     this.entitySlots = map.entrySet().stream().collect(
         ImmutableMap.toImmutableMap(Map.Entry::getKey,
             (entry) -> entry.getValue().buildKeepingLast()));

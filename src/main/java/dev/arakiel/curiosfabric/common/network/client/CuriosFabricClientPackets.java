@@ -77,7 +77,7 @@ public class CuriosFabricClientPackets {
   public static void handle(final SPacketPage data) {
     Minecraft mc = Minecraft.getInstance();
     LocalPlayer clientPlayer = mc.player;
-    Screen screen = mc.screen;
+    Screen screen = mc.gui.screen();
 
     if (clientPlayer != null) {
       AbstractContainerMenu container = clientPlayer.containerMenu;
@@ -181,11 +181,11 @@ public class CuriosFabricClientPackets {
                     }
 
                     if (localPlayer.containerMenu instanceof CuriosTabMenu
-                        && mc.screen instanceof CuriosTabScreen screen) {
+                        && mc.gui.screen() instanceof CuriosTabScreen screen) {
                       screen.syncLayout();
                     }
 
-                    if (mc.screen instanceof CuriosScreen screen) {
+                    if (mc.gui.screen() instanceof CuriosScreen screen) {
                       screen.updateRenderButtons();
                     }
                   }

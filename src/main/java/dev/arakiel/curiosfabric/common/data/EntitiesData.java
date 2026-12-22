@@ -17,6 +17,7 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
 import dev.arakiel.curiosfabric.api.CuriosSlotTypes;
 import dev.arakiel.curiosfabric.api.type.data.IEntitiesData;
@@ -41,7 +42,7 @@ public class EntitiesData implements IEntitiesData {
 
   @Override
   public EntitiesData addPlayer() {
-    return this.addEntities(EntityType.PLAYER);
+    return this.addEntities(EntityTypes.PLAYER);
   }
 
   @Override

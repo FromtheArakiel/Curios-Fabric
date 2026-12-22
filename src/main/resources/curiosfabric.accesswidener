@@ -17,9 +17,6 @@ accessible	field	net/minecraft/world/inventory/AbstractContainerMenu	containerId
 mutable	field	net/minecraft/world/inventory/AbstractContainerMenu	menuType	Lnet/minecraft/world/inventory/MenuType;
 mutable	field	net/minecraft/world/inventory/AbstractContainerMenu	containerId	I
 
-accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	clickedSlot	Lnet/minecraft/world/inventory/Slot;
-accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	isSplittingStack	Z
-accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	draggingItem	Lnet/minecraft/world/item/ItemStack;
 accessible	field	net/minecraft/client/gui/screens/inventory/AbstractContainerScreen	quickCraftingType	I
 
 accessible	field	net/minecraft/client/gui/screens/Screen	narratables	Ljava/util/List;

@@ -3,6 +3,7 @@ package dev.arakiel.curiosfabric.client.gui;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nonnull;
+import com.mojang.datafixers.util.Pair;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -17,7 +18,6 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
@@ -56,7 +56,7 @@ public class CuriosScreen extends AbstractRecipeBookScreen<CuriosContainer>
     super(menu, new CraftingRecipeBookComponent(menu), inventory, title);
   }
 
-  public static Tuple<Integer, Integer> getButtonOffset(boolean isCreative) {
+  public static Pair<Integer, Integer> getButtonOffset(boolean isCreative) {
     Client client = CuriosFabricClientConfig.CLIENT.value();
     ButtonCorner corner = client.buttonCorner;
     int x = corner.getXoffset() + client.buttonXOffset;
@@ -65,7 +65,7 @@ public class CuriosScreen extends AbstractRecipeBookScreen<CuriosContainer>
       x = corner.getCreativeXoffset() + client.creativeButtonXOffset;
       y = corner.getCreativeYoffset() + client.creativeButtonYOffset;
     }
-    return new Tuple<>(x, y);
+    return new Pair<>(x, y);
   }
 
   @Override
@@ -75,11 +75,11 @@ public class CuriosScreen extends AbstractRecipeBookScreen<CuriosContainer>
       return;
     }
     this.panelWidth = this.menu.panelWidth;
-    Tuple<Integer, Integer> offsets = getButtonOffset(false);
+    Pair<Integer, Integer> offsets = getButtonOffset(false);
     this.buttonCurios = new CuriosButton(
         this,
-        this.leftPos + offsets.getA() - 2,
-        this.height / 2 + offsets.getB() - 2,
+        this.leftPos + offsets.getFirst() - 2,
+        this.height / 2 + offsets.getSecond() - 2,
         10,
         10,
         CuriosButton.BIG);

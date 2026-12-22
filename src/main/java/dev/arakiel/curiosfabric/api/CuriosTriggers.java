@@ -2,10 +2,10 @@ package dev.arakiel.curiosfabric.api;
 
 import java.util.Optional;
 import javax.annotation.Nonnull;
-import net.minecraft.advancements.Criterion;
 import net.minecraft.advancements.CriterionTriggerInstance;
-import net.minecraft.advancements.criterion.ItemPredicate;
-import net.minecraft.advancements.criterion.LocationPredicate;
+import net.minecraft.advancements.predicates.ItemPredicate;
+import net.minecraft.advancements.predicates.LocationPredicate;
+import net.minecraft.advancements.triggers.Criterion;
 import dev.arakiel.curiosfabric.common.util.EquipCurioTrigger;
 
 public class CuriosTriggers {

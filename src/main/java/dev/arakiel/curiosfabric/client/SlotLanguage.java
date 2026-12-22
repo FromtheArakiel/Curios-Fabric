@@ -5,6 +5,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import net.minecraft.client.resources.language.I18n;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
@@ -45,7 +46,7 @@ public final class SlotLanguage {
    */
   public static MutableComponent modifierHeader(String slotId) {
     Optional<ISlotType> slot = findSlot(slotId);
-    String key = modifierTranslationKey(slotId, slot, I18n::exists);
+    String key = modifierTranslationKey(slotId, slot, Language.getInstance()::has);
     if (key != null) {
       return Component.translatable(key);
     }
@@ -108,7 +109,7 @@ public final class SlotLanguage {
   }
 
   private static void reportIfMissing(String slotId, String key, Optional<ISlotType> slot) {
-    if (!I18n.exists(key) && REPORTED_MISSING_KEYS.add(key)) {
+    if (!Language.getInstance().has(key) && REPORTED_MISSING_KEYS.add(key)) {
       SlotSource source = slot.map(SlotTypeMetadata::source).orElse(null);
       CuriosFabricConstants.LOG.warn("Missing slot translation key {} for slot {} (source {})",
           key, slotId, source == null ? "unknown" : source.id());

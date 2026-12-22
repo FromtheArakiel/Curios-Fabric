@@ -8,7 +8,7 @@ import com.google.gson.JsonPrimitive;
 import com.mojang.serialization.JsonOps;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.advancements.criterion.MinMaxBounds;
+import net.minecraft.advancements.predicates.MinMaxBounds;
 import org.junit.jupiter.api.Test;
 import dev.arakiel.curiosfabric.api.common.DropRule;
 import dev.arakiel.curiosfabric.common.slottype.SlotType;

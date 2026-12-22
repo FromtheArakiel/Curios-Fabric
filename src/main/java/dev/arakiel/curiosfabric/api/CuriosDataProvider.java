@@ -121,24 +121,23 @@ public abstract class CuriosDataProvider implements DataProvider {
     });
   }
 
-  public final TagAppender<Item, Item> tag(TagKey<Item> tag) {
+  public final TagAppender<Item> tag(TagKey<Item> tag) {
     return tagAppender(tag);
   }
 
-  public final TagAppender<Item, Item> tag(String id) {
+  public final TagAppender<Item> tag(String id) {
     return this.tag(TagKey.create(
         Registries.ITEM,
         Identifier.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, id)));
   }
 
-  public final TagAppender<Item, Item> tag(ISlotData slot) {
+  public final TagAppender<Item> tag(ISlotData slot) {
     return this.tag(slot.getId());
   }
 
-  private TagAppender<Item, Item> tagAppender(TagKey<Item> tag) {
+  private TagAppender<Item> tagAppender(TagKey<Item> tag) {
     TagBuilder builder = this.itemTagBuilders.computeIfAbsent(tag, ignored -> TagBuilder.create());
-    TagAppender<ResourceKey<Item>, Item> appender = TagAppender.forBuilder(builder);
-    return appender.map(item -> BuiltInRegistries.ITEM.getResourceKey(item).orElseThrow());
+    return TagAppender.forBuilder(builder);
   }
 
   @Nonnull

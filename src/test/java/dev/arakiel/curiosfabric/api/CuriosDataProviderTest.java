@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.PackOutput;
 import net.minecraft.world.item.Items;
@@ -33,8 +34,8 @@ class CuriosDataProviderTest {
       public void generate(net.minecraft.core.HolderLookup.Provider registries) {
         ISlotData ring = this.createSlot("ring").size(2);
         ISlotData copied = this.copySlot("copied_ring", "ring").size(5);
-        this.tag("ring").add(Items.GOLD_INGOT);
-        this.tag(copied).add(Items.APPLE);
+        this.tag("ring").add(BuiltInRegistries.ITEM.getResourceKey(Items.GOLD_INGOT).orElseThrow());
+        this.tag(copied).add(BuiltInRegistries.ITEM.getResourceKey(Items.APPLE).orElseThrow());
         assertEquals(2, ring.serialize(registries).get("size").getAsInt());
         assertEquals(5, copied.serialize(registries).get("size").getAsInt());
         assertEquals("copied_ring", this.getSlot("copied_ring").getId());

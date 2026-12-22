@@ -1,6 +1,7 @@
 package dev.arakiel.curiosfabric.client.gui;
 
 import javax.annotation.Nonnull;
+import com.mojang.datafixers.util.Pair;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ImageButton;
@@ -9,7 +10,6 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Tuple;
 import net.minecraft.world.item.ItemStack;
 import dev.arakiel.curiosfabric.api.client.ICuriosScreen;
 import dev.arakiel.curiosfabric.common.network.NetworkHandler;
@@ -45,7 +45,7 @@ public class CuriosButton extends ImageButton {
 
             if (parentGui instanceof ICuriosScreen) {
               InventoryScreen inventory = new InventoryScreen(mc.player);
-              mc.setScreen(inventory);
+              mc.setScreenAndShow(inventory);
               mc.player.containerMenu.setCarried(stack);
               NetworkHandler.sendToServer(new CPacketOpenVanilla(stack));
             } else {
@@ -60,11 +60,11 @@ public class CuriosButton extends ImageButton {
   @Override
   public void extractContents(@Nonnull GuiGraphicsExtractor guiGraphics,
                               int mouseX, int mouseY, float partialTicks) {
-    Tuple<Integer, Integer> offsets =
+    Pair<Integer, Integer> offsets =
         CuriosScreen.getButtonOffset(parentGui instanceof CreativeModeInventoryScreen);
-    this.setX(parentGui.leftPos + offsets.getA() + 2);
+    this.setX(parentGui.leftPos + offsets.getFirst() + 2);
     int yOffset = parentGui instanceof CreativeModeInventoryScreen ? 70 : 85;
-    this.setY(parentGui.topPos + offsets.getB() + yOffset);
+    this.setY(parentGui.topPos + offsets.getSecond() + yOffset);
 
     if (parentGui instanceof CreativeModeInventoryScreen gui) {
       boolean isInventoryTab = gui.isInventoryOpen();

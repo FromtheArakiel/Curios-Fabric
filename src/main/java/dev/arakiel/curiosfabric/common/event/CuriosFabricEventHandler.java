@@ -27,7 +27,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.util.Tuple;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -138,7 +137,7 @@ public class CuriosFabricEventHandler {
   private static void handleDrops(
       String identifier,
       LivingEntity livingEntity,
-      List<Tuple<Predicate<ItemStack>, DropRule>> dropRules,
+      List<Pair<Predicate<ItemStack>, DropRule>> dropRules,
       NonNullList<Boolean> renders,
       IDynamicStackHandler stacks,
       boolean cosmetic,
@@ -156,10 +155,10 @@ public class CuriosFabricEventHandler {
       if (!stack.isEmpty()) {
         DropRule dropRuleOverride = null;
 
-        for (Tuple<Predicate<ItemStack>, DropRule> override : dropRules) {
+        for (Pair<Predicate<ItemStack>, DropRule> override : dropRules) {
 
-          if (override.getA().test(stack)) {
-            dropRuleOverride = override.getB();
+          if (override.getFirst().test(stack)) {
+            dropRuleOverride = override.getSecond();
           }
         }
         DropRule dropRule = dropRuleOverride != null ? dropRuleOverride :
@@ -264,7 +263,7 @@ public class CuriosFabricEventHandler {
                 DropRulesEvent dropRulesEvent =
                     new DropRulesEvent(livingEntity, handler, source, 0, recentlyHit);
                 CuriosEventBus.post(dropRulesEvent);
-                List<Tuple<Predicate<ItemStack>, DropRule>> dropRules =
+                List<Pair<Predicate<ItemStack>, DropRule>> dropRules =
                     dropRulesEvent.getOverrides();
                 boolean keepInventory = false;
 

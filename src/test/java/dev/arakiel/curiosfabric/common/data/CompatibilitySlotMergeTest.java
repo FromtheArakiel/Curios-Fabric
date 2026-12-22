@@ -9,7 +9,7 @@ import dev.arakiel.curiosfabric.api.type.ISlotType;
 import dev.arakiel.curiosfabric.common.slottype.SlotType;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import dev.arakiel.curiosfabric.TestBootstrap;
@@ -57,10 +57,10 @@ class CompatibilitySlotMergeTest {
     CuriosEntityManager manager = new CuriosEntityManager();
     ISlotType dynamic = new SlotType.Builder("trinkets_example_custom").size(1).build();
 
-    manager.mergeEntitySlots(Map.of(EntityType.PLAYER, Map.of("trinkets_example_custom", dynamic)));
+    manager.mergeEntitySlots(Map.of(EntityTypes.PLAYER, Map.of("trinkets_example_custom", dynamic)));
 
-    assertFalse(manager.getEntitySlots(EntityType.PLAYER).isEmpty());
-    assertTrue(manager.getEntitySlots(EntityType.PLAYER).containsKey("trinkets_example_custom"));
+    assertFalse(manager.getEntitySlots(EntityTypes.PLAYER).isEmpty());
+    assertTrue(manager.getEntitySlots(EntityTypes.PLAYER).containsKey("trinkets_example_custom"));
   }
 
   @Test

@@ -1,6 +1,7 @@
 package dev.arakiel.curiosfabric.client.gui;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.datafixers.util.Pair;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.Minecraft;
@@ -9,7 +10,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.util.Tuple;
 import net.minecraft.world.inventory.Slot;
 import org.lwjgl.glfw.GLFW;
 import dev.arakiel.curiosfabric.client.CuriosFabricClientConfig;
@@ -49,9 +49,9 @@ public class GuiEventHandler {
     }
     AbstractContainerScreen<?> gui = (AbstractContainerScreen<?>) screen;
     boolean isCreative = screen instanceof CreativeModeInventoryScreen;
-    Tuple<Integer, Integer> offsets = CuriosScreen.getButtonOffset(isCreative);
-    int x = offsets.getA();
-    int y = offsets.getB();
+    Pair<Integer, Integer> offsets = CuriosScreen.getButtonOffset(isCreative);
+    int x = offsets.getFirst();
+    int y = offsets.getSecond();
     int size = isCreative ? 8 : 10;
     int yOffset = isCreative ? 67 : 81;
     addWidget(gui,

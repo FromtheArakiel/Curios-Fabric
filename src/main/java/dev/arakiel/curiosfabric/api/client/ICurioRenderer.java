@@ -1,15 +1,11 @@
 package dev.arakiel.curiosfabric.api.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexMultiConsumer;
 import dev.arakiel.curiosfabric.api.SlotContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.Model;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -18,7 +14,6 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
@@ -53,21 +48,6 @@ public interface ICurioRenderer {
     return CuriosRendererRegistry.getRenderer(item).orElse(null);
   }
 
-  @Deprecated
-  default <S extends LivingEntityRenderState, M extends EntityModel<? super S>> void render(
-      ItemStack stack,
-      SlotContext slotContext,
-      PoseStack poseStack,
-      MultiBufferSource renderTypeBuffer,
-      int light,
-      S renderState,
-      RenderLayerParent<S, M> renderLayerParent,
-      EntityRendererProvider.Context context,
-      float yRotation,
-      float xRotation
-  ) {
-  }
-
   default <S extends LivingEntityRenderState, M extends EntityModel<? super S>> void render(
       ItemStack stack,
       SlotContext slotContext,
@@ -80,17 +60,6 @@ public interface ICurioRenderer {
       float partialTick,
       float ageInTicks
   ) {
-    this.render(
-        stack,
-        slotContext,
-        poseStack,
-        Minecraft.getInstance().renderBuffers().bufferSource(),
-        light,
-        renderState,
-        renderLayerParent,
-        context,
-        partialTick,
-        ageInTicks);
   }
 
   default void renderFirstPersonHand(
@@ -103,23 +72,6 @@ public interface ICurioRenderer {
       AbstractClientPlayer player,
       int light
   ) {
-  }
-
-  static void renderModel(
-      Model<?> model,
-      Identifier texture,
-      PoseStack poseStack,
-      MultiBufferSource bufferSource,
-      int light,
-      RenderType glintType
-  ) {
-    RenderType baseType = model.renderType(texture);
-    VertexConsumer consumer = glintType != null
-        ? VertexMultiConsumer.create(
-            bufferSource.getBuffer(glintType),
-            bufferSource.getBuffer(baseType))
-        : bufferSource.getBuffer(baseType);
-    model.renderToBuffer(poseStack, consumer, light, OverlayTexture.NO_OVERLAY);
   }
 
   static void setupHumanoidAnimations(
