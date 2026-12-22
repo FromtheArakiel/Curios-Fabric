@@ -236,7 +236,8 @@ public class CuriosEntityManager extends SimpleJsonResourceReloadListener
 
       if (entity.startsWith("#")) {
         BuiltInRegistries.ENTITY_TYPE.getTag(
-                TagKey.create(Registries.ENTITY_TYPE, new ResourceLocation(entity)))
+                TagKey.create(Registries.ENTITY_TYPE,
+                    new ResourceLocation(entity.substring(1))))
             .ifPresent(named -> {
               for (Holder<EntityType<?>> entityTypeHolder : named) {
                 toAdd.add(entityTypeHolder.value());
