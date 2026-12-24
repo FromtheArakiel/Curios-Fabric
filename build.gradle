@@ -1,6 +1,7 @@
 plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 	id 'maven-publish'
+	id 'signing'
 }
 
 version = project.mod_version
@@ -105,8 +106,27 @@ tasks.withType(JavaExec).configureEach {
 	jvmArgs('--sun-misc-unsafe-memory-access=allow', '--enable-native-access=ALL-UNNAMED')
 }
 
+tasks.register('apiJar', Jar) {
+	archiveClassifier.set('api')
+	include 'dev/arakiel/curiosfabric/api/**/*'
+	from sourceSets.main.allSource
+	from sourceSets.main.output
+}
+
+artifacts {
+	archives apiJar
+}
+
+// javadoc jar is mandatory for Maven Central.
+javadoc {
+	options.encoding = 'UTF-8'
+	options.addStringOption('Xdoclint:none', '-quiet')
+	failOnError = false
+}
+
 java {
 	withSourcesJar()
+	withJavadocJar()
 
 	sourceCompatibility = JavaVersion.VERSION_25
 	targetCompatibility = JavaVersion.VERSION_25
@@ -114,10 +134,40 @@ java {
 
 publishing {
 	publications {
-		create('mavenJava', MavenPublication) {
+		mavenJava(MavenPublication) {
 			from components.java
+			artifact apiJar
+			pom {
+				name = project.mod_name
+				description = project.mod_description
+				url = 'https://github.com/FromtheArakiel/Curios-Fabric'
+				licenses {
+					license {
+						name = 'GNU Lesser General Public License, Version 3 or later'
+						url = 'https://www.gnu.org/licenses/lgpl-3.0.html'
+					}
+				}
+				developers {
+					developer { id = 'FromtheArakiel'; name = 'Arakiel' }
+					developer { id = 'C4'; name = 'C4' }
+				}
+				scm {
+					url = 'https://github.com/FromtheArakiel/Curios-Fabric'
+					connection = 'scm:git:https://github.com/FromtheArakiel/Curios-Fabric.git'
+					developerConnection = 'scm:git:ssh://git@github.com/FromtheArakiel/Curios-Fabric.git'
+				}
+			}
 		}
 	}
 	repositories {
 	}
+}
+
+signing {
+	def keyFile = file(providers.gradleProperty('signingKeyFile').get())
+	useInMemoryPgpKeys(
+			keyFile.text,
+			providers.gradleProperty('signingInMemoryPgpKeyPassword').getOrNull()
+	)
+	sign publishing.publications.mavenJava
 }
