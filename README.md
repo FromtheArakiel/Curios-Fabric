@@ -77,6 +77,8 @@ If you have any other questions, feel free to ask.
 
 ## Credits
 
-Curios and its [**Original API**](https://www.curseforge.com/minecraft/mc-mods/curios) design were created by **C4 (TheIllusiveC4)**. Curios Fabric builds on that public API and gameplay model, and also acknowledges the Curios contributors, Trinkets maintainers, and the Fabric ecosystem projects that make compatibility work possible.
+- Thanks to [TheIllusiveC4](https://github.com/TheIllusiveC4), who created the [Curios](https://github.com/TheIllusiveC4/Curios) mod, which provided a reference foundation for this mod.
+- Thanks to [emilyploszaj](https://github.com/emilyploszaj), who created the [Trinkets](https://github.com/emilyploszaj/trinkets) mod, which brought the trinket slot system to the Fabric ecosystem.
+- Thanks to [Blodhgarm](https://github.com/Dragon-Seeker), who created [αccessories](https://github.com/wisp-forest/accessories) and [αccessories Compatibility Layer](https://github.com/wisp-forest/accessories-compat-layer), which provided the implementation approach for a unified trinket slot system.
 
-This project is maintained by **FromtheArakiel**.
+
