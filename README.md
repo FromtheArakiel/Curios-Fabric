@@ -1,6 +1,6 @@
-# Curios Fabric
+# <sub><sub><sub><sub><img src="https://fromthearakiel.github.io/assets/curiosfabric/logo.png" width="64"></sub></sub></sub></sub>  Curios Fabric 
 
-**Curios Fabric** aims to replicate the Curios inventory experience from NeoForge on Fabric, for both players and developers. The project is split into two parts: core and compat.
+**Curios Fabric** aims to replicate the Curios inventory experience from (Neo)Forge on Fabric, for both players and developers. The project is split into two parts: core and compat.
 
 ## Core
 [![CurseForge Downloads](http://cf.way2muchnoise.eu/full_1744393_downloads.svg)](https://www.curseforge.com/minecraft/mc-mods/curios-refabric) [![CurseForge Versions](https://cf.way2muchnoise.eu/versions/1744393.svg)](https://www.curseforge.com/minecraft/mc-mods/curios-refabric/files)
@@ -9,7 +9,7 @@
 
 **Core**'s main function is to provide a series of APIs for developers to build on, along with a basic Curios inventory. You can think of it as a genuine, fully-fledged Curios API on Fabric.
 
-[![LGPLv3 Logo](https://www.gnu.org/graphics/lgplv3-88x31.png)](https://www.gnu.org/licenses/lgpl-3.0.txt)As you can see, Core uses the **LGPLv3** license.
+[![LGPLv3 Logo](https://fromthearakiel.github.io/assets/license/logo/lgplv3.png)](https://www.gnu.org/licenses/lgpl-3.0.txt)As you can see, Core uses the **LGPLv3** license.
 
 Core will support as many versions as possible while guaranteeing stability at the API level. All APIs planned for removal will be marked in advance with JetBrains annotations, allowing developers to migrate between versions smoothly.
 
@@ -24,7 +24,7 @@ Core requires [GeminiLib](https://www.curseforge.com/minecraft/mc-mods/geminilib
 
 **Compat** provides compatibility features for players. It offers compatibility with the mainstream Curios-style inventory mods in the community, and at runtime it suppresses and absorbs the runtimes of the mods it's compatible with, so that what players ultimately get is a unified Curios inventory system.
 
-[![GPLv3 Logo](https://www.gnu.org/graphics/gplv3-88x31.png)](https://www.gnu.org/licenses/gpl-3.0.txt)As you can see, yes, Compat uses the **GPLv3** license.
+[![GPLv3 Logo](https://fromthearakiel.github.io/assets/license/logo/gplv3.png)](https://www.gnu.org/licenses/gpl-3.0.txt)As you can see, yes, Compat uses the **GPLv3** license.
 
 This means that referencing or forking the Compat part is subject to **stricter** constraints.Moreover, I don't **recommend** that addon mod authors develop their mods by depending on Compat, as its behavioral stability is not guaranteed. For players, all you need to do is load Core, Compat, the compatibility targets, and the excellent Curios-style mods you want to play with at the same time, and you'll get a truly unique gaming experience.
 
@@ -44,9 +44,9 @@ You can find out about our Compat's support status for other mods under this she
 |:---:|:---:|:---:|:---:|
 | 1.20.1 | ✅ | ✅ | ✅ |
 | 1.21.1 | ✅ | ✅ | ✅ |
-| 26.1.2 | **🚧** | **🚧** | **✅** |
+| 26.x | **🚧** | **🚧** | **✅** |
 
-- *Trinket means both the [Old Trinket](https://www.curseforge.com/minecraft/mc-mods/trinkets) by <u>EmilyPloszaj</u>, and the [26.x port](https://www.curseforge.com/minecraft/mc-mods/trinkets-updated) by <u>Patbox</u>
+- *Trinket means both the [Old Trinket](https://www.curseforge.com/minecraft/mc-mods/trinkets) by <u>EmilyPloszaj</u> (before Minecraft 26.1.2), and the [26.x port](https://www.curseforge.com/minecraft/mc-mods/trinkets-updated) by <u>Patbox</u> (at Minecraft 26.x)
 
 - **🚧** means '**No plan Now**', and **🏗️** means '**WIP**'.
 
@@ -55,7 +55,7 @@ You can find out about our Compat's support status for other mods under this she
 Here are a few common questions along with my answers.
 If you have any other questions, feel free to ask. 
 
-- **Q:Will this mod support 26.2/26.3/26.4?**<br>A:Yes, it will be, and it's currently in active development. However, we most likely won't backport it to a minor version like Minecraft 1.21.11.
+- **Q:Will this mod support 26.3/26.4?**<br>A:Yes, it will be, and it's currently in active development. However, we most likely won't backport it to a minor version like Minecraft 1.21.11.
 
 - **Q:Can I include this mod in my modpack?**<br>A:Of course. Whether it's Core or Compat, no special permission is required.
 
@@ -67,12 +67,12 @@ If you have any other questions, feel free to ask.
 
 ## Gallery
 
-![CompatClientShow](./docs/CompatClientShow.png)
+![CompatClientShow](https://fromthearakiel.github.io/assets/curiosfabric/gallery/CompatClientShow.png)
 <p align="center">(Take a look at Compat's final in-game UI.)</p>
 
 ---
 
-![HowOrderGo.png](./docs/HowOrderGo.png)
+![HowOrderGo.png](https://fromthearakiel.github.io/assets/curiosfabric/gallery/HowOrderGo.png)
 <p align="center">(How will the slots line up?)</p>
 
 ## Credits
@@ -80,5 +80,3 @@ If you have any other questions, feel free to ask.
 Curios and its [**Original API**](https://www.curseforge.com/minecraft/mc-mods/curios) design were created by **C4 (TheIllusiveC4)**. Curios Fabric builds on that public API and gameplay model, and also acknowledges the Curios contributors, Trinkets maintainers, and the Fabric ecosystem projects that make compatibility work possible.
 
 This project is maintained by **FromtheArakiel**.
-
-
