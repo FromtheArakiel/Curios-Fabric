@@ -372,10 +372,9 @@ public final class CuriosApi {
     return CuriosInventoryService.slotId(slotContext);
   }
 
-  /**
+/**
    * Performs breaking behavior used in the runnable through
-   * {@link ItemStack#hurtAndBreak(int, net.minecraft.server.level.ServerLevel, LivingEntity,
-   * java.util.function.Consumer)}.
+   * {@link net.minecraft.world.item.ItemStack#hurtAndBreak}.
    * <br>
    * This is necessary in order to trigger break animations in curio slots.
    *
