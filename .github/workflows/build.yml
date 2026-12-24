@@ -2,7 +2,7 @@ name: Build
 on:
   pull_request:
   push:
-    branches: [ "compat/26.1.2" ]  
+    branches: [ "compat/26.2" ]  
 
 jobs:
   build:

@@ -49,8 +49,8 @@ public final class TrinketsRendererIntegration {
         || !(arguments[8] instanceof Float ageInTicks)) {
       return false;
     }
-    Optional<TrinketRenderer> resolved =
-        TrinketRendererRegistry.getRenderer(stack.getItem());
+    Optional<TrinketRenderer> resolved = Optional.ofNullable(
+        TrinketRendererRegistry.LEGACY_RENDERERS.get(stack.getItem()));
     if (resolved.isEmpty()) {
       return false;
     }

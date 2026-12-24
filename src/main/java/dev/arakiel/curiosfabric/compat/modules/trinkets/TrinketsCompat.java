@@ -382,8 +382,12 @@ public final class TrinketsCompat {
     if (allowed.isEmpty()) {
       return false;
     }
-    return allowed.contains(slot.path())
-        || allowed.contains(slot.apiType().name())
+    String path = slot.path();
+    int separator = path.indexOf('/');
+    String slotName = separator >= 0 && separator + 1 < path.length()
+        ? path.substring(separator + 1) : path;
+    return allowed.contains(path)
+        || allowed.contains(slotName)
         || allowed.contains("*");
   }
 
@@ -406,7 +410,7 @@ public final class TrinketsCompat {
           continue;
         }
         copiedGroups.put(groupEntry.getKey(), group);
-        for (eu.pb4.trinkets.api.SlotType apiType : group.slots().values()) {
+        for (eu.pb4.trinkets.api.SlotType apiType : group.getSlots()) {
           TrinketSlot slot = slotsByPath.computeIfAbsent(
               pathOf(apiType, group), ignored -> toTrinketSlot(apiType));
           slots.put(slot.path(), slot);
@@ -447,8 +451,7 @@ public final class TrinketsCompat {
       return id;
     }
     String groupName = group == null ? apiType.group() : group.name();
-    String slotName = id == null || id.isBlank() ? apiType.name() : id;
-    return groupName + "/" + slotName;
+    return groupName + "/" + (id == null ? "" : id);
   }
 
   private static Map<String, TrinketSlot> mergeGlobalSlots(

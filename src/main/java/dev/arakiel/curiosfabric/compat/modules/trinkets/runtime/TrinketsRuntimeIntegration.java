@@ -26,7 +26,6 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.item.ItemStack;
@@ -169,6 +168,7 @@ public final class TrinketsRuntimeIntegration {
       return this.groups;
     }
 
+    @SuppressWarnings("removal")
     @Override
     public Map<String, Map<String, TrinketInventory>> getInventory() {
       return this.legacyInventory;
@@ -319,19 +319,6 @@ public final class TrinketsRuntimeIntegration {
       forEachDroppable(consumer, false);
     }
 
-    @Override
-    public List<Tuple<TrinketSlotAccess, ItemStack>> getEquipped(
-        Predicate<ItemStack> filter, boolean includeInactive) {
-      List<Tuple<TrinketSlotAccess, ItemStack>> result = new ArrayList<>();
-      forEach((access, stack) -> {
-        if (!stack.isEmpty() && filter.test(stack)
-            && (!includeInactive
-                || TrinketsApi.canApplyEffects(stack, access, this.entity))) {
-          result.add(new Tuple<>(access, stack));
-        }
-      });
-      return result;
-    }
   }
 
   private static final class BridgedTrinketInventory implements TrinketInventory {
@@ -442,6 +429,7 @@ public final class TrinketsRuntimeIntegration {
       return this.handler.getModifiers().get(id);
     }
 
+    @SuppressWarnings("removal")
     @Override
     public void copyFrom(TrinketInventory other) {
       int count = Math.min(getContainerSize(), other.getContainerSize());

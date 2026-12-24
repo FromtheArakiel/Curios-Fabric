@@ -16,13 +16,13 @@
   "accessWidener": "curiosfabric_compat.accesswidener",
   "depends": {
     "fabricloader": ">=0.20.1",
-    "minecraft": "~26.1.2",
+    "minecraft": "~26.2",
     "java": ">=25",
     "fabric-api": "*",
     "gemini": ">=2.0.0",
     "curiosfabric": ">=${version}"
   },
   "suggests": {
-    "trinkets": ">=4.0.1"
+    "trinkets": ">=4.1.1"
   }
 }
