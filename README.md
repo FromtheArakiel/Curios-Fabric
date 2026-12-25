@@ -5,7 +5,7 @@
 ## Core
 [![CurseForge Downloads](http://cf.way2muchnoise.eu/full_1744393_downloads.svg)](https://www.curseforge.com/minecraft/mc-mods/curios-refabric) [![CurseForge Versions](https://cf.way2muchnoise.eu/versions/1744393.svg)](https://www.curseforge.com/minecraft/mc-mods/curios-refabric/files)
 
-[![License](https://img.shields.io/badge/License-LGPLv3-green)](https://www.gnu.org/licenses/lgpl-3.0.txt) [![Mod Loader](https://img.shields.io/badge/mod%20loader-fabric-1F6FEB?style=flat-square)](https://fabricmc.net/use/installer/)
+[![License](https://img.shields.io/badge/License-LGPLv3-green)](https://www.gnu.org/licenses/lgpl-3.0.txt) [![Mod Loader](https://img.shields.io/badge/mod%20loader-fabric-1F6FEB?style=flat-square)](https://fabricmc.net/use/installer/) [![Maven Central](https://img.shields.io/maven-central/v/io.github.fromthearakiel/curiosfabric)](https://central.sonatype.com/artifact/io.github.fromthearakiel/curiosfabric)
 
 **Core**'s main function is to provide a series of APIs for developers to build on, along with a basic Curios inventory. You can think of it as a genuine, fully-fledged Curios API on Fabric.
 
@@ -75,10 +75,22 @@ If you have any other questions, feel free to ask.
 ![HowOrderGo.png](https://fromthearakiel.github.io/assets/curiosfabric/gallery/HowOrderGo.png)
 <p align="center">(How will the slots line up?)</p>
 
+## Pull dependencies
+
+> It should be noted that only CuriosFabric Core has been uploaded to the Maven Central Repository.
+```groovy
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    modImplementation("io.github.fromthearakiel:curiosfabric:{curiosfabric_version}")
+}
+```
+
 ## Credits
 
 - Thanks to [TheIllusiveC4](https://github.com/TheIllusiveC4), who created the [Curios](https://github.com/TheIllusiveC4/Curios) mod, which provided a reference foundation for this mod.
 - Thanks to [emilyploszaj](https://github.com/emilyploszaj), who created the [Trinkets](https://github.com/emilyploszaj/trinkets) mod, which brought the trinket slot system to the Fabric ecosystem.
 - Thanks to [Blodhgarm](https://github.com/Dragon-Seeker), who created [αccessories](https://github.com/wisp-forest/accessories) and [αccessories Compatibility Layer](https://github.com/wisp-forest/accessories-compat-layer), which provided the implementation approach for a unified trinket slot system.
-
-
+- Thanks to [BluSpring](https://github.com/BluSpring), who created the [Kilt](https://github.com/KiltMC/Kilt/tree/version/1.21.1) mod, which laid the foundation for running NeoForge mods on the Fabric platform.
