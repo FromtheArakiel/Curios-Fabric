@@ -1,0 +1,13 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html). 
+
+## [16.0.1+26.2] - 2026.12.24
+
+> **Note:** This version is only compatible with [trinkets-updated](https://www.curseforge.com/minecraft/mc-mods/trinkets-updated)
+
+### Changed
+- Updated to Minecraft 26.2
+
