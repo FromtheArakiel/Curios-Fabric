@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 
 ## [5.15.1+1.20.1] - 2026.12.25
 
+> 🎁🎄 Merry Christmas! 🎄🎁
 > **Note:** This version remains compatible with `curiosfabric-compat-5.15.0+1.20.1`.
 
 ### Fixed
@@ -24,5 +25,6 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 - Fixed an issue in `CuriosEntityManager.java` with parsing Entity Tags.[[Here]](https://github.com/FromtheArakiel/Curios-Fabric/commit/c41aa5bf934563ef5b71920f2f551d08b48b747f)
 ### Changed
 - Simplified the internal implementation; the overly complex JavaService is no longer registered.[[Here]](https://github.com/FromtheArakiel/Curios-Fabric/commit/76a2890c13ed31c86708ad905ef0f3f35ac327dd)
+
 
 
