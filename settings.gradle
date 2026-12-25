@@ -9,5 +9,17 @@ pluginManagement {
 	}
 }
 
+plugins {
+	id 'com.gradleup.nmcp.settings' version '1.6.2'
+}
+
 // Must match the mod id declared in gradle.properties
 rootProject.name = 'curiosfabric'
+
+nmcpSettings {
+	centralPortal {
+		username = providers.gradleProperty('mavenCentralUsername')
+		password = providers.gradleProperty('mavenCentralPassword')
+		publishingType = 'USER_MANAGED'
+	}
+}
