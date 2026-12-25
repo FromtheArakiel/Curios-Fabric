@@ -2,6 +2,7 @@ plugins {
     id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
     id 'maven-publish'
     id 'signing'
+    id 'com.fizzpod.github-release' version '4.0.2'
 }
 
 version = project.mod_version
@@ -14,13 +15,12 @@ base {
 loom {
     accessWidenerPath = file('src/main/resources/curiosfabric.accesswidener')
     runs {
-        server { vmArg "-Xmx4G" }
+        server {
+            vmArg "-Xmx4G"
+        }
     }
 }
 
-// Third-party mod jars are supplied from the local "libs" folder so the project
-// stays buildable without extra remote maven repositories. Missing files are
-// build errors instead of silently shrinking the compile classpath.
 def localCoreDep = { String path ->
     def jar = file("libs/core/${path}")
     if (!jar.isFile()) {
@@ -39,20 +39,15 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-    // Annotations that the upstream sources use but that Minecraft does not ship.
     compileOnly 'org.jetbrains:annotations:24.1.0'
     compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
     compileOnly 'org.ow2.asm:asm:9.9.1'
 
-    // Gemini is the required shared API layer for configuration, networking, events and components.
     modImplementation localCoreDep("gemini-${project.gemini_version}.jar")
 
-    // Loom does not expose nested JiJ libraries from a local file dependency on the development run
-    // classpath, so add Gemini's bundled NightConfig libraries explicitly for dev/test launches.
     runtimeOnly localCoreDep("night-config/core-3.8.0.jar")
     runtimeOnly localCoreDep("night-config/toml-3.8.0.jar")
 
-    // Optional integration targets: compiled against, never required at runtime.
     modCompileOnly localCoreDep("integrations/jei-1.21.1-fabric-${project.jei_version}.jar")
     modCompileOnly localCoreDep("integrations/modmenu-${project.modmenu_version}.jar")
 
@@ -74,7 +69,9 @@ processResources {
         mod_license      : project.mod_license
     ]
     inputs.properties props
-    filesMatching('fabric.mod.json') { expand props }
+    filesMatching('fabric.mod.json') {
+        expand props
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -98,7 +95,6 @@ artifacts {
     archives apiJar
 }
 
-// javadoc jar is mandatory for Maven Central.
 javadoc {
     options.encoding = 'UTF-8'
     options.addStringOption('Xdoclint:none', '-quiet')
@@ -110,6 +106,41 @@ java {
     withJavadocJar()
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
+}
+
+def currentChangelog = {
+    def text = file('CHANGELOG-CORE.md').getText('UTF-8')
+    def ver = java.util.regex.Pattern.quote(project.mod_version)
+    def m = (text =~ /(?ms)^##\s+\[${ver}\][^\n]*\n(.*?)(?=^##\s|\Z)/)
+    m.find() ? m.group(1).trim() : null
+}()
+
+githubRelease {
+    token = providers.gradleProperty('githubToken')
+
+    owner = 'FromtheArakiel'
+    repo  = 'Curios-Fabric'
+
+    tagName     = "v${project.mod_version}"
+    releaseName = "${project.mod_name} v${project.mod_version}"
+
+    generateReleaseNotes = false
+    draft      = false
+    prerelease = false
+    targetCommitish = '1.21.1'
+
+    body = currentChangelog ?: '> ⚠️ This version has no CHANGELOG entry yet.'
+
+    releaseAssets {
+        ->
+        remapJar.outputs.files +
+        sourcesJar.outputs.files +
+        apiJar.outputs.files
+    }
+}
+
+tasks.matching { it.name.toLowerCase().contains('githubrelease') }.configureEach {
+    dependsOn tasks.named('remapJar'), tasks.named('sourcesJar'), tasks.named('apiJar')
 }
 
 publishing {
@@ -144,8 +175,8 @@ publishing {
 signing {
     def keyFile = file(providers.gradleProperty('signingKeyFile').get())
     useInMemoryPgpKeys(
-            keyFile.text,
-            providers.gradleProperty('signingInMemoryPgpKeyPassword').getOrNull()
+        keyFile.text,
+        providers.gradleProperty('signingInMemoryPgpKeyPassword').getOrNull()
     )
     sign publishing.publications.mavenJava
 }

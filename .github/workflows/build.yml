@@ -34,6 +34,7 @@ jobs:
           ORG_GRADLE_PROJECT_signingInMemoryPgpKeyPassword: ${{ secrets.SIGNINGINMEMORYPGPKEYPASSWORD }}
           ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVENCENTRALUSERNAME }}
           ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVENCENTRALPASSWORD }}
+          ORG_GRADLE_PROJECT_githubToken: ${{ secrets.GITHUBTOKEN }}
         run: ./gradlew build
 
       - name: Upload Artifacts
