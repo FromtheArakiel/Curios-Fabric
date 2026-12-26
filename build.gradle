@@ -39,7 +39,7 @@ def localMod = { String path ->
 	files(target)
 }
 def coreJar = file(
-		"libs/core/curiosfabric-fabric-${minecraft_version}-${core_version}.jar")
+		"libs/core/curiosfabric-${core_version}.jar")
 
 dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
