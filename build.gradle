@@ -154,7 +154,7 @@ githubRelease {
     owner = 'FromtheArakiel'
     repo  = 'Curios-Fabric'
 
-    tagName     = "v${project.mod_version}"
+    tagName     = "core-v${project.mod_version}"
     releaseName = "${project.mod_name} v${project.mod_version}"
 
     generateReleaseNotes = false
