@@ -41,7 +41,7 @@ def localMod = { String path ->
 }
 
 def coreJar = file(
-		"libs/core/curiosfabric-fabric-${minecraft_version}-${core_version}.jar")
+		"libs/core/curiosfabric-${core_version}.jar")
 
 def geminiMiniModules = fileTree(
 		dir: "libs/dev/gemini-mini-${project.gemini_version}",
