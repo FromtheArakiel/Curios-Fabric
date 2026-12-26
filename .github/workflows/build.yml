@@ -2,7 +2,7 @@ name: Build
 on:
   pull_request:
   push:
-    branches: [ "compat/1.21.1" ]  
+    branches: [ "compat/1.21.1" ]
 
 jobs:
   build:
@@ -21,7 +21,20 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Decode signing key
+        env:
+          SIGNING_KEY_B64: ${{ secrets.SIGNINGKEYFILE }}
+        run: |
+          echo "$SIGNING_KEY_B64" | base64 -d > "$RUNNER_TEMP/signing.asc"
+          echo "SIGNING_KEY_PATH=$RUNNER_TEMP/signing.asc" >> "$GITHUB_ENV"
+
       - name: Build
+        env:
+          ORG_GRADLE_PROJECT_signingKeyFile: ${{ env.SIGNING_KEY_PATH }}
+          ORG_GRADLE_PROJECT_signingInMemoryPgpKeyPassword: ${{ secrets.SIGNINGINMEMORYPGPKEYPASSWORD }}
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVENCENTRALUSERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVENCENTRALPASSWORD }}
+          ORG_GRADLE_PROJECT_githubToken: ${{ secrets.GITHUBTOKEN }}
         run: ./gradlew build
 
       - name: Upload Artifacts
