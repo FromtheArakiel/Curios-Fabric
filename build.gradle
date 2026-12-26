@@ -2,6 +2,7 @@ plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 	id 'maven-publish'
 	id 'signing'
+	id 'com.fizzpod.github-release' version '4.0.2'
 }
 
 version = project.mod_version
@@ -134,6 +135,41 @@ java {
 
 	sourceCompatibility = JavaVersion.VERSION_25
 	targetCompatibility = JavaVersion.VERSION_25
+}
+
+def currentChangelog = {
+	def text = file('CHANGELOG-CORE.md').getText('UTF-8')
+	def ver = java.util.regex.Pattern.quote(project.mod_version)
+	def m = (text =~ /(?ms)^##\s+\[${ver}\][^\n]*\n(.*?)(?=^##\s|\Z)/)
+	m.find() ? m.group(1).trim() : null
+}()
+
+githubRelease {
+	token = providers.gradleProperty('githubToken')
+
+	owner = 'FromtheArakiel'
+	repo = 'Curios-Fabric'
+
+	tagName = "core-v${project.mod_version}"
+	releaseName = "${project.mod_name} v${project.mod_version}"
+
+	generateReleaseNotes = false
+	draft = false
+	prerelease = false
+	targetCommitish = '26.2'
+
+	body = currentChangelog ?: '> ⚠️ This version has no CHANGELOG entry yet.'
+
+	releaseAssets {
+		->
+		jar.outputs.files +
+		sourcesJar.outputs.files +
+		apiJar.outputs.files
+	}
+}
+
+tasks.matching { it.name.toLowerCase().contains('githubrelease') }.configureEach {
+	dependsOn tasks.named('jar'), tasks.named('sourcesJar'), tasks.named('apiJar')
 }
 
 publishing {
