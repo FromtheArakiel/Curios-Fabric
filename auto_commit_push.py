@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Commit and push every directory reported dirty by check_repos_clean.py."""
+"""Commit and push a list of directories: git add . / git commit -m <msg> / git push."""
 
 import argparse
 import ctypes
@@ -62,27 +62,37 @@ def run_step(step: tuple[str, ...], cwd: Path) -> subprocess.CompletedProcess[st
     )
 
 
-def collect_failed(checker: Path, base: Path) -> list[Path]:
-    """Run the checker with --list and parse its 'FAIL <path>' lines."""
+def parse_list(text: str) -> list[Path]:
+    """Parse 'FAIL <path>' lines or bare paths; ignore 'EXIT <code>' and blanks."""
+    directories: list[Path] = []
+    line: str
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("FAIL "):
+            line = line[5:].strip()
+        elif not line or line.startswith("EXIT "):
+            continue
+
+        directory: Path = Path(line).resolve()
+        if directory not in directories:
+            directories.append(directory)
+    return directories
+
+
+def run_checker(checker: Path) -> list[Path]:
+    """Run check_repos_clean.py --list in the current directory and parse its output."""
     completed: subprocess.CompletedProcess[str] = subprocess.run(
         [sys.executable, str(checker), "--list"],
-        cwd=base,
+        cwd=Path.cwd(),
         capture_output=True,
         encoding="utf-8",
         errors="replace",
     )
     if "EXIT " not in completed.stdout:
-        print(f"[ERROR] Cannot read checker output:\n{completed.stdout}{completed.stderr}",
-              file=sys.stderr)
+        print(f"[ERROR] Cannot read {checker.name} output:\n"
+              f"{completed.stdout}{completed.stderr}", file=sys.stderr)
         raise SystemExit(2)
-
-    failed: list[Path] = []
-    line: str
-    for line in completed.stdout.splitlines():
-        line = line.strip()
-        if line.startswith("FAIL "):
-            failed.append(Path(line[5:]))
-    return failed
+    return parse_list(completed.stdout)
 
 
 def fix_one(directory: Path, message: str, color: bool, dry_run: bool) -> FixResult:
@@ -121,38 +131,55 @@ def main() -> int:
     ansi_ok: bool = enable_ansi()
 
     ap: argparse.ArgumentParser = argparse.ArgumentParser(
-        description="Commit and push every directory reported dirty by check_repos_clean.py."
+        description="Commit and push a list of directories: git add . / git commit -m <msg> / git push."
     )
+    ap.add_argument("directories", nargs="*", type=Path,
+                    help="Directories to fix. Omit to read them from stdin or use --auto.")
     ap.add_argument("-m", "--message", type=str, default=DEFAULT_MESSAGE,
                     help=f"Commit message for every directory (default: {DEFAULT_MESSAGE!r}).")
-    ap.add_argument("--checker", type=Path, default=Path(__file__).with_name(CHECKER_NAME),
-                    help=f"Path to {CHECKER_NAME} (default: next to this script).")
-    ap.add_argument("--base", type=Path, default=Path.cwd(),
-                    help="Directory the checker runs in (default: cwd).")
+    ap.add_argument("--auto", action="store_true",
+                    help=f"Run {CHECKER_NAME} from the current directory to get the list.")
+    ap.add_argument("--checker", type=Path, default=None,
+                    help=f"Path to {CHECKER_NAME} for --auto (default: ./{CHECKER_NAME}).")
     ap.add_argument("--dry-run", action="store_true",
                     help="Print the git commands without running them.")
     ap.add_argument("--color", choices=("auto", "always", "never"), default="auto",
                     help="Colorize output (auto: only when stdout is a TTY).")
     args: argparse.Namespace = ap.parse_args()
 
+    if args.auto and args.directories:
+        ap.error("--auto cannot be combined with directories")
+
     color: bool = ansi_ok and (
         args.color == "always" or (args.color == "auto" and sys.stdout.isatty())
     )
-    checker: Path = args.checker.resolve()
-    base: Path = args.base.resolve()
 
-    failed_dirs: list[Path] = collect_failed(checker, base)
-    if not failed_dirs:
-        print(paint("Nothing to do: all working trees are clean", GREEN, color))
+    directories: list[Path]
+    if args.auto:
+        checker: Path = args.checker or Path.cwd() / CHECKER_NAME
+        if not checker.is_file():
+            print(f"[ERROR] {checker} not found. Run this script in the directory that "
+                  f"contains {CHECKER_NAME}, or pass --checker.", file=sys.stderr)
+            return 2
+        directories = run_checker(checker)
+    elif args.directories:
+        directories = [directory.resolve() for directory in args.directories]
+    elif sys.stdin is None or sys.stdin.isatty():
+        ap.error("no input: pass directories, pipe a list, or use --auto")
+    else:
+        directories = parse_list(sys.stdin.read())
+
+    if not directories:
+        print(paint("Nothing to do: no directories to fix", GREEN, color))
         return 0
 
-    print(f"{len(failed_dirs)} directories to fix\n")
+    print(f"{len(directories)} directories to fix\n")
 
     results: list[FixResult] = []
     index: int
     directory: Path
-    for index, directory in enumerate(failed_dirs, start=1):
-        print(f"[{index}/{len(failed_dirs)}] {directory}")
+    for index, directory in enumerate(directories, start=1):
+        print(f"[{index}/{len(directories)}] {directory}")
         results.append(fix_one(directory, args.message, color, args.dry_run))
         print()
 
