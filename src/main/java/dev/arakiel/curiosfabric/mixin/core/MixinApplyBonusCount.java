@@ -24,7 +24,7 @@ public class MixinApplyBonusCount {
       method = "run",
       at = @At(
           value = "INVOKE_ASSIGN",
-          target = "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getItemEnchantmentLevel(Lnet/minecraft/core/Holder;Lnet/minecraft/world/item/ItemStack;)I",
+          target = "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getItemEnchantmentLevel(Lnet/minecraft/core/Holder;Lnet/minecraft/world/item/ItemInstance;)I",
           ordinal = 0),
       index = 4
   )

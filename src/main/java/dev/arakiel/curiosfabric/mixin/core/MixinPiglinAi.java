@@ -11,9 +11,9 @@ import dev.arakiel.curiosfabric.mixin.CuriosUtilMixinHooks;
 @Mixin(PiglinAi.class)
 public class MixinPiglinAi {
 
-  @Inject(at = @At("RETURN"), method = "isWearingGold", cancellable = true)
-  private static void curios$isWearingGold(LivingEntity livingEntity,
-                                           CallbackInfoReturnable<Boolean> cir) {
+  @Inject(at = @At("RETURN"), method = "isWearingSafeArmor", cancellable = true)
+  private static void curios$isWearingSafeArmor(LivingEntity livingEntity,
+                                                CallbackInfoReturnable<Boolean> cir) {
 
     if (CuriosUtilMixinHooks.canNeutralizePiglins(livingEntity)) {
       cir.setReturnValue(true);

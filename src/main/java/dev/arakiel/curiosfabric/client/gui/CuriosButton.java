@@ -45,7 +45,7 @@ public class CuriosButton extends ImageButton {
 
             if (parentGui instanceof ICuriosScreen) {
               InventoryScreen inventory = new InventoryScreen(mc.player);
-              mc.setScreenAndShow(inventory);
+              mc.gui.setScreen(inventory);
               mc.player.containerMenu.setCarried(stack);
               NetworkHandler.sendToServer(new CPacketOpenVanilla(stack));
             } else {

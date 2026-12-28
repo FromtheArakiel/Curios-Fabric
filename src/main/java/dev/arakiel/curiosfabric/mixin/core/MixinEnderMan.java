@@ -15,7 +15,7 @@ import dev.arakiel.curiosfabric.common.event.CuriosFabricEventHandler;
 @Mixin(Enderman.class)
 public class MixinEnderMan {
 
-  @Inject(method = "isLookingAtMe", at = @At("HEAD"), cancellable = true)
+  @Inject(method = "isBeingStaredBy", at = @At("HEAD"), cancellable = true)
   private void curios$isEnderMask(Player player, CallbackInfoReturnable<Boolean> cir) {
 
     if (CuriosFabricEventHandler.hasEnderMask(player, (Enderman) (Object) this)) {
