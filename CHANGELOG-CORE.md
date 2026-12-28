@@ -9,6 +9,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 - Update to Minecraft 26.3
 - Removed some deprecated APIs.
 
+## [16.0.2+26.3] - 2026.12.28
+### Fixed
+- Fixed screen flickering caused by `Minecraft#setScreenAndShow` when switching to the accessory inventory page.[[Here]](https://github.com/FromtheArakiel/Curios-Fabric/commit/9a7b38d258ec6771cfed9691573212d437621ed7)
+
 ## [15.0.3+26.1.2] - 2026.12.25
 ### Changed
 - Now this version supports both Minecraft 26.1/26.1.1/26.1.2
