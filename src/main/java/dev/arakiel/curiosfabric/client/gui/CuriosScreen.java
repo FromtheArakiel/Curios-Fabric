@@ -302,14 +302,13 @@ public class CuriosScreen extends AbstractRecipeBookScreen<CuriosContainer>
     ItemStack stack = curioSlot.getSlotExtension()
         .getDisplayStack(curioSlot.getSlotContext(), this.hoveredSlot.getItem());
     if (stack.isEmpty()) {
-      List<Component> tooltip = new ArrayList<>(
-          curioSlot.getSlotExtension().getSlotTooltip(
-              curioSlot.getSlotContext(),
-              minecraft.options.advancedItemTooltips
-                  ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL));
-      if (tooltip.isEmpty()) {
-        tooltip.add(Component.literal(curioSlot.getSlotName()));
-      }
+      List<Component> tooltip = new ArrayList<>();
+      tooltip.add(Component.literal(curioSlot.getSlotName()));
+      tooltip = new ArrayList<>(curioSlot.getSlotExtension().getSlotTooltip(
+          curioSlot.getSlotContext(),
+          tooltip,
+          minecraft.options.advancedItemTooltips
+              ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL));
       if (!curioSlot.isActiveState()) {
         tooltip.add(Component.translatable("curiosfabric.tooltip.inactive")
             .withStyle(ChatFormatting.RED));

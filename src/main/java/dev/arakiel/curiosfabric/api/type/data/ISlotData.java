@@ -50,8 +50,6 @@ public interface ISlotData {
 
   Entry build();
 
-  JsonObject serialize(HolderLookup.Provider provider);
-
   interface Entry {
     com.mojang.serialization.Codec<Either<TagKey<EntityType<?>>, ResourceKey<EntityType<?>>>>
         ENTITY_CODEC = Codec.STRING.xmap(

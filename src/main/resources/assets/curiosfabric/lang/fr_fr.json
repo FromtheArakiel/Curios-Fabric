@@ -34,7 +34,7 @@
   "curiosfabric.modifiers.charm": "Quand porté comme bibelot :",
   "curiosfabric.modifiers.hands": "Quand porté sur les mains :",
   "curiosfabric.modifiers.bracelet": "Quand porté comme bracelet :",
-  "key.curiosfabric.category": "Curios",
+  "key.category.curiosfabric.general": "Curios",
   "key.curiosfabric.open.desc": "Ouvrir/fermer inventaire Curios",
   "gui.curiosfabric.toggle": "Basculer visibilité"
 }

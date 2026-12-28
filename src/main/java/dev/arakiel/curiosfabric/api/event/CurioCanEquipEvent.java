@@ -30,25 +30,13 @@ public class CurioCanEquipEvent implements ICuriosEvent {
     this.slotContext = slotContext;
     this.stack = stack;
     this.originalEquipResult = result;
-    this.result = TriState.from(result);
-  }
-
-  public CurioCanEquipEvent(ItemStack stack, SlotContext slotContext, TriState result) {
-    this.slotContext = slotContext;
-    this.stack = stack;
-    this.originalEquipResult = result.toBoolean(false);
-    this.result = result;
+    this.result = TriState.DEFAULT;
   }
 
   /** The entity involved in this event, may be null when there is no wearer. */
   @Nullable
   public LivingEntity getEntity() {
     return this.slotContext.entity();
-  }
-
-  @Deprecated(forRemoval = true, since = "1.22")
-  public CurioCanEquipEvent(ItemStack stack, SlotContext slotContext) {
-    this(stack, slotContext, TriState.DEFAULT);
   }
 
   public TriState getEquipResult() {

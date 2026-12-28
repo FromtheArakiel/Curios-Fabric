@@ -10,6 +10,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
+import dev.arakiel.curiosfabric.common.runtime.CuriosQueryService;
 import dev.arakiel.curiosfabric.common.runtime.CuriosPredicateService;
 
 /**
@@ -33,15 +34,15 @@ public final class CuriosSlotTypes {
   }
 
   public static Map<String, ISlotType> getSlotTypes(boolean isClient) {
-    return CuriosApi.getSlots(isClient);
+    return CuriosQueryService.getSlots(isClient);
   }
 
   public static Map<String, ISlotType> getItemSlotTypes(ItemStack stack, boolean isClient) {
-    return CuriosApi.getItemStackSlots(stack, isClient);
+    return CuriosQueryService.getItemStackSlots(stack, isClient);
   }
 
   public static Map<String, ISlotType> getItemSlotTypes(ItemStack stack, LivingEntity holder) {
-    return CuriosApi.getItemStackSlots(stack, holder);
+    return CuriosQueryService.getItemStackSlots(stack, holder);
   }
 
   public static Map<String, ISlotType> getDefaultPlayerSlotTypes(boolean isClient) {
@@ -50,11 +51,11 @@ public final class CuriosSlotTypes {
 
   public static Map<String, ISlotType> getDefaultEntitySlotTypes(
       EntityType<?> type, boolean isClient) {
-    return CuriosApi.getEntitySlots(type, isClient);
+    return CuriosQueryService.getEntitySlots(type, isClient);
   }
 
   public static Map<String, ISlotType> getDefaultEntitySlotTypes(LivingEntity holder) {
-    return CuriosApi.getEntitySlots(holder);
+    return CuriosQueryService.getEntitySlots(holder);
   }
 
   public static void registerPredicate(

@@ -36,8 +36,8 @@ class CuriosDataProviderTest {
         ISlotData copied = this.copySlot("copied_ring", "ring").size(5);
         this.tag("ring").add(BuiltInRegistries.ITEM.getResourceKey(Items.GOLD_INGOT).orElseThrow());
         this.tag(copied).add(BuiltInRegistries.ITEM.getResourceKey(Items.APPLE).orElseThrow());
-        assertEquals(2, ring.serialize(registries).get("size").getAsInt());
-        assertEquals(5, copied.serialize(registries).get("size").getAsInt());
+        assertEquals(2, ring.build().size().orElseThrow());
+        assertEquals(5, copied.build().size().orElseThrow());
         assertEquals("copied_ring", this.getSlot("copied_ring").getId());
         assertEquals("missing", this.getSlot("missing").getId());
       }

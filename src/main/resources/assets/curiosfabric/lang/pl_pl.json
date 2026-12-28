@@ -41,7 +41,7 @@
   "curiosfabric.modifiers.charm": "Kiedy noszony jako amulet:",
   "curiosfabric.modifiers.hands": "Kiedy na rękach:",
   "curiosfabric.modifiers.bracelet": "Kiedy noszona jako bransoleta:",
-  "key.curiosfabric.category": "Curios",
+  "key.category.curiosfabric.general": "Curios",
   "key.curiosfabric.open.desc": "Otwórz/zamknij ekwipunek Curios",
   "gui.curiosfabric.toggle": "Przełącz widoczność",
   "gui.curiosfabric.toggle.cosmetics": "Przełącz elementy kosmetyczne",

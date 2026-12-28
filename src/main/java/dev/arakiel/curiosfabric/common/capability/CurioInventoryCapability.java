@@ -32,10 +32,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import dev.arakiel.curiosfabric.CuriosFabric;
 import dev.arakiel.curiosfabric.api.CuriosApi;
+import dev.arakiel.curiosfabric.api.CuriosResources;
+import dev.arakiel.curiosfabric.api.CuriosSlotTypes;
 import dev.arakiel.curiosfabric.api.SlotAttribute;
 import dev.arakiel.curiosfabric.api.SlotContext;
 import dev.arakiel.curiosfabric.api.SlotResult;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
+import dev.arakiel.curiosfabric.api.common.inventory.CuriosResourceHandler;
 import dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler;
 import dev.arakiel.curiosfabric.api.type.inventory.IItemHandlerModifiable;
 import dev.arakiel.curiosfabric.api.type.inventory.ICurioStacksHandler;
@@ -47,6 +50,8 @@ import dev.arakiel.gemini.component.GeminiComponents;
 import dev.arakiel.gemini.util.GeminiItems;
 
 public class CurioInventoryCapability implements ICuriosItemHandler {
+
+  private static final Identifier SIZE_SHIFT = CuriosResources.resource("size_shift");
 
   final CurioInventory curioInventory;
   final LivingEntity livingEntity;
@@ -104,7 +109,8 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
       return Optional.of(exact);
     }
     for (Map.Entry<String, ICurioStacksHandler> entry : this.curioInventory.asMap().entrySet()) {
-      ISlotType slot = CuriosApi.getSlot(entry.getKey(), this.livingEntity.level()).orElse(null);
+      ISlotType slot = CuriosSlotTypes.getSlotType(
+          entry.getKey(), this.livingEntity.level().isClientSide());
       if (slot != null && SlotTypeMetadata.mappingId(slot).equals(identifier)) {
         return Optional.of(entry.getValue());
       }
@@ -121,7 +127,7 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
     for (ICurioStacksHandler stacksHandler : curios.values()) {
 
       if (index < itemHandlers.length) {
-        itemHandlers[index] = stacksHandler.getStacks();
+        itemHandlers[index] = new CuriosResourceHandler(stacksHandler.getStacks());
         index++;
       }
     }
@@ -365,7 +371,9 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
 
   @Override
   public void loseInvalidStack(ItemStack stack) {
-    this.curioInventory.invalidStacks.add(stack);
+    if (!stack.isEmpty()) {
+      this.curioInventory.invalidStacks.add(stack);
+    }
   }
 
   @Override
@@ -382,10 +390,17 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
 
       if (this.livingEntity instanceof Player player) {
         this.curioInventory.invalidStacks.forEach(
-            drop -> GeminiItems.give(player, drop));
+            drop -> {
+              if (!drop.isEmpty()) {
+                GeminiItems.give(player, drop);
+              }
+            });
       } else {
         this.curioInventory.invalidStacks.forEach(
             drop -> {
+              if (drop.isEmpty()) {
+                return;
+              }
               ItemEntity ent = this.livingEntity.level() instanceof
                   net.minecraft.server.level.ServerLevel serverLevel
                   ? this.livingEntity.spawnAtLocation(serverLevel, drop, 1.0F)
@@ -471,8 +486,8 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
       ICurioStacksHandler stacksHandler = entry.getValue();
       IDynamicStackHandler stacks = stacksHandler.getStacks();
       IDynamicStackHandler cosmetics = stacksHandler.getCosmeticStacks();
-      tag.put("Stacks", stacks.serializeNBT(this.livingEntity.level().registryAccess()));
-      tag.put("Cosmetics", cosmetics.serializeNBT(this.livingEntity.level().registryAccess()));
+      tag.put("Stacks", serializeStacks(stacks));
+      tag.put("Cosmetics", serializeStacks(cosmetics));
       tag.putString("Identifier", entry.getKey());
       taglist.add(tag);
 
@@ -607,61 +622,8 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
 
   @Override
   public void clearCachedSlotModifiers() {
-    Multimap<String, AttributeModifier> slots = HashMultimap.create();
-    boolean flag = false;
-    Map<String, ICurioStacksHandler> inv = this.curioInventory.asMap();
-
-    for (Map.Entry<String, ICurioStacksHandler> entry : inv.entrySet()) {
-      ICurioStacksHandler stacksHandler = entry.getValue();
-      Set<AttributeModifier> modifiers = stacksHandler.getCachedModifiers();
-
-      if (!modifiers.isEmpty()) {
-        flag = true;
-        break;
-      }
-    }
-
-    if (flag) {
-
-      for (Map.Entry<String, ICurioStacksHandler> entry : inv.entrySet()) {
-        ICurioStacksHandler stacksHandler = entry.getValue();
-        IDynamicStackHandler stacks = stacksHandler.getStacks();
-        NonNullList<Boolean> renderStates = stacksHandler.getRenders();
-        String id = entry.getKey();
-
-        for (int i = 0; i < stacks.getSlots(); i++) {
-          ItemStack stack = stacks.getStackInSlot(i);
-
-          if (!stack.isEmpty()) {
-            SlotContext slotContext =
-                new SlotContext(
-                    id, this.getWearer(), i, false, renderStates.size() > i && renderStates.get(i));
-            Multimap<Holder<Attribute>, AttributeModifier> map =
-                CuriosApi.getAttributeModifiers(
-                    slotContext, CuriosApi.getSlotId(slotContext), stack);
-
-            for (Holder<Attribute> attribute : map.keySet()) {
-
-              if (attribute.value() instanceof SlotAttribute wrapper) {
-                slots.putAll(wrapper.getIdentifier(), map.get(attribute));
-              }
-            }
-          }
-        }
-      }
-    }
-
-    for (Map.Entry<String, Collection<AttributeModifier>> entry : slots.asMap().entrySet()) {
-      String id = entry.getKey();
-      ICurioStacksHandler stacksHandler = this.curioInventory.asMap().get(id);
-
-      if (stacksHandler != null) {
-
-        for (AttributeModifier attributeModifier : entry.getValue()) {
-          stacksHandler.getCachedModifiers().remove(attributeModifier);
-        }
-        stacksHandler.clearCachedModifiers();
-      }
+    for (ICurioStacksHandler stacksHandler : this.curioInventory.asMap().values()) {
+      stacksHandler.removeModifier(SIZE_SHIFT);
     }
   }
 
@@ -691,6 +653,12 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
     }
   }
 
+  private CompoundTag serializeStacks(IDynamicStackHandler stacks) {
+    return stacks instanceof ItemStackHandler storage
+        ? storage.serializeNBT(this.livingEntity.level().registryAccess())
+        : new CompoundTag();
+  }
+
   @Override
   public void loadDatapacks() {
     if (this.livingEntity.level() == null) {
@@ -703,17 +671,4 @@ public class CurioInventoryCapability implements ICuriosItemHandler {
     this.reset();
   }
 
-  @Override
-  public Tag writeTag() {
-    return this.curioInventory.serializeNBT(this.livingEntity.level().registryAccess());
-  }
-
-  @Override
-  public void readTag(Tag nbt) {
-
-    if (nbt instanceof CompoundTag tag) {
-      this.curioInventory.deserializeNBT(this.livingEntity.level().registryAccess(), tag);
-      this.reset();
-    }
-  }
 }

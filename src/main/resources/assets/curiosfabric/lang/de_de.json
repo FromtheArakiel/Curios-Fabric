@@ -47,7 +47,7 @@
   "curiosfabric.modifiers.slots.take.0": "-%s %s Steckplätze",
   "curiosfabric.modifiers.slots.take.1": "-%s%% %s Steckplätze",
   "curiosfabric.modifiers.slots.take.2": "-%s%% %s Steckplätze",
-  "key.curiosfabric.category": "Curios",
+  "key.category.curiosfabric.general": "Curios",
   "key.curiosfabric.open.desc": "Öffne/Schließe Curios Inventar",
   "gui.curiosfabric.toggle": "Sichtbarkeit umschalten",
   "gui.curiosfabric.toggle.cosmetics": "Kosmetika Umschalten",

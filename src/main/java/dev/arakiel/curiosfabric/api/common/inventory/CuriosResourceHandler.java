@@ -1,47 +1,39 @@
 package dev.arakiel.curiosfabric.api.common.inventory;
 
-import net.minecraft.world.item.ItemStack;
 import dev.arakiel.curiosfabric.api.type.inventory.IDynamicStackHandler;
-import dev.arakiel.curiosfabric.api.type.inventory.IItemHandler;
+import dev.arakiel.curiosfabric.common.inventory.ItemStackHandler;
+import java.util.Objects;
+import net.minecraft.world.item.ItemStack;
 
-/**
- * Loader-neutral item transfer view over a dynamic Curios stack handler.
- */
-public class CuriosResourceHandler implements IItemHandler {
+/** Loader-neutral resource snapshot over a dynamic Curios stack handler. */
+public class CuriosResourceHandler extends ItemStackHandler {
 
-  private final IDynamicStackHandler curioStacks;
+  final IDynamicStackHandler curioStacks;
 
   public CuriosResourceHandler(IDynamicStackHandler curioStacks) {
+    super(curioStacks.getSlots());
     this.curioStacks = curioStacks;
+    for (int i = 0; i < curioStacks.getSlots(); i++) {
+      this.stacks.set(i, curioStacks.getStackInSlot(i));
+    }
   }
 
   @Override
-  public int getSlots() {
-    return this.curioStacks.getSlots();
+  protected int getStackLimit(int index, ItemStack stack) {
+    Objects.checkIndex(index, this.getSlots());
+    return this.curioStacks.getSlotLimit(index);
   }
 
   @Override
-  public ItemStack getStackInSlot(int slot) {
-    return this.curioStacks.getStackInSlot(slot);
+  public boolean isItemValid(int index, ItemStack stack) {
+    Objects.checkIndex(index, this.getSlots());
+    return this.curioStacks.isItemValid(index, stack);
   }
 
   @Override
-  public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-    return this.curioStacks.insertItem(slot, stack, simulate);
-  }
-
-  @Override
-  public ItemStack extractItem(int slot, int amount, boolean simulate) {
-    return this.curioStacks.extractItem(slot, amount, simulate);
-  }
-
-  @Override
-  public int getSlotLimit(int slot) {
-    return this.curioStacks.getSlotLimit(slot);
-  }
-
-  @Override
-  public boolean isItemValid(int slot, ItemStack stack) {
-    return this.curioStacks.isItemValid(slot, stack);
+  protected void onContentsChanged(int index, ItemStack previousContents) {
+    Objects.checkIndex(index, this.getSlots());
+    this.curioStacks.setStackInSlot(index, this.stacks.get(index));
+    this.curioStacks.setPreviousStackInSlot(index, previousContents.copy());
   }
 }

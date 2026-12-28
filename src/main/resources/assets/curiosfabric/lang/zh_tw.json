@@ -42,7 +42,7 @@
   "curiosfabric.modifiers.charm": "裝備護符後:",
   "curiosfabric.modifiers.hands": "裝備手上時:",
   "curiosfabric.modifiers.bracelet": "裝備手環後:",
-  "key.curiosfabric.category": "飾品",
+  "key.category.curiosfabric.general": "飾品",
   "key.curiosfabric.open.desc": "打開及關閉飾品欄",
   "gui.curiosfabric.toggle": "切換可飾性飾品欄"
 }

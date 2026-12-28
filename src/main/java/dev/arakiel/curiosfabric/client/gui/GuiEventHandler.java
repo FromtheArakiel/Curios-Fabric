@@ -11,7 +11,6 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.inventory.Slot;
-import org.lwjgl.glfw.GLFW;
 import dev.arakiel.curiosfabric.client.CuriosFabricClientConfig;
 import dev.arakiel.curiosfabric.common.network.NetworkHandler;
 import dev.arakiel.curiosfabric.common.network.client.CPacketDestroy;
@@ -75,9 +74,8 @@ public class GuiEventHandler {
   }
 
   private static void onMouseClick(Screen screen, double mouseX, double mouseY) {
-    var window = Minecraft.getInstance().getWindow();
-    boolean isLeftShiftDown = InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_SHIFT);
-    boolean isRightShiftDown = InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_SHIFT);
+    boolean isLeftShiftDown = InputConstants.isKeyDown(InputConstants.KEY_LSHIFT);
+    boolean isRightShiftDown = InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
     boolean isShiftDown = isLeftShiftDown || isRightShiftDown;
 
     if (!(screen instanceof CreativeModeInventoryScreen gui) || !isShiftDown) {

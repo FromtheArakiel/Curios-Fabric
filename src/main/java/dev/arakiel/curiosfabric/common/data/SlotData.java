@@ -219,62 +219,6 @@ public class SlotData implements ISlotData {
     return copy;
   }
 
-  @Override
-  public JsonObject serialize(HolderLookup.Provider provider) {
-    JsonObject jsonObject = new JsonObject();
-    if (this.replace != null) {
-      jsonObject.addProperty("replace", this.replace);
-    }
-    if (this.order != null) {
-      jsonObject.addProperty("order", this.order);
-    }
-    if (this.size != null) {
-      jsonObject.addProperty("size", this.size);
-    }
-    if (this.operation != null) {
-      jsonObject.addProperty("operation", this.operation);
-    }
-    if (this.useNativeGui != null) {
-      jsonObject.addProperty("use_native_gui", this.useNativeGui);
-    }
-    if (this.hasCosmetic != null) {
-      jsonObject.addProperty("add_cosmetic", this.hasCosmetic);
-    }
-    if (this.icon != null) {
-      jsonObject.addProperty("icon", this.icon.toString());
-    }
-    if (this.dropRule != null) {
-      jsonObject.addProperty("drop_rule", this.dropRule.getSerializedName());
-    }
-    if (this.renderToggle != null) {
-      jsonObject.addProperty("render_toggle", this.renderToggle);
-    }
-    if (this.conditions != null) {
-      CuriosConditions.write(jsonObject, this.conditions);
-    }
-    if (this.validators != null) {
-      JsonArray array = new JsonArray();
-      this.validators.forEach(validator -> array.add(validator.toString()));
-      jsonObject.add("validators", array);
-    }
-    if (this.entities != null || this.entityTags != null) {
-      JsonArray array = new JsonArray();
-      if (this.entityTags != null) {
-        this.entityTags.forEach(tag -> array.add("#" + tag.location()));
-      }
-      if (this.entities != null) {
-        this.entities.forEach(entity -> {
-          Identifier entityId = BuiltInRegistries.ENTITY_TYPE.getKey(entity);
-          if (entityId != null) {
-            array.add(entityId.toString());
-          }
-        });
-      }
-      jsonObject.add("entities", array);
-    }
-    return jsonObject;
-  }
-
   private record SlotEntry(
       boolean replace,
       Optional<String> id,

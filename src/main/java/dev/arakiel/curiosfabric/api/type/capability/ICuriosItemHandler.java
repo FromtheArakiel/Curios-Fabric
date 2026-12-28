@@ -11,7 +11,6 @@ import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -348,16 +347,6 @@ public interface ICuriosItemHandler {
   Multimap<String, AttributeModifier> getModifiers();
 
   void loadDatapacks();
-
-  /**
-   * Serializes the curios inventory data
-   */
-  Tag writeTag();
-
-  /**
-   * Deserializes the curios inventory data
-   */
-  void readTag(Tag tag);
 
   /**
    * Removes the cached modifiers that appear upon deserialization of the handler.

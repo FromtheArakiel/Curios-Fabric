@@ -141,44 +141,6 @@ public class EntitiesData implements IEntitiesData {
     return copy;
   }
 
-  @Override
-  public JsonObject serialize(HolderLookup.Provider provider) {
-    JsonObject jsonObject = new JsonObject();
-    if (this.replace != null) {
-      jsonObject.addProperty("replace", this.replace);
-    }
-    if (!this.entities.isEmpty() || !this.entityTags.isEmpty()) {
-      JsonArray array = new JsonArray();
-      this.entityTags.forEach(tag -> array.add("#" + tag.location()));
-      this.entities.forEach(entity -> {
-        Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(entity);
-        if (id != null) {
-          array.add(id.toString());
-        }
-      });
-      jsonObject.add("entities", array);
-    }
-    if (!this.slotIds.isEmpty() || !this.inlineSlots.isEmpty()) {
-      JsonArray array = new JsonArray();
-      this.slotIds.forEach(array::add);
-      RegistryOps<JsonElement> ops =
-          provider.createSerializationContext(JsonOps.INSTANCE);
-      for (InlineSlot inline : this.inlineSlots) {
-        JsonObject slotObject = new JsonObject();
-        slotObject.addProperty("create", inline.create());
-        ISlotData.Entry.CODEC.encodeStart(ops, inline.slot())
-            .result()
-            .ifPresent(json -> slotObject.add("slot", json));
-        array.add(slotObject);
-      }
-      jsonObject.add("slots", array);
-    }
-    if (this.conditions != null) {
-      CuriosConditions.write(jsonObject, this.conditions);
-    }
-    return jsonObject;
-  }
-
   private record InlineSlot(boolean create, ISlotData.Entry slot)
       implements IEntitySlotEntry {
   }

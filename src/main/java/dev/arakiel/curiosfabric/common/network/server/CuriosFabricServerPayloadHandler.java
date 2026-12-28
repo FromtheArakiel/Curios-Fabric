@@ -17,6 +17,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.CuriosApi;
+import dev.arakiel.curiosfabric.api.type.capability.ICurioItem;
 import dev.arakiel.curiosfabric.api.SlotAttribute;
 import dev.arakiel.curiosfabric.api.SlotContext;
 import dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler;
@@ -92,6 +93,9 @@ public class CuriosFabricServerPayloadHandler {
     if (player instanceof ServerPlayer serverPlayer) {
       ItemStack stack = player.isCreative() ? data.carried() : player.containerMenu.getCarried();
       player.containerMenu.setCarried(ItemStack.EMPTY);
+      if (player.containerMenu instanceof CuriosContainer curiosMenu) {
+        curiosMenu.givePlayerCraftGrid();
+      }
       serverPlayer.doCloseContainer();
 
       if (!stack.isEmpty()) {
@@ -193,8 +197,8 @@ public class CuriosFabricServerPayloadHandler {
   private static void removeEquippedEffects(Player player, ICuriosItemHandler handler,
                                             SlotContext slotContext, ItemStack stack) {
     try {
-      Multimap<Holder<Attribute>, AttributeModifier> map =
-          CuriosApi.getAttributeModifiers(slotContext, CuriosApi.getSlotId(slotContext), stack);
+      Multimap<Holder<Attribute>, AttributeModifier> map = HashMultimap.create();
+      ICurioItem.forEachModifier(stack, slotContext, map::put);
       Multimap<String, AttributeModifier> slots = HashMultimap.create();
       Set<Holder<Attribute>> toRemove = new HashSet<>();
       AttributeMap attributeMap = player.getAttributes();

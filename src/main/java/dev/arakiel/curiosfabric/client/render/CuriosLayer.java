@@ -1,10 +1,9 @@
 package dev.arakiel.curiosfabric.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.api.SlotContext;
 import dev.arakiel.curiosfabric.api.SlotResult;
-import dev.arakiel.curiosfabric.api.client.CuriosRendererRegistry;
+import dev.arakiel.curiosfabric.api.CuriosSlotTypes;
 import dev.arakiel.curiosfabric.api.client.ICurioRenderer;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
 import dev.arakiel.curiosfabric.common.extension.CurioExtensions;
@@ -38,9 +37,8 @@ public class CuriosLayer<S extends LivingEntityRenderState,
     poseStack.pushPose();
     for (SlotResult entry : entries) {
       SlotContext slotContext = entry.slotContext();
-      var renderer = CuriosRendererRegistry.getRenderer(entry.stack().getItem());
-      if (renderer.isPresent()) {
-        ICurioRenderer curioRenderer = renderer.get();
+      ICurioRenderer curioRenderer = ICurioRenderer.getOrNull(entry.stack().getItem());
+      if (curioRenderer != null) {
         curioRenderer.render(
             entry.stack(),
             slotContext,
@@ -53,8 +51,8 @@ public class CuriosLayer<S extends LivingEntityRenderState,
             partialTick,
             ageInTicks);
       } else {
-        ISlotType slotType = CuriosApi.getSlot(
-            slotContext.identifier(), slotContext.entity().level()).orElse(null);
+        ISlotType slotType = CuriosSlotTypes.getSlotType(
+            slotContext.identifier(), slotContext.entity().level().isClientSide());
         CurioExtensions.render(
             slotType,
             entry.stack(),

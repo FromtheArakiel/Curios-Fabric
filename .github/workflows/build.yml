@@ -2,7 +2,7 @@ name: Build
 on:
   pull_request:
   push:
-    branches: [ "26.2" ]
+    branches: [ "26.3" ]
 
 jobs:
   build:

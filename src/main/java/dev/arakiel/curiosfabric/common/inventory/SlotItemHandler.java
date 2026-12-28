@@ -68,7 +68,10 @@ public class SlotItemHandler extends Slot {
 
   @Override
   public void set(@Nonnull ItemStack stack) {
+    this.setStackCopy(stack);
+  }
 
+  public void setStackCopy(@Nonnull ItemStack stack) {
     if (this.itemHandler instanceof IItemHandlerModifiable modifiable) {
       modifiable.setStackInSlot(this.index, stack);
     }

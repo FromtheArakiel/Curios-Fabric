@@ -43,8 +43,6 @@ public interface IEntitiesData {
 
   Entry build();
 
-  JsonObject serialize(HolderLookup.Provider provider);
-
   interface IEntitySlotEntry {
     boolean create();
 

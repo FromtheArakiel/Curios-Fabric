@@ -42,7 +42,7 @@
   "curiosfabric.modifiers.charm": "Коли споряджено, як амулет:",
   "curiosfabric.modifiers.hands": "Коли на руках:",
   "curiosfabric.modifiers.bracelet": "Коли споряджено, як браслет:",
-  "key.curiosfabric.category": "Curios",
+  "key.category.curiosfabric.general": "Curios",
   "key.curiosfabric.open.desc": "Відкрити/закрити інвентар Curios",
   "gui.curiosfabric.toggle": "Перемкнути видимість"
 }

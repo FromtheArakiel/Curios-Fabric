@@ -34,7 +34,7 @@
   "curiosfabric.modifiers.charm": "Cuando se usa como amuleto:",
   "curiosfabric.modifiers.hands": "Cuando se lleva en las manos:",
   "curiosfabric.modifiers.bracelet": "Cuando se lleva como brazalete:",
-  "key.curiosfabric.category": "Curios",
+  "key.category.curiosfabric.general": "Curios",
   "key.curiosfabric.open.desc": "Abrir/cerrar inventario de Curios",
   "gui.curiosfabric.toggle": "Alternar visibilidad"
 }

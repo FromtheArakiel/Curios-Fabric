@@ -42,7 +42,7 @@
   "curiosfabric.modifiers.charm": "Come amuleto:",
   "curiosfabric.modifiers.hands": "Sulle mani:",
   "curiosfabric.modifiers.bracelet": "Al polso:",
-  "key.curiosfabric.category": "Curios",
+  "key.category.curiosfabric.general": "Curios",
   "key.curiosfabric.open.desc": "Apri/Chiudi l'inventario di Curios",
   "gui.curiosfabric.toggle": "Mostra/Nascondi"
 }

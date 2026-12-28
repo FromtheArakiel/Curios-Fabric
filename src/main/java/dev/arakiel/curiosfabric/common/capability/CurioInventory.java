@@ -18,6 +18,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import dev.arakiel.curiosfabric.api.CuriosApi;
+import dev.arakiel.curiosfabric.api.CuriosSlotTypes;
 import dev.arakiel.curiosfabric.api.SlotResult;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
 import dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler;
@@ -60,7 +61,7 @@ public class CurioInventory implements RespawnableComponent<CurioInventory> {
    * The handler is only materialized when the entity actually has slots.
    */
   public ICuriosItemHandler capability() {
-    if (this.wearer == null || CuriosApi.getEntitySlots(this.wearer).isEmpty()) {
+    if (this.wearer == null || CuriosSlotTypes.getDefaultEntitySlotTypes(this.wearer).isEmpty()) {
       return null;
     }
     if (!(this.curiosItemHandler instanceof CurioInventoryCapability handler)
@@ -88,11 +89,10 @@ public class CurioInventory implements RespawnableComponent<CurioInventory> {
 
     if (!this.markDeserialized) {
       List<ISlotType> sorted =
-          SlotOrdering.order(CuriosApi.getEntitySlots(livingEntity).values());
+          SlotOrdering.order(CuriosSlotTypes.getDefaultEntitySlotTypes(livingEntity).values());
 
       for (ISlotType slotType : sorted) {
-        this.curios.put(
-            slotType.getIdentifier(),
+        CurioStacksHandler handler =
             new CurioStacksHandler(
                 curiosItemHandler,
                 slotType.getIdentifier(),
@@ -100,7 +100,9 @@ public class CurioInventory implements RespawnableComponent<CurioInventory> {
                 slotType.useNativeGui(),
                 slotType.hasCosmetic(),
                 slotType.canToggleRendering(),
-                slotType.getDropRule()));
+                slotType.getDropRule());
+        handler.setDataLoaded();
+        this.curios.put(slotType.getIdentifier(), handler);
       }
     } else {
       this.markDeserialized = false;
@@ -109,11 +111,10 @@ public class CurioInventory implements RespawnableComponent<CurioInventory> {
       Map<String, ICurioStacksHandler> curios = new LinkedHashMap<>();
       Map<ISlotType, ICurioStacksHandler> sortedCurios = new LinkedHashMap<>();
       List<ISlotType> sorted =
-          SlotOrdering.order(CuriosApi.getEntitySlots(livingEntity).values());
+          SlotOrdering.order(CuriosSlotTypes.getDefaultEntitySlotTypes(livingEntity).values());
 
       for (ISlotType slotType : sorted) {
-        sortedCurios.put(
-            slotType,
+        CurioStacksHandler handler =
             new CurioStacksHandler(
                 curiosItemHandler,
                 slotType.getIdentifier(),
@@ -121,7 +122,9 @@ public class CurioInventory implements RespawnableComponent<CurioInventory> {
                 slotType.useNativeGui(),
                 slotType.hasCosmetic(),
                 slotType.canToggleRendering(),
-                slotType.getDropRule()));
+                slotType.getDropRule());
+        handler.setDataLoaded();
+        sortedCurios.put(slotType, handler);
       }
 
       for (int i = 0; i < tagList.size(); i++) {
@@ -132,7 +135,8 @@ public class CurioInventory implements RespawnableComponent<CurioInventory> {
         prevStacksHandler.deserializeNBT(tag.getCompoundOrEmpty("StacksHandler"));
 
         Optional<ISlotType> optionalType =
-            Optional.ofNullable(CuriosApi.getEntitySlots(livingEntity).get(identifier));
+            Optional.ofNullable(
+                CuriosSlotTypes.getDefaultEntitySlotTypes(livingEntity).get(identifier));
         optionalType.ifPresent(
             slotType -> {
               CurioStacksHandler newStacksHandler =
@@ -144,6 +148,7 @@ public class CurioInventory implements RespawnableComponent<CurioInventory> {
                       slotType.hasCosmetic(),
                       slotType.canToggleRendering(),
                       slotType.getDropRule());
+              newStacksHandler.setDataLoaded();
               newStacksHandler.copyModifiers(prevStacksHandler);
               int index = 0;
 
@@ -246,7 +251,9 @@ public class CurioInventory implements RespawnableComponent<CurioInventory> {
     this.curios.forEach(
         (key, stacksHandler) -> {
           CompoundTag tag = new CompoundTag();
-          tag.put("StacksHandler", stacksHandler.serializeNBT());
+          if (stacksHandler instanceof CurioStacksHandler concrete) {
+            tag.put("StacksHandler", concrete.serializeNBT());
+          }
           tag.putString("Identifier", key);
           taglist.add(tag);
         });

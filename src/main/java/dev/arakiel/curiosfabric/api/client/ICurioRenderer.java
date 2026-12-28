@@ -2,14 +2,11 @@ package dev.arakiel.curiosfabric.api.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.arakiel.curiosfabric.api.SlotContext;
-import net.minecraft.client.Minecraft;
+import dev.arakiel.curiosfabric.client.render.CuriosRendererService;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
@@ -18,9 +15,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import com.mojang.math.Axis;
 
 public interface ICurioRenderer {
 
@@ -29,7 +24,7 @@ public interface ICurioRenderer {
 
   static void register(net.minecraft.world.item.Item item,
                        java.util.function.Supplier<ICurioRenderer> renderer) {
-    CuriosRendererRegistry.register(item, renderer);
+    CuriosRendererService.register(item, renderer);
   }
 
   static ICurioRenderer get(ItemStack stack) {
@@ -37,7 +32,7 @@ public interface ICurioRenderer {
   }
 
   static ICurioRenderer get(net.minecraft.world.item.Item item) {
-    return CuriosRendererRegistry.getRenderer(item).orElse(DEFAULT);
+    return CuriosRendererService.get(item).orElse(DEFAULT);
   }
 
   static ICurioRenderer getOrNull(ItemStack stack) {
@@ -45,7 +40,7 @@ public interface ICurioRenderer {
   }
 
   static ICurioRenderer getOrNull(net.minecraft.world.item.Item item) {
-    return CuriosRendererRegistry.getRenderer(item).orElse(null);
+    return CuriosRendererService.get(item).orElse(null);
   }
 
   default <S extends LivingEntityRenderState, M extends EntityModel<? super S>> void render(
@@ -85,27 +80,6 @@ public interface ICurioRenderer {
     }
   }
 
-  static void translateIfSneaking(PoseStack poseStack, LivingEntity entity) {
-    if (entity.isCrouching()) {
-      poseStack.translate(0.0F, 0.1875F, 0.0F);
-    }
-  }
-
-  static void rotateIfSneaking(PoseStack poseStack, LivingEntity entity) {
-    if (!entity.isCrouching()) {
-      return;
-    }
-    EntityRenderer renderer = Minecraft.getInstance().getEntityRenderDispatcher()
-        .getRenderer(entity);
-    if (!(renderer instanceof LivingEntityRenderer<?, ?, ?> livingRenderer)) {
-      return;
-    }
-    EntityModel<?> model = livingRenderer.getModel();
-    if (model instanceof HumanoidModel<?> humanoidModel) {
-      poseStack.mulPose(Axis.XP.rotation(humanoidModel.body.xRot));
-    }
-  }
-
   interface ModelRender<S extends LivingEntityRenderState,
       M extends EntityModel<? super S>> extends ICurioRenderer {
 
@@ -135,20 +109,18 @@ public interface ICurioRenderer {
           OverlayTexture.NO_OVERLAY,
           -1,
           null,
-          renderState.outlineColor,
-          null);
+          renderState.outlineColor);
       if (stack.hasFoil()) {
         collector.order(2).submitModel(
             model,
             renderState,
             poseStack,
-            RenderTypes.armorEntityGlint(),
+            RenderTypes.trimmedArmorGlint(),
             light,
             OverlayTexture.NO_OVERLAY,
             -1,
             null,
-            renderState.outlineColor,
-            null);
+            renderState.outlineColor);
       }
     }
 
@@ -253,20 +225,18 @@ public interface ICurioRenderer {
           OverlayTexture.NO_OVERLAY,
           -1,
           null,
-          renderState.outlineColor,
-          null);
+          renderState.outlineColor);
       if (stack.hasFoil()) {
         collector.order(2).submitModel(
             model,
             renderState,
             poseStack,
-            RenderTypes.armorEntityGlint(),
+            RenderTypes.trimmedArmorGlint(),
             light,
             OverlayTexture.NO_OVERLAY,
             -1,
             null,
-            renderState.outlineColor,
-            null);
+            renderState.outlineColor);
       }
     }
 

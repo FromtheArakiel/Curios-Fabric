@@ -45,6 +45,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import dev.arakiel.curiosfabric.api.CuriosApi;
+import dev.arakiel.curiosfabric.api.CuriosSlotTypes;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
 import dev.arakiel.curiosfabric.api.SlotAttribute;
 import dev.arakiel.curiosfabric.api.SlotContext;
@@ -54,6 +55,7 @@ import dev.arakiel.curiosfabric.api.event.CuriosEventBus;
 import dev.arakiel.curiosfabric.api.event.DropRulesEvent;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
 import dev.arakiel.curiosfabric.api.type.capability.ICurio;
+import dev.arakiel.curiosfabric.api.type.capability.ICurioItem;
 import dev.arakiel.curiosfabric.api.common.DropRule;
 import dev.arakiel.curiosfabric.api.type.inventory.ICurioStacksHandler;
 import dev.arakiel.curiosfabric.api.type.inventory.IDynamicStackHandler;
@@ -111,7 +113,7 @@ public class CuriosFabricEventHandler {
 
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
           CuriosApi.getCuriosInventory(player).ifPresent(handler ->
-              handler.readTag(handler.writeTag()));
+              handler.loadDatapacks());
           queueSync(player);
         }
       }
@@ -166,10 +168,9 @@ public class CuriosFabricEventHandler {
                 .getDropRule(slotContext, source, recentlyHit)).orElse(DropRule.DEFAULT);
 
         if (dropRule == DropRule.DEFAULT) {
-          dropRule =
-              CuriosApi.getSlot(identifier, livingEntity.level())
-                  .map(ISlotType::getDropRule)
-                  .orElse(DropRule.DEFAULT);
+          ISlotType slotType = CuriosSlotTypes.getSlotType(
+              identifier, livingEntity.level().isClientSide());
+          dropRule = slotType == null ? DropRule.DEFAULT : slotType.getDropRule();
         }
 
         if ((dropRule == DropRule.DEFAULT && keepInventory) || dropRule == DropRule.ALWAYS_KEEP) {
@@ -490,7 +491,7 @@ public class CuriosFabricEventHandler {
 
   /** {@code true} when the player wears a curio that acts as an ender mask. */
   public static boolean hasEnderMask(Player player,
-                                     net.minecraft.world.entity.monster.EnderMan enderMan) {
+                                     net.minecraft.world.entity.monster.Enderman enderMan) {
     // Check cached value first
     if (enderManMaskCache.size() > 500) {
       enderManMaskCache.clear();
@@ -551,7 +552,6 @@ public class CuriosFabricEventHandler {
     CuriosApi.getCuriosInventory(livingEntity)
         .ifPresent(
             handler -> {
-              handler.clearCachedSlotModifiers();
               handler.handleInvalidStacks();
               Map<String, ICurioStacksHandler> curios = handler.getCurios();
 
@@ -611,66 +611,44 @@ public class CuriosFabricEventHandler {
                                 : new CurioChangeEvent.Item(
                                     livingEntity, slotContext, prevStack, stack);
                         CuriosEventBus.post(changeEvent);
-                        Identifier id = CuriosApi.getSlotId(slotContext);
                         AttributeMap attributeMap = livingEntity.getAttributes();
 
                         if (!prevStack.isEmpty()) {
-                          Multimap<Holder<Attribute>, AttributeModifier> map =
-                              CuriosApi.getAttributeModifiers(slotContext, id, prevStack);
-                          Multimap<String, AttributeModifier> slots = HashMultimap.create();
-                          Set<Holder<Attribute>> toRemove = new HashSet<>();
-
-                          for (Holder<Attribute> attribute : map.keySet()) {
-
-                            if (attribute.value() instanceof SlotAttribute wrapper) {
-                              slots.putAll(wrapper.getIdentifier(), map.get(attribute));
-                              toRemove.add(attribute);
-                            }
-                          }
-
-                          for (Holder<Attribute> attribute : toRemove) {
-                            map.removeAll(attribute);
-                          }
-                          map.forEach(
-                              (key, value) -> {
-                                AttributeInstance attInst = attributeMap.getInstance(key);
-
-                                if (attInst != null) {
-                                  attInst.removeModifier(value);
+                          ICurioItem.forEachModifier(prevStack, slotContext,
+                              (attribute, modifier) -> {
+                                if (attribute.value() instanceof SlotAttribute slotAttribute) {
+                                  handler.removeSlotModifier(
+                                      slotAttribute.id(), modifier.id());
+                                } else {
+                                  AttributeInstance instance =
+                                      attributeMap.getInstance(attribute);
+                                  if (instance != null) {
+                                    instance.removeModifier(modifier);
+                                  }
                                 }
                               });
-                          handler.removeSlotModifiers(slots);
                           if (!sameItem) {
                             prevCurio.ifPresent(curio -> curio.onUnequip(slotContext, stack));
                           }
                         }
 
                         if (!stack.isEmpty()) {
-                          Multimap<Holder<Attribute>, AttributeModifier> map =
-                              CuriosApi.getAttributeModifiers(slotContext, id, stack);
-                          Multimap<String, AttributeModifier> slots = HashMultimap.create();
-                          Set<Holder<Attribute>> toRemove = new HashSet<>();
-
-                          for (Holder<Attribute> attribute : map.keySet()) {
-
-                            if (attribute.value() instanceof SlotAttribute wrapper) {
-                              slots.putAll(wrapper.getIdentifier(), map.get(attribute));
-                              toRemove.add(attribute);
-                            }
-                          }
-
-                          for (Holder<Attribute> attribute : toRemove) {
-                            map.removeAll(attribute);
-                          }
-                          map.forEach(
-                              (key, value) -> {
-                                AttributeInstance attInst = attributeMap.getInstance(key);
-
-                                if (attInst != null) {
-                                  attInst.addOrUpdateTransientModifier(value);
+                          ICurioItem.forEachModifier(stack, slotContext,
+                              (attribute, modifier) -> {
+                                if (attribute.value() instanceof SlotAttribute slotAttribute) {
+                                  handler.addTransientSlotModifier(
+                                      slotAttribute.id(),
+                                      modifier.id(),
+                                      modifier.amount(),
+                                      modifier.operation());
+                                } else {
+                                  AttributeInstance instance =
+                                      attributeMap.getInstance(attribute);
+                                  if (instance != null) {
+                                    instance.addOrUpdateTransientModifier(modifier);
+                                  }
                                 }
                               });
-                          handler.addTransientSlotModifiers(slots);
                           if (!sameItem) {
                             currentCurio.ifPresent(curio -> curio.onEquip(slotContext, prevStack));
                           }
@@ -709,6 +687,7 @@ public class CuriosFabricEventHandler {
               }
 
               if (!livingEntity.level().isClientSide()) {
+                handler.clearCachedSlotModifiers();
                 Set<ICurioStacksHandler> updates = handler.getUpdatingInventories();
 
                 if (!updates.isEmpty()) {

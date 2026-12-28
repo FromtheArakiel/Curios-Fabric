@@ -8,7 +8,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -143,12 +142,8 @@ public class ItemStackHandler implements IItemHandlerModifiable {
   @Override
   public void setStackInSlot(int slot, @Nonnull ItemStack stack) {
     this.validateSlotIndex(slot);
-
-    if (ItemStack.matches(this.stacks.get(slot), stack)) {
-      return;
-    }
-    this.stacks.set(slot, stack);
-    this.onContentsChanged(slot);
+    ItemStack oldContents = this.stacks.set(slot, stack);
+    this.onContentsChanged(slot, oldContents);
   }
 
   protected void validateSlotIndex(int slot) {
@@ -161,6 +156,11 @@ public class ItemStackHandler implements IItemHandlerModifiable {
 
   /** Called whenever the contents of a slot change. */
   protected void onContentsChanged(int slot) {
+  }
+
+  /** Called whenever the contents of a slot change, with the previous contents. */
+  protected void onContentsChanged(int slot, ItemStack oldContents) {
+    this.onContentsChanged(slot);
   }
 
   /** Called after the handler has been deserialized. */

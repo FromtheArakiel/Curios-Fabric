@@ -41,7 +41,7 @@
     "curiosfabric.modifiers.charm": "チャームに装備したとき：",
     "curiosfabric.modifiers.hands": "手に装備したとき：",
     "curiosfabric.modifiers.bracelet": "ブレスレットに装備したとき：",
-    "key.curiosfabric.category": "Curios",
+    "key.category.curiosfabric.general": "Curios",
     "key.curiosfabric.open.desc": "Curiosインベントリの開閉",
     "gui.curiosfabric.toggle": "可視性の切り替え",
     "gui.curiosfabric.toggle.cosmetics": "装飾品の切り替え",

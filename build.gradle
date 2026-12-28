@@ -2,7 +2,7 @@ plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 	id 'maven-publish'
 	id 'signing'
-	id 'com.fizzpod.github-release' version '4.0.2'
+	id 'com.fizzpod.github-release' version '5.0.0'
 }
 
 version = project.mod_version

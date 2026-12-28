@@ -1,5 +1,8 @@
 package dev.arakiel.curiosfabric.api;
 
+import com.google.gson.JsonElement;
+import com.mojang.serialization.DynamicOps;
+import com.mojang.serialization.JsonOps;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -62,16 +65,25 @@ public abstract class CuriosDataProvider implements DataProvider {
     return this.registries.thenCompose((registryProvider) -> {
       List<CompletableFuture<?>> list = new ArrayList<>();
       this.generate(registryProvider);
+      DynamicOps<JsonElement> dynamicOps =
+          registryProvider.createSerializationContext(JsonOps.INSTANCE);
       this.slotBuilders.forEach((slot, slotBuilder) -> {
         Path path =
             this.slotsPathProvider.json(Identifier.fromNamespaceAndPath(this.modId, slot));
-        list.add(DataProvider.saveStable(pOutput, slotBuilder.serialize(registryProvider), path));
+        list.add(CompletableFuture.supplyAsync(() ->
+            ISlotData.Entry.CODEC.encodeStart(dynamicOps, slotBuilder.build())
+                .getOrThrow(message -> new RuntimeException(
+                    "Failed to encode %s: %s".formatted(path, message))))
+            .thenComposeAsync(encoded -> DataProvider.saveStable(pOutput, encoded, path)));
       });
       this.entitiesBuilders.forEach((entities, entitiesBuilder) -> {
         Path path = this.entitiesPathProvider.json(
             Identifier.fromNamespaceAndPath(this.modId, entities));
-        list.add(
-            DataProvider.saveStable(pOutput, entitiesBuilder.serialize(registryProvider), path));
+        list.add(CompletableFuture.supplyAsync(() ->
+            IEntitiesData.Entry.CODEC.encodeStart(dynamicOps, entitiesBuilder.build())
+                .getOrThrow(message -> new RuntimeException(
+                    "Failed to encode %s: %s".formatted(path, message))))
+            .thenComposeAsync(encoded -> DataProvider.saveStable(pOutput, encoded, path)));
       });
       this.itemTagBuilders.forEach((tagKey, builder) -> {
         Path path = this.itemTagsPathProvider.json(tagKey.location());

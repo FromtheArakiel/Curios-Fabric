@@ -117,32 +117,6 @@ public record CurioAttributeModifiers(List<Entry> modifiers, boolean showInToolt
     }
   }
 
-  @Deprecated(forRemoval = true)
-  public CurioAttributeModifiers withModifierAdded(
-      Identifier attribute, AttributeModifier modifier, String slot) {
-    Holder<Attribute> holder = BuiltInRegistries.ATTRIBUTE.get(attribute)
-        .map(reference -> (Holder<Attribute>) reference)
-        .orElseGet(() -> SlotAttribute.getOrCreate(attribute.getPath()));
-    return this.withModifierAdded(holder, modifier, slot);
-  }
-
-  @Deprecated(forRemoval = true)
-  public void forEach(
-      String slot, BiConsumer<Identifier, AttributeModifier> consumer) {
-    for (Entry entry : this.modifiers) {
-      if (!entry.slotType.matches(slot)) {
-        continue;
-      }
-      AttributeModifier modifier = entry.modifier;
-      consumer.accept(
-          entry.attribute(),
-          new AttributeModifier(
-              modifier.id().withSuffix("/" + slot),
-              modifier.amount(),
-              modifier.operation()));
-    }
-  }
-
   public static class Entry {
 
     public static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance ->
@@ -176,13 +150,6 @@ public record CurioAttributeModifiers(List<Entry> modifiers, boolean showInToolt
       this.slotType = slotType;
     }
 
-    public Entry(Identifier attribute, AttributeModifier modifier, String slot) {
-      this(
-          resolveLegacyAttribute(attribute),
-          modifier,
-          SlotTypePredicate.builder().withId(slot).build());
-    }
-
     public Holder<Attribute> attributeHolder() {
       return this.attributeHolder;
     }
@@ -193,25 +160,6 @@ public record CurioAttributeModifiers(List<Entry> modifiers, boolean showInToolt
 
     public SlotTypePredicate slotType() {
       return this.slotType;
-    }
-
-    public Identifier attribute() {
-      return BuiltInRegistries.ATTRIBUTE.getKey(this.attributeHolder.value());
-    }
-
-    public String slot() {
-      return this.slotType.id().isEmpty() ? "curio" : this.slotType.id().getFirst();
-    }
-
-    private static Holder<Attribute> resolveLegacyAttribute(Identifier attribute) {
-      if (CuriosResources.MOD_ID.equals(attribute.getNamespace())
-          || dev.arakiel.curiosfabric.CuriosFabricConstants.MOD_ID.equals(
-              attribute.getNamespace())) {
-        return SlotAttribute.getOrCreate(attribute.getPath());
-      }
-      return BuiltInRegistries.ATTRIBUTE.get(attribute)
-          .map(reference -> (Holder<Attribute>) reference)
-          .orElse(Attributes.ARMOR);
     }
 
     private static StreamCodec<RegistryFriendlyByteBuf, Holder<Attribute>> attributeStreamCodec() {

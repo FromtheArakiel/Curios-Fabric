@@ -37,7 +37,7 @@
   "curiosfabric.modifiers.charm": "Nazarlık olarak takıldığında:",
   "curiosfabric.modifiers.hands": "Ellerdeyken:",
   "curiosfabric.modifiers.bracelet": "Bileklik olarak takıldığında:",
-  "key.curiosfabric.category": "Curios",
+  "key.category.curiosfabric.general": "Curios",
   "key.curiosfabric.open.desc": "Curios Envanterini Aç/Kapat",
   "gui.curiosfabric.toggle": "Görünürlüğü Değiştir",
   "gui.curiosfabric.toggle.cosmetics": "Kozmetikleri Değiştir",

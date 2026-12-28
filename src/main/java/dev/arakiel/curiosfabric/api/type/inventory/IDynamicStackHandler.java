@@ -1,8 +1,6 @@
 package dev.arakiel.curiosfabric.api.type.inventory;
 
 import javax.annotation.Nonnull;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 
 public interface IDynamicStackHandler extends IItemHandlerModifiable {
@@ -60,20 +58,4 @@ public interface IDynamicStackHandler extends IItemHandlerModifiable {
    */
   void shrink(int amount);
 
-  /**
-   * Writes the data for this handler.
-   *
-   * @return A {@link CompoundTag} representing the serialized data
-   */
-  default CompoundTag serializeNBT(HolderLookup.Provider provider) {
-    return new CompoundTag();
-  }
-
-  /**
-   * Reads the data into this handler.
-   *
-   * @param nbt A {@link CompoundTag} representing the serialized data
-   */
-  default void deserializeNBT(HolderLookup.Provider provider, CompoundTag nbt) {
-  }
 }

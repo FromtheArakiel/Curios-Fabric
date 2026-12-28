@@ -1,17 +1,17 @@
 package dev.arakiel.curiosfabric.client;
 
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 
 public class KeyRegistry {
 
   private static final KeyMapping.Category CATEGORY =
-      KeyMapping.Category.register(
-          Identifier.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "category"));
+      new KeyMapping.Category(
+          Identifier.fromNamespaceAndPath(CuriosFabricConstants.MOD_ID, "general"));
 
   public static KeyMapping openCurios =
-      new KeyMapping("key.curiosfabric.open.desc", GLFW.GLFW_KEY_G,
+      new KeyMapping("key.curiosfabric.open.desc", InputConstants.KEY_G,
           CATEGORY);
 }

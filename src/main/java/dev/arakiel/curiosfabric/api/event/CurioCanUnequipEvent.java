@@ -30,14 +30,7 @@ public class CurioCanUnequipEvent implements ICuriosEvent {
     this.slotContext = slotContext;
     this.stack = stack;
     this.originalUnequipResult = result;
-    this.result = TriState.from(result);
-  }
-
-  public CurioCanUnequipEvent(ItemStack stack, SlotContext slotContext, TriState result) {
-    this.slotContext = slotContext;
-    this.stack = stack;
-    this.originalUnequipResult = result.toBoolean(false);
-    this.result = result;
+    this.result = TriState.DEFAULT;
   }
 
   /** The entity involved in this event, may be null when there is no wearer. */

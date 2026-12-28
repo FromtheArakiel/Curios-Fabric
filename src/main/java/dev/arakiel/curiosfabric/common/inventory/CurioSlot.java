@@ -7,9 +7,11 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import dev.arakiel.curiosfabric.api.CuriosApi;
+import dev.arakiel.curiosfabric.api.CuriosSlotTypes;
 import dev.arakiel.curiosfabric.api.SlotContext;
 import dev.arakiel.curiosfabric.api.extensions.ICurioSlotExtension;
 import dev.arakiel.curiosfabric.api.type.ICurioSlot;
+import dev.arakiel.curiosfabric.api.type.ISlotType;
 import dev.arakiel.curiosfabric.api.type.inventory.IDynamicStackHandler;
 import dev.arakiel.curiosfabric.common.slottype.SlotTypeMetadata;
 import dev.arakiel.curiosfabric.client.SlotLanguage;
@@ -66,10 +68,13 @@ public class CurioSlot extends SlotItemHandler implements ICurioSlot {
             index,
             this instanceof CosmeticCurioSlot,
             this instanceof CosmeticCurioSlot || renders.get(index));
-    CuriosApi.getSlot(identifier, player.level())
-        .ifPresent(slotType -> this.setBackground(slotType.getIcon()));
-    String mappingId = CuriosApi.getSlot(identifier, player.level())
-        .map(SlotTypeMetadata::mappingId).orElse(identifier);
+    ISlotType slotType =
+        CuriosSlotTypes.getSlotType(identifier, player.level().isClientSide());
+    if (slotType != null) {
+      this.setBackground(slotType.getIcon());
+    }
+    String mappingId = slotType == null
+        ? identifier : SlotTypeMetadata.mappingId(slotType);
     this.extension = ICurioSlotExtension.from(mappingId);
   }
 
@@ -121,10 +126,10 @@ public class CurioSlot extends SlotItemHandler implements ICurioSlot {
   }
 
   @Override
-  public void set(@Nonnull ItemStack stack) {
+  public void setStackCopy(@Nonnull ItemStack stack) {
     ItemStack current = this.getItem();
     boolean flag = current.isEmpty() && stack.isEmpty();
-    super.set(stack);
+    super.setStackCopy(stack);
 
     if (!flag
         && !ItemStack.matches(current, stack)

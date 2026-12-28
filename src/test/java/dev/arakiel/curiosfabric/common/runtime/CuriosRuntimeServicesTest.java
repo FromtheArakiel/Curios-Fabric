@@ -1,9 +1,10 @@
 package dev.arakiel.curiosfabric.common.runtime;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Set;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -13,8 +14,6 @@ import dev.arakiel.curiosfabric.TestBootstrap;
 import dev.arakiel.curiosfabric.api.CuriosApi;
 import dev.arakiel.curiosfabric.api.CuriosSlotTypes;
 import dev.arakiel.curiosfabric.api.SlotContext;
-import dev.arakiel.curiosfabric.api.SlotResult;
-import dev.arakiel.curiosfabric.api.client.CuriosRendererRegistry;
 import dev.arakiel.curiosfabric.api.client.ICurioRenderer;
 import dev.arakiel.curiosfabric.api.type.capability.ICurioItem;
 
@@ -37,21 +36,20 @@ class CuriosRuntimeServicesTest {
   }
 
   @Test
-  void legacyAndContextPredicateViewsShareTheSameRegistry() {
-    Identifier legacy = Identifier.fromNamespaceAndPath("runtime_test", "legacy");
+  void predicateRegistryUsesCuriosSlotTypesFacade() {
+    Identifier first = Identifier.fromNamespaceAndPath("runtime_test", "first");
     ItemStack stack = new ItemStack(Items.APPLE);
     SlotContext context = new SlotContext("ring", null, 0, false, true);
-    SlotResult result = new SlotResult(context, stack);
-    CuriosApi.registerCurioPredicate(
-        legacy, candidate -> candidate.stack().is(Items.APPLE));
-    assertTrue(CuriosSlotTypes.getPredicate(legacy).test(context, stack));
-    assertTrue(CuriosApi.testCurioPredicates(java.util.Set.of(legacy), result));
+    CuriosSlotTypes.registerPredicate(
+        first, (slotContext, candidate) -> candidate.is(Items.APPLE));
+    assertTrue(CuriosSlotTypes.getPredicate(first).test(context, stack));
+    assertTrue(CuriosSlotTypes.testPredicates(context, stack, Set.of(first)));
 
     Identifier contextual = Identifier.fromNamespaceAndPath("runtime_test", "contextual");
     CuriosSlotTypes.registerPredicate(
         contextual, (slotContext, candidate) -> candidate.is(Items.GOLD_INGOT));
-    assertTrue(CuriosApi.getCurioPredicate(contextual).orElseThrow()
-        .test(new SlotResult(context, new ItemStack(Items.GOLD_INGOT))));
+    assertTrue(CuriosSlotTypes.getPredicate(contextual)
+        .test(context, new ItemStack(Items.GOLD_INGOT)));
   }
 
   @Test
@@ -61,11 +59,11 @@ class CuriosRuntimeServicesTest {
     ICurioRenderer replacement = new ICurioRenderer() {
     };
 
-    CuriosRendererRegistry.register(Items.APPLE, () -> first);
-    assertSame(first, CuriosRendererRegistry.getRenderer(Items.APPLE).orElseThrow());
+    ICurioRenderer.register(Items.APPLE, () -> first);
+    assertSame(first, ICurioRenderer.get(Items.APPLE));
 
-    CuriosRendererRegistry.register(Items.APPLE, () -> replacement);
-    assertSame(replacement, CuriosRendererRegistry.getRenderer(Items.APPLE).orElseThrow());
-    assertFalse(CuriosRendererRegistry.getRenderer(Items.BARRIER).isPresent());
+    ICurioRenderer.register(Items.APPLE, () -> replacement);
+    assertSame(replacement, ICurioRenderer.get(Items.APPLE));
+    assertNull(ICurioRenderer.getOrNull(Items.BARRIER));
   }
 }

@@ -1,11 +1,7 @@
 package dev.arakiel.curiosfabric.api.event;
 
-import com.google.common.collect.LinkedHashMultimap;
-import com.google.common.collect.Multimap;
-import com.google.common.collect.Multimaps;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.core.Holder;
@@ -24,18 +20,12 @@ public class CurioAttributeModifierEvent implements ICuriosEvent {
 
   private final ItemStack stack;
   private final CurioAttributeModifiers defaultModifiers;
-  private final Multimap<Holder<Attribute>, AttributeModifier> originalMap;
   private final List<CurioAttributeModifiers.Entry> entries;
 
   public CurioAttributeModifierEvent(ItemStack stack, CurioAttributeModifiers defaultModifiers) {
     this.stack = stack;
     this.defaultModifiers = defaultModifiers;
     this.entries = new ArrayList<>(defaultModifiers.modifiers());
-    LinkedHashMultimap<Holder<Attribute>, AttributeModifier> map = LinkedHashMultimap.create();
-    for (CurioAttributeModifiers.Entry entry : defaultModifiers.modifiers()) {
-      map.put(entry.attributeHolder(), entry.modifier());
-    }
-    this.originalMap = map;
   }
 
   public ItemStack getItemStack() {
@@ -86,10 +76,6 @@ public class CurioAttributeModifierEvent implements ICuriosEvent {
         entry -> entry.attributeHolder().equals(attribute) && entry.modifier().id().equals(id));
   }
 
-  public boolean removeModifier(Holder<Attribute> attribute, AttributeModifier modifier) {
-    return this.removeModifier(attribute, modifier.id());
-  }
-
   public void replaceModifier(
       Holder<Attribute> attribute, AttributeModifier modifier, String... slots) {
     this.replaceModifier(
@@ -128,27 +114,4 @@ public class CurioAttributeModifierEvent implements ICuriosEvent {
     return new CurioAttributeModifiers(List.copyOf(this.entries), this.defaultModifiers.showInTooltip());
   }
 
-  public Multimap<Holder<Attribute>, AttributeModifier> getModifiers() {
-    LinkedHashMultimap<Holder<Attribute>, AttributeModifier> map = LinkedHashMultimap.create();
-    for (CurioAttributeModifiers.Entry entry : this.entries) {
-      map.put(entry.attributeHolder(), entry.modifier());
-    }
-    return Multimaps.unmodifiableMultimap(map);
-  }
-
-  public Multimap<Holder<Attribute>, AttributeModifier> getOriginalModifiers() {
-    return Multimaps.unmodifiableMultimap(this.originalMap);
-  }
-
-  public Collection<AttributeModifier> removeAttribute(Holder<Attribute> attribute) {
-    List<AttributeModifier> removed = new ArrayList<>();
-    this.entries.removeIf(entry -> {
-      if (entry.attributeHolder().equals(attribute)) {
-        removed.add(entry.modifier());
-        return true;
-      }
-      return false;
-    });
-    return removed;
-  }
 }

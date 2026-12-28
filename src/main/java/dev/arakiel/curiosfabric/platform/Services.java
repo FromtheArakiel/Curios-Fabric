@@ -1,7 +1,7 @@
 package dev.arakiel.curiosfabric.platform;
 
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
-import dev.arakiel.curiosfabric.api.CuriosApi;
+import dev.arakiel.curiosfabric.api.CuriosSlotTypes;
 import dev.arakiel.curiosfabric.api.type.ISlotType;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -9,7 +9,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.monster.Enderman;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -36,8 +36,8 @@ public final class Services {
     public Map<String, ISlotType> getItemStackSlots(
         ItemStack stack, @Nullable LivingEntity livingEntity) {
       return livingEntity != null
-          ? CuriosApi.getItemStackSlots(stack, livingEntity)
-          : CuriosApi.getItemStackSlots(stack, CuriosFabricConstants.IS_CLIENT);
+          ? CuriosSlotTypes.getItemSlotTypes(stack, livingEntity)
+          : CuriosSlotTypes.getItemSlotTypes(stack, CuriosFabricConstants.IS_CLIENT);
     }
 
     public boolean makesPiglinsNeutral(ItemStack stack, LivingEntity livingEntity) {
@@ -50,7 +50,7 @@ public final class Services {
       return stack.is(FREEZE_IMMUNE_WEARABLES) || stack.is(Items.LEATHER_BOOTS);
     }
 
-    public boolean isEnderMask(ItemStack stack, Player player, EnderMan enderMan) {
+    public boolean isEnderMask(ItemStack stack, Player player, Enderman enderMan) {
       return stack.is(Items.CARVED_PUMPKIN);
     }
   }

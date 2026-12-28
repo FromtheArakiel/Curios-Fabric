@@ -40,7 +40,7 @@
   "curiosfabric.modifiers.charm": "佩戴护符时：",
   "curiosfabric.modifiers.hands": "佩戴手饰时：",
   "curiosfabric.modifiers.bracelet": "佩戴手镯时：",
-  "key.curiosfabric.category": "饰品",
+  "key.category.curiosfabric.general": "饰品",
   "key.curiosfabric.open.desc": "打开/关闭饰品栏",
   "gui.curiosfabric.toggle": "切换是否可见"
 }

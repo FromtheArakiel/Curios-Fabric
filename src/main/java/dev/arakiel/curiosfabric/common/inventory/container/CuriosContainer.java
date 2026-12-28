@@ -24,6 +24,7 @@ import net.minecraft.world.inventory.RecipeBookType;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
@@ -34,6 +35,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import dev.arakiel.curiosfabric.api.CuriosApi;
+import dev.arakiel.curiosfabric.api.CuriosSlotTypes;
 import dev.arakiel.curiosfabric.api.type.ICuriosMenu;
 import dev.arakiel.curiosfabric.api.type.capability.ICuriosItemHandler;
 import dev.arakiel.curiosfabric.api.type.inventory.ICurioStacksHandler;
@@ -61,8 +63,6 @@ public class CuriosContainer extends AbstractCraftingMenu
 
   private final boolean isLocalWorld;
 
-  private final CraftingContainer craftMatrix = new TransientCraftingContainer(this, 2, 2);
-  private final ResultContainer craftResult = new ResultContainer();
   public int currentPage;
   public int totalPages;
   public List<Integer> grid = new ArrayList<>();
@@ -83,6 +83,9 @@ public class CuriosContainer extends AbstractCraftingMenu
     this.isLocalWorld = this.player.level().isClientSide();
     this.curiosHandler = CuriosApi.getCuriosInventory(this.player).orElse(null);
     this.resetSlots();
+    if (!this.isLocalWorld) {
+      this.receivePlayerCraftGrid();
+    }
   }
 
   @Override
@@ -115,12 +118,12 @@ public class CuriosContainer extends AbstractCraftingMenu
       this.panelWidth = 14 + 18 * columns;
     }
     this.addSlot(
-        new ResultSlot(player, this.craftMatrix, this.craftResult, 0, 154, 28));
+        new ResultSlot(player, this.craftSlots, this.resultSlots, 0, 154, 28));
 
     for (int i = 0; i < 2; ++i) {
 
       for (int j = 0; j < 2; ++j) {
-        this.addSlot(new Slot(this.craftMatrix, j + i * 2, 98 + j * 18, 18 + i * 18));
+        this.addSlot(new Slot(this.craftSlots, j + i * 2, 98 + j * 18, 18 + i * 18));
       }
     }
 
@@ -309,22 +312,22 @@ public class CuriosContainer extends AbstractCraftingMenu
       ItemStack itemstack = ItemStack.EMPTY;
       Optional<RecipeHolder<CraftingRecipe>> optional =
           Objects.requireNonNull(this.player.level().getServer()).getRecipeManager()
-              .getRecipeFor(RecipeType.CRAFTING, this.craftMatrix.asCraftInput(),
+              .getRecipeFor(RecipeType.CRAFTING, this.craftSlots.asCraftInput(),
                             this.player.level());
 
       if (optional.isPresent()) {
         RecipeHolder<CraftingRecipe> recipeholder = optional.get();
         CraftingRecipe craftingrecipe = recipeholder.value();
 
-        this.craftResult.setRecipeUsed(recipeholder);
+        this.resultSlots.setRecipeUsed(recipeholder);
         ItemStack itemstack1 =
-            craftingrecipe.assemble(this.craftMatrix.asCraftInput());
+            craftingrecipe.assemble(this.craftSlots.asCraftInput());
 
         if (itemstack1.isItemEnabled(this.player.level().enabledFeatures())) {
           itemstack = itemstack1;
         }
       }
-      this.craftResult.setItem(0, itemstack);
+      this.resultSlots.setItem(0, itemstack);
       this.setRemoteSlot(0, itemstack);
       serverplayer.connection.send(
           new ClientboundContainerSetSlotPacket(this.containerId, this.incrementStateId(), 0,
@@ -335,10 +338,48 @@ public class CuriosContainer extends AbstractCraftingMenu
   @Override
   public void removed(@Nonnull Player playerIn) {
     super.removed(playerIn);
-    this.craftResult.clearContent();
+    this.resultSlots.clearContent();
 
     if (!playerIn.level().isClientSide()) {
-      this.clearContainer(playerIn, this.craftMatrix);
+      this.clearContainer(playerIn, this.craftSlots);
+    }
+  }
+
+  public void receivePlayerCraftGrid() {
+    InventoryMenu inventoryMenu = this.player.inventoryMenu;
+    int height = inventoryMenu.getGridHeight();
+    int width = inventoryMenu.getGridWidth();
+    if (this.getGridHeight() == height
+        && this.getGridWidth() == width
+        && !inventoryMenu.getCraftSlots().isEmpty()) {
+      for (int i = 0; i < this.getGridWidth(); i++) {
+        for (int j = 0; j < this.getGridHeight(); j++) {
+          int slot = j + i * this.getGridWidth();
+          this.craftSlots.setItem(slot, inventoryMenu.getCraftSlots().getItem(slot));
+          inventoryMenu.getCraftSlots().setItem(slot, ItemStack.EMPTY);
+        }
+      }
+      inventoryMenu.slotsChanged(inventoryMenu.getCraftSlots());
+      this.slotsChanged(this.craftSlots);
+    }
+  }
+
+  public void givePlayerCraftGrid() {
+    InventoryMenu inventoryMenu = this.player.inventoryMenu;
+    int height = inventoryMenu.getGridHeight();
+    int width = inventoryMenu.getGridWidth();
+    if (this.getGridHeight() == height
+        && this.getGridWidth() == width
+        && !this.craftSlots.isEmpty()) {
+      for (int i = 0; i < this.getGridWidth(); i++) {
+        for (int j = 0; j < this.getGridHeight(); j++) {
+          int slot = j + i * this.getGridWidth();
+          inventoryMenu.getCraftSlots().setItem(slot, this.craftSlots.getItem(slot));
+          this.craftSlots.setItem(slot, ItemStack.EMPTY);
+        }
+      }
+      inventoryMenu.slotsChanged(inventoryMenu.getCraftSlots());
+      this.slotsChanged(this.craftSlots);
     }
   }
 
@@ -389,7 +430,7 @@ public class CuriosContainer extends AbstractCraftingMenu
           return ItemStack.EMPTY;
         }
       } else if (index < 46 &&
-          !CuriosApi.getItemStackSlots(itemstack, playerIn.level()).isEmpty()) {
+          !CuriosSlotTypes.getItemSlotTypes(itemstack, playerIn).isEmpty()) {
 
         if (!this.moveToCurioSlots(itemstack1, 46)) {
           int page = this.findAvailableSlot(itemstack1);
@@ -431,7 +472,7 @@ public class CuriosContainer extends AbstractCraftingMenu
       slot.onTake(playerIn, itemstack1);
 
       if (index == 0) {
-        playerIn.drop(itemstack1, false);
+        playerIn.drop(itemstack1, false, Prediction.PREDICTED);
       }
     }
 
@@ -515,16 +556,16 @@ public class CuriosContainer extends AbstractCraftingMenu
 
   @Override
   public void fillCraftSlotsStackedContents(@Nonnull StackedItemContents itemHelperIn) {
-    this.craftMatrix.fillStackedContents(itemHelperIn);
+    this.craftSlots.fillStackedContents(itemHelperIn);
   }
 
   public void clearCraftingContent() {
-    this.craftMatrix.clearContent();
-    this.craftResult.clearContent();
+    this.craftSlots.clearContent();
+    this.resultSlots.clearContent();
   }
 
   public boolean recipeMatches(RecipeHolder<Recipe<RecipeInput>> recipeHolder) {
-    return recipeHolder.value().matches(this.craftMatrix.asCraftInput(), this.player.level());
+    return recipeHolder.value().matches(this.craftSlots.asCraftInput(), this.player.level());
   }
 
   public int getResultSlotIndex() {
@@ -533,12 +574,12 @@ public class CuriosContainer extends AbstractCraftingMenu
 
   @Override
   public int getGridWidth() {
-    return this.craftMatrix.getWidth();
+    return this.craftSlots.getWidth();
   }
 
   @Override
   public int getGridHeight() {
-    return this.craftMatrix.getHeight();
+    return this.craftSlots.getHeight();
   }
 
   protected Player owner() {

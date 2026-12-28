@@ -42,7 +42,7 @@
   "curiosfabric.modifiers.charm": "Когда надето в качестве амулета:",
   "curiosfabric.modifiers.hands": "Когда на руках:",
   "curiosfabric.modifiers.bracelet": "Когда надето в качестве браслета:",
-  "key.curiosfabric.category": "Curios",
+  "key.category.curiosfabric.general": "Curios",
   "key.curiosfabric.open.desc": "Открыть/Закрыть инвентарь Curios",
   "gui.curiosfabric.toggle": "Переключить видимость"
 }

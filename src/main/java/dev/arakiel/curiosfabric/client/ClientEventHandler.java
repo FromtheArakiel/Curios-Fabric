@@ -1,6 +1,7 @@
 package dev.arakiel.curiosfabric.client;
 
 import com.google.common.collect.Multimap;
+import com.google.common.collect.LinkedHashMultimap;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -17,8 +18,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import dev.arakiel.curiosfabric.CuriosFabricConstants;
-import dev.arakiel.curiosfabric.api.CuriosApi;
+import dev.arakiel.curiosfabric.api.CuriosSlotTypes;
 import dev.arakiel.curiosfabric.api.SlotContext;
+import dev.arakiel.curiosfabric.api.type.capability.ICurioItem;
 import dev.arakiel.curiosfabric.common.network.NetworkHandler;
 import dev.arakiel.curiosfabric.common.network.client.CPacketOpenCurios;
 
@@ -83,8 +85,8 @@ public class ClientEventHandler {
 
     for (String identifier : slots) {
       SlotContext slotContext = new SlotContext(identifier, player, 0, false, true);
-      Multimap<Holder<Attribute>, AttributeModifier> attributes =
-          CuriosApi.getAttributeModifiers(slotContext, CuriosApi.getSlotId(slotContext), stack);
+      Multimap<Holder<Attribute>, AttributeModifier> attributes = LinkedHashMultimap.create();
+      ICurioItem.forEachModifier(stack, slotContext, attributes::put);
 
       if (attributes.isEmpty()) {
         continue;
@@ -104,8 +106,8 @@ public class ClientEventHandler {
     Set<String> slots =
         Set.copyOf(
             (player != null
-                    ? CuriosApi.getItemStackSlots(stack, player)
-                    : CuriosApi.getItemStackSlots(stack, CuriosFabricConstants.IS_CLIENT))
+                    ? CuriosSlotTypes.getItemSlotTypes(stack, player)
+                    : CuriosSlotTypes.getItemSlotTypes(stack, CuriosFabricConstants.IS_CLIENT))
                 .keySet());
 
     if (slots.contains("curio")) {
