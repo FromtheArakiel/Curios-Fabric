@@ -10,6 +10,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 - Removed some deprecated APIs.
 
 ## [16.0.2+26.2] - 2026.12.28
+
+> **Note:** This version remains compatible with `curiosfabric-compat-16.0.1+26.2`.
+
 ### Fixed
 - Fixed screen flickering caused by `Minecraft#setScreenAndShow` when switching to the accessory inventory page.[[Here]](https://github.com/FromtheArakiel/Curios-Fabric/commit/9a7b38d258ec6771cfed9691573212d437621ed7)
 
