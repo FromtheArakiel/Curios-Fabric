@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html). 
 
+## [17.0.2+26.3] - 2026.12.29
+### Changed
+- Update to Minecraft 26.3
+- Removed some deprecated APIs.
+
 ## [15.0.3+26.1.2] - 2026.12.25
 ### Changed
 - Now this version supports both Minecraft 26.1/26.1.1/26.1.2
@@ -18,7 +23,6 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/) a
 - Fixed an issue in `CuriosEntityManager.java` with parsing Entity Tags.[[Here]](https://github.com/FromtheArakiel/Curios-Fabric/commit/faf858bd2176a136648eb7640a2f689aa26c4004)
 ### Changed
 - Simplified the internal implementation; the overly complex JavaService is no longer registered.[[Here]](https://github.com/FromtheArakiel/Curios-Fabric/commit/9792f22c2fa728e8f5bac7daa7397e307ca8f1c7)
-
 
 ## [9.7.3+1.21.1] - 2026.12.24
 
