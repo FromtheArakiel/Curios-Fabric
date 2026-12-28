@@ -8,7 +8,9 @@
 
 **Core**'s main function is to provide a series of APIs for developers to build on, along with a basic Curios inventory. You can think of it as a genuine, fully-fledged Curios API on Fabric.
 
-[![LGPLv3 Logo](https://fromthearakiel.github.io/assets/license/logo/lgplv3.png)](https://www.gnu.org/licenses/lgpl-3.0.txt)As you can see, Core uses the **LGPLv3** license. Core will support as many versions as possible while guaranteeing stability at the API level. All APIs planned for removal will be marked in advance with JetBrains annotations, allowing developers to migrate between versions smoothly. You can read our [**Wiki**](https://github.com/FromtheArakiel/Curios-Fabric/wiki) for more information about the API.
+[![LGPLv3 Logo](https://fromthearakiel.github.io/assets/license/logo/lgplv3.png)](https://www.gnu.org/licenses/lgpl-3.0.txt)As you can see, Core uses the **LGPLv3** license. 
+
+Core will support as many versions as possible while guaranteeing stability at the API level. All APIs planned for removal will be marked in advance with JetBrains annotations, allowing developers to migrate between versions smoothly. You can read our [**Wiki**](https://github.com/FromtheArakiel/Curios-Fabric/wiki) for more information about the API.
 
 Core requires [GeminiLib](https://www.curseforge.com/minecraft/mc-mods/geminilib) and [Fabric API](https://www.curseforge.com/minecraft/mc-mods/fabric-api) as dependencies.
 
@@ -18,7 +20,9 @@ Core requires [GeminiLib](https://www.curseforge.com/minecraft/mc-mods/geminilib
 
 **Compat** provides compatibility features for players. It offers compatibility with the mainstream Curios-style inventory mods in the community, and at runtime it suppresses and absorbs the runtimes of the mods it's compatible with, so that what players ultimately get is a unified Curios inventory system.
 
-[![GPLv3 Logo](https://fromthearakiel.github.io/assets/license/logo/gplv3.png)](https://www.gnu.org/licenses/gpl-3.0.txt)As you can see, yes, Compat uses the **GPLv3** license. This means that referencing or forking the Compat part is subject to **stricter** constraints.
+[![GPLv3 Logo](https://fromthearakiel.github.io/assets/license/logo/gplv3.png)](https://www.gnu.org/licenses/gpl-3.0.txt)As you can see, yes, Compat uses the **GPLv3** license. 
+
+This means that referencing or forking the Compat part is subject to **stricter** constraints.
 
 Moreover, I don't **recommend** that addon mod authors develop their mods by depending on Compat, as its behavioral stability is not guaranteed. For players, all you need to do is load Core, Compat, the compatibility targets, and the excellent Curios-style mods you want to play with at the same time, and you'll get a truly unique gaming experience.
 
