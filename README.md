@@ -69,6 +69,8 @@ Here are a few common questions along with my answers. If you have any other que
 
 - **Q: Does this project accept external contributions?**<br>**A:** Yes, and contributions are encouraged.
 
+- **Q: I know the xxx project is doing something similar to yours—what do you think of the xxx project?**<br>**A:** Every developer's work has it own meaning. As for whose design is better—let's agree to disagree.
+
 - **Q: Why hasn't this mod pulled in the xxx update from the upstream repository?**<br>**A:** CuriosFabric's internal implementation is vastly different from upstream's, so there may be some bugs — *ones that the upstream repository doesn't have but this repository does, and vice versa*. Therefore, this mod won't blindly follow every upstream update — unless there's an actual *API change*.
 
 - **Q: How do I report an issue I've encountered?**<br>**A:** Just open an [Issue](https://github.com/FromtheArakiel/Curios-Fabric/issues). I hope you have logs — if it's a crash, please include the crash log (you can use [mclo.gs](mclo.gs) to show me your log); if it's abnormal in-game behavior, I'd like your mod list and screenshots from in-game.
