@@ -1,7 +1,7 @@
 plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 	id 'maven-publish'
-	id 'com.fizzpod.github-release' version '4.0.2'
+	id 'com.fizzpod.github-release' version '5.0.0'
 }
 
 version = project.mod_version
@@ -57,7 +57,7 @@ dependencies {
 	compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
 	compileOnly 'org.ow2.asm:asm:9.9.1'
 
-	// Build 26.1.2 first so the core extension SPI is available here.
+	// Build 26.3 first so the core extension SPI is available here.
 	implementation files(coreJar)
 	implementation localMod("gemini/gemini-mini-${project.gemini_version}.jar")
 	compileOnly geminiMiniModules
@@ -133,7 +133,7 @@ githubRelease {
 	generateReleaseNotes = false
 	draft = false
 	prerelease = false
-	targetCommitish = 'compat/26.2'
+	targetCommitish = 'compat/26.3'
 
 	body = currentChangelog ?: '> ⚠️ This version has no CHANGELOG entry yet.'
 

@@ -11,7 +11,8 @@
   ],
   "client": [
     "TrinketFeatureRendererMixin",
-    "TrinketScreenManagerMixin"
+    "TrinketScreenManagerMixin",
+    "TrinketTooltipMixin"
   ],
   "minVersion": "0.8"
 }

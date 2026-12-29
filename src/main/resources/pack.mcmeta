@@ -1,10 +1,10 @@
 {
   "pack": {
-    "description": "Curios Fabric Compat 26.2 resources",
+    "description": "Curios Fabric Compat 26.3 resources",
     "min_format": [
-      88,
-      0
+      97,
+      1
     ],
-    "max_format": 107
+    "max_format": 121
   }
 }
