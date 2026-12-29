@@ -22,6 +22,7 @@ TARGET_DIRS: tuple[Path, ...] = (
     Path("../compat1.21.1"),
     Path("../compat26.1.2"),
     Path("../compat26.2"),
+    Path("../compat26.3")
 )
 
 
