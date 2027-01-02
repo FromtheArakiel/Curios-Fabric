@@ -100,7 +100,16 @@ dependencies {
 }
 ```
 
-Replace `${curiosfabric_version}` with the actual version of CuriosFabric you want to use.
+---
+
+Since **GeminiLib** has not yet been uploaded to the Maven Central Repository, you can use CurseMaven or
+
+```groovy
+modCompileOnly("io.github.fromthearakiel:curiosfabric:${curiosfabric_version}:api@jar")
+```
+---
+
+> Replace `${curiosfabric_version}` with the actual version of CuriosFabric you want to use.
 
 ## Credits
 
@@ -108,4 +117,5 @@ Replace `${curiosfabric_version}` with the actual version of CuriosFabric you wa
 - Thanks to [emilyploszaj](https://github.com/emilyploszaj), who created the [Trinkets](https://github.com/emilyploszaj/trinkets) mod, which brought the trinket slot system to the Fabric ecosystem.
 - Thanks to [Blodhgarm](https://github.com/Dragon-Seeker), who created [αccessories](https://github.com/wisp-forest/accessories) and [αccessories Compatibility Layer](https://github.com/wisp-forest/accessories-compat-layer), which provided the implementation approach for a unified trinket slot system.
 - Thanks to [BluSpring](https://github.com/BluSpring), who created the [Kilt](https://github.com/KiltMC/Kilt/tree/version/1.21.1) mod, which laid the foundation for running NeoForge mods on the Fabric platform.
+
 
